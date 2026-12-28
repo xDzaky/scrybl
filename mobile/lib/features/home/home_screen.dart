@@ -25,14 +25,23 @@ class HomeScreen extends StatelessWidget {
                     Text('Siap lanjut belajar?', style: ScryblTypography.display(22)),
                   ],
                 ),
-                InkWell(
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: () => Navigator.pushNamed(context, ScryblRoutes.streak),
-                  child: const ScryblPill(
-                    label: '14 Hari Streak',
-                    background: ScryblColors.warningBg,
-                    foreground: ScryblColors.warningInk,
-                  ),
+                Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Notifikasi',
+                      onPressed: () => Navigator.pushNamed(context, ScryblRoutes.notifications),
+                      icon: const Icon(Icons.notifications_none_rounded, color: ScryblColors.ink),
+                    ),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () => Navigator.pushNamed(context, ScryblRoutes.streak),
+                      child: const ScryblPill(
+                        label: '14 Hari Streak',
+                        background: ScryblColors.warningBg,
+                        foreground: ScryblColors.warningInk,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

@@ -89,7 +89,7 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
     final args = ModalRoute.of(context)?.settings.arguments;
     String subjectTitle = 'Persamaan Kuadrat';
     AruPose subjectPose = AruPose.math;
-    if (args is Map<String, dynamic>) {
+    if (args is Map) {
       if (args['title'] is String) subjectTitle = args['title'] as String;
       if (args['pose'] is AruPose) subjectPose = args['pose'] as AruPose;
     }

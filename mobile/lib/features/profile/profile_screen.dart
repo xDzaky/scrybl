@@ -105,6 +105,25 @@ class ProfileScreen extends StatelessWidget {
             child: Column(
               children: [
                 _MenuTile(
+                  icon: Icons.emoji_events_outlined,
+                  title: 'Leaderboard Liga Cobalt',
+                  subtitle: 'Peringkat #3 minggu ini',
+                  onTap: () => Navigator.pushNamed(context, ScryblRoutes.leaderboard),
+                ),
+                const Divider(height: 1, color: ScryblColors.border),
+                _MenuTile(
+                  icon: Icons.bookmark_border_rounded,
+                  title: 'Materi & Rumus Tersimpan',
+                  onTap: () => Navigator.pushNamed(context, ScryblRoutes.bookmarks),
+                ),
+                const Divider(height: 1, color: ScryblColors.border),
+                _MenuTile(
+                  icon: Icons.notifications_none_rounded,
+                  title: 'Notifikasi',
+                  onTap: () => Navigator.pushNamed(context, ScryblRoutes.notifications),
+                ),
+                const Divider(height: 1, color: ScryblColors.border),
+                _MenuTile(
                   icon: Icons.local_fire_department_outlined,
                   title: 'Status Streak & Recovery',
                   onTap: () => Navigator.pushNamed(context, ScryblRoutes.streak),
@@ -121,11 +140,36 @@ class ProfileScreen extends StatelessWidget {
                   title: 'Study Buddy & 1v1 Quick Quiz',
                   onTap: () => Navigator.pushNamed(context, ScryblRoutes.studyBuddy),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          ScryblCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: Column(
+              children: [
+                _MenuTile(
+                  icon: Icons.settings_outlined,
+                  title: 'Pengaturan',
+                  onTap: () => Navigator.pushNamed(context, ScryblRoutes.settings),
+                ),
+                const Divider(height: 1, color: ScryblColors.border),
+                _MenuTile(
+                  icon: Icons.shield_outlined,
+                  title: 'Keamanan & Privasi',
+                  onTap: () => Navigator.pushNamed(context, ScryblRoutes.securityPrivacy),
+                ),
                 const Divider(height: 1, color: ScryblColors.border),
                 _MenuTile(
                   icon: Icons.language_rounded,
                   title: 'Language Settings',
                   onTap: () => Navigator.pushNamed(context, ScryblRoutes.language, arguments: true),
+                ),
+                const Divider(height: 1, color: ScryblColors.border),
+                _MenuTile(
+                  icon: Icons.help_outline_rounded,
+                  title: 'Pusat Bantuan',
+                  onTap: () => Navigator.pushNamed(context, ScryblRoutes.helpCenter),
                 ),
                 const Divider(height: 1, color: ScryblColors.border),
                 _MenuTile(

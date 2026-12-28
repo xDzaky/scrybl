@@ -4,6 +4,7 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+scrybl.iml
 
 # Environment & Secrets
 .env
