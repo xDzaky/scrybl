@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
+import '../features/auth/auth_screen.dart';
+import '../features/learn/courses_screen.dart';
+import '../features/learn/mastery_path_screen.dart';
 import '../features/learn/text_lesson_screen.dart';
 import '../features/learn/video_lesson_screen.dart';
+import '../features/onboarding/language_selection_screen.dart';
+import '../features/onboarding/onboarding_screen.dart';
 import '../features/practice/exam_simulator_screen.dart';
 import '../features/practice/guided_solver_screen.dart';
 import '../features/practice/mistake_vault_screen.dart';
+import '../features/profile/profile_screen.dart';
 import '../features/retention/focus_mode_screen.dart';
 import '../features/retention/streak_screen.dart';
 import '../features/retention/study_buddy_screen.dart';
 import '../features/shell/main_shell.dart';
+import '../features/splash/splash_screen.dart';
 import 'theme/scrybl_theme.dart';
 
 class ScryblApp extends StatelessWidget {
@@ -19,8 +26,17 @@ class ScryblApp extends StatelessWidget {
       title: 'Scrybl',
       debugShowCheckedModeBanner: false,
       theme: ScryblTheme.light(),
-      home: const MainShell(),
+      home: const SplashScreen(),
       routes: {
+        ScryblRoutes.onboarding: (_) => const OnboardingScreen(),
+        ScryblRoutes.auth: (_) => const AuthScreen(),
+        ScryblRoutes.language: (ctx) {
+          final fromSettings = ModalRoute.of(ctx)?.settings.arguments == true;
+          return LanguageSelectionScreen(fromSettings: fromSettings);
+        },
+        ScryblRoutes.home: (_) => const MainShell(),
+        ScryblRoutes.courses: (_) => const CoursesScreen(),
+        ScryblRoutes.masteryPath: (_) => const MasteryPathScreen(),
         ScryblRoutes.textLesson: (_) => const TextLessonScreen(),
         ScryblRoutes.videoLesson: (_) => const VideoLessonScreen(),
         ScryblRoutes.mistakeVault: (_) => const MistakeVaultScreen(),
@@ -29,6 +45,7 @@ class ScryblApp extends StatelessWidget {
         ScryblRoutes.focusMode: (_) => const FocusModeScreen(),
         ScryblRoutes.streak: (_) => const StreakScreen(),
         ScryblRoutes.studyBuddy: (_) => const StudyBuddyScreen(),
+        ScryblRoutes.profile: (_) => const ProfileScreen(),
       },
     );
   }
@@ -37,6 +54,12 @@ class ScryblApp extends StatelessWidget {
 class ScryblRoutes {
   ScryblRoutes._();
 
+  static const String onboarding = '/onboarding';
+  static const String auth = '/auth';
+  static const String language = '/language';
+  static const String home = '/home';
+  static const String courses = '/courses';
+  static const String masteryPath = '/learn/mastery-path';
   static const String textLesson = '/lesson/text';
   static const String videoLesson = '/lesson/video';
   static const String mistakeVault = '/practice/mistakes';
@@ -45,4 +68,5 @@ class ScryblRoutes {
   static const String focusMode = '/retention/focus';
   static const String streak = '/retention/streak';
   static const String studyBuddy = '/retention/study-buddy';
+  static const String profile = '/profile';
 }

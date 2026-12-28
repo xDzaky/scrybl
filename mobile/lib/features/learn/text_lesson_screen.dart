@@ -7,7 +7,7 @@ import '../../core/widgets/aru_speech_card.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
 /// Halaman Materi Teks:
-/// - Menampilkan Aru di Slot 1 (Pembuka), Slot 2 (Hint), dan Slot 3 (Penutup).
+/// - Menampilkan Aru di Slot 1 (Pembuka, menyesuaikan pose mapel), Slot 2 (Hint), dan Slot 3 (Penutup).
 /// - Dilengkapi fitur Tap-to-Explain (bottom sheet analogi Aru) & Feynman Check.
 class TextLessonScreen extends StatefulWidget {
   const TextLessonScreen({super.key});
@@ -86,8 +86,16 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    String subjectTitle = 'Persamaan Kuadrat';
+    AruPose subjectPose = AruPose.math;
+    if (args is Map<String, dynamic>) {
+      if (args['title'] is String) subjectTitle = args['title'] as String;
+      if (args['pose'] is AruPose) subjectPose = args['pose'] as AruPose;
+    }
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Lesson: Persamaan Kuadrat')),
+      appBar: AppBar(title: Text('Lesson: $subjectTitle')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -96,22 +104,21 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
             child: ScryblPill(label: 'Materi Teks • Aru Aktif'),
           ),
           const SizedBox(height: 10),
-          Text('Menentukan Jenis Akar', style: ScryblTypography.display(22)),
+          Text('Pengenalan $subjectTitle', style: ScryblTypography.display(22)),
           const SizedBox(height: 12),
-          // Slot 1: Pembuka (Aru Math)
-          const ScryblCard(
+          // Slot 1: Pembuka (sesuai mapel)
+          ScryblCard(
             child: Row(
               children: [
                 AruSpeechCard(
-                  pose: AruPose.math,
-                  bubbleText: 'Cek nilai a, b, dan c dulu.',
+                  pose: subjectPose,
                   avatarSize: 64,
                 ),
-                SizedBox(width: 12),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Identifikasi koefisien a, b, dan konstanta c sebelum menghitung rumus diskriminan.',
-                    style: TextStyle(fontSize: 13, color: ScryblColors.inkSecondary, height: 1.45),
+                    'Baca ringkasan konsep ini pelan-pelan. Ketuk bagian yang di-highlight jika ingin penjelasan sederhana dari Aru.',
+                    style: ScryblTypography.body(13),
                   ),
                 ),
               ],
@@ -146,7 +153,7 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
                   borderRadius: BorderRadius.circular(8),
                   onTap: _openTapToExplain,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                     decoration: BoxDecoration(
                       color: ScryblColors.primarySoft,
                       borderRadius: BorderRadius.circular(8),

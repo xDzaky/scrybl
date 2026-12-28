@@ -28,9 +28,9 @@ class StudyBuddyScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _PlayerColumn(initials: 'KM', name: 'Kamu', score: 'Skor 4/5', color: ScryblColors.primary),
+                    const _PlayerColumn(initials: 'KM', name: 'Kamu', score: 'Skor 4/5', color: ScryblColors.primary),
                     Text('VS', style: ScryblTypography.display(18, color: ScryblColors.inkMuted)),
-                    _PlayerColumn(initials: 'RF', name: 'Rafi', score: 'Skor 3/5', color: ScryblColors.ink),
+                    const _PlayerColumn(initials: 'RF', name: 'Rafi', score: 'Skor 3/5', color: ScryblColors.ink),
                   ],
                 ),
                 const SizedBox(height: 16),

@@ -3,7 +3,6 @@ import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/models/aru_pose.dart';
 import '../../core/widgets/aru_speech_card.dart';
-import '../../core/widgets/scrybl_ui.dart';
 
 class AruChatScreen extends StatefulWidget {
   const AruChatScreen({super.key});

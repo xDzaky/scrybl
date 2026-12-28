@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../ai_mentor/aru_chat_screen.dart';
 import '../home/home_screen.dart';
-import '../learn/mastery_path_screen.dart';
+import '../learn/courses_screen.dart';
 import '../practice/mistake_vault_screen.dart';
-import '../retention/streak_screen.dart';
+import '../profile/profile_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -18,10 +18,10 @@ class _MainShellState extends State<MainShell> {
 
   static const _pages = [
     HomeScreen(),
-    MasteryPathScreen(),
+    CoursesScreen(),
     MistakeVaultScreen(showBack: false),
     AruChatScreen(),
-    StreakScreen(showBack: false),
+    ProfileScreen(),
   ];
 
   @override
@@ -41,8 +41,8 @@ class _MainShellState extends State<MainShell> {
             label: 'Home',
           ),
           NavigationDestination(
-            icon: Icon(Icons.route_outlined),
-            selectedIcon: Icon(Icons.route_rounded, color: ScryblColors.primary),
+            icon: Icon(Icons.menu_book_outlined),
+            selectedIcon: Icon(Icons.menu_book_rounded, color: ScryblColors.primary),
             label: 'Learn',
           ),
           NavigationDestination(
@@ -56,9 +56,9 @@ class _MainShellState extends State<MainShell> {
             label: 'AI Aru',
           ),
           NavigationDestination(
-            icon: Icon(Icons.local_fire_department_outlined),
-            selectedIcon: Icon(Icons.local_fire_department_rounded, color: ScryblColors.primary),
-            label: 'Streak',
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded, color: ScryblColors.primary),
+            label: 'Profile',
           ),
         ],
       ),
