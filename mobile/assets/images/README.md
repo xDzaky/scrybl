@@ -1,15 +1,15 @@
 # Assets Maskot Chibi Aru
 
-Simpan 10 gambar chibi Aru (hasil generate sebelumnya) ke folder ini dengan nama file:
-- `aru_default.png`
-- `aru_math.png`
-- `aru_science.png`
-- `aru_language.png`
-- `aru_cs.png`
-- `aru_economics.png`
-- `aru_art.png`
-- `aru_history.png`
-- `aru_hint.png`
-- `aru_complete.png`
+Semua 10 pose chibi Aru sudah tersimpan di folder ini (`aru1.jpeg` – `aru10.jpeg`):
+- `aru1.jpeg` — Default / Pengantar Materi Teks
+- `aru2.jpeg` — Matematika
+- `aru3.jpeg` — Sains
+- `aru4.jpeg` — Bahasa & Literasi
+- `aru5.jpeg` — Informatika
+- `aru6.jpeg` — Ekonomi & Statistika
+- `aru7.jpeg` — Seni & Desain
+- `aru8.jpeg` — Sejarah & Budaya
+- `aru9.jpeg` — Tips / Hint
+- `aru10.jpeg` — Selebrasi / Selesai Materi Teks
 
-Komponen `AruSpeechCard` otomatis akan menampilkan gambar jika file tersedia, atau fallback vektor bersih sementara sebelum aset disalin.
+Path ini sudah terhubung langsung di `mobile/lib/core/models/aru_pose.dart` dan komponen `AruSpeechCard`.
