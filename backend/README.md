@@ -145,16 +145,94 @@ flutter build apk --release --dart-define=SCRYBL_API_BASE_URL=https://scrybl-adm
 
 ---
 
-## 7. Admin API (`/admin/*` — Header `X-Admin-Key`)
-- `GET /admin/stats` — Ringkasan operasional & analytics
-- `GET /admin/users`, `PATCH /admin/users/:id`, `DELETE /admin/users/:id`
-- `GET /admin/courses`, `POST /admin/courses`, `PUT /admin/courses/:id`, `DELETE /admin/courses/:id`
-- `GET /admin/lessons`, `POST /admin/lessons`, `PUT /admin/lessons/:id`, `DELETE /admin/lessons/:id`
-- `GET /admin/exams`, `POST /admin/exams`, `PUT /admin/exams/:id`, `DELETE /admin/exams/:id`
-- `GET /admin/exams/:id/questions`, `POST /admin/exams/:id/questions`, `PUT /admin/questions/:id`, `DELETE /admin/questions/:id`
-- `GET /admin/mistakes`, `DELETE /admin/mistakes/:id`
-- `GET /admin/activity` — Riwayat ujian, focus mode, study buddy
-- `POST /admin/notifications/broadcast` — Kirim notifikasi ke semua atau 1 user
+## 7. Admin API (`/admin/*` — Untuk Dashboard, Tim, & AI Agent)
+
+Seluruh data di database D1 bisa di-**CRUD langsung lewat API** menggunakan **`X-Admin-Key`** — sehingga **tim atau AI agent** (Claude Code, Antigravity, Cursor, script, atau Postman) bisa langsung menambah/mengedit data dengan cepat tanpa harus klik manual di Web Admin Dashboard.
+
+### Base URL & Header Wajib
+```http
+Base URL: https://scrybl-admin.pages.dev/api
+X-Admin-Key: <ADMIN_API_KEY>
+Content-Type: application/json
+```
+
+> **Keamanan:** Jangan pernah commit nilai `ADMIN_API_KEY` ke Git/GitHub. Bagikan key secara privat ke tim lalu simpan di environment variable lokal (`export SCRYBL_ADMIN_KEY="..."` atau file `.env` yang ada di `.gitignore`).
+
+### Daftar Lengkap Admin CRUD Endpoints
+| Resource | Endpoints | Kegunaan |
+| :--- | :--- | :--- |
+| **Overview** | `GET /admin/stats` | Ringkasan total user, mapel, materi, ujian, mistakes, & top learners |
+| **Mata Pelajaran** | `GET /admin/courses`, `POST /admin/courses`, `PUT /admin/courses/:id`, `DELETE /admin/courses/:id` | Tambah/edit/publish/hapus 12+ mapel & pose Aru |
+| **Materi (Teks & Video)** | `GET /admin/lessons?courseId=...`, `POST /admin/lessons`, `PUT /admin/lessons/:id`, `DELETE /admin/lessons/:id` | Tambah/edit isi materi, rumus, highlight Tap-to-Explain, hint Aru, atau URL video |
+| **Ujian & Bank Soal** | `GET/POST /admin/exams`, `PUT/DELETE /admin/exams/:id`, `GET/POST /admin/exams/:id/questions`, `PUT/DELETE /admin/questions/:id` | Kelola paket Exam Simulator & soal pilihan ganda |
+| **Bank Rumus** | `GET/POST /admin/formulas`, `PUT/DELETE /admin/formulas/:id` | Tambah/edit/hapus rumus per kategori (`Matematika`, `Fisika`, `Kimia`, `Ekonomi`, `RPL`, dll.) |
+| **Misi Mingguan** | `GET/POST /admin/quests`, `PUT/DELETE /admin/quests/:id` | Tambah/edit/aktifkan/hapus misi mingguan & reward XP |
+| **Toko XP** | `GET/POST /admin/shop`, `PUT/DELETE /admin/shop/:id` | Tambah/edit tema aksen, bingkai avatar, & Streak Freeze |
+| **Sertifikat Siswa** | `GET /admin/certificates`, `POST /admin/certificates/grant`, `POST /admin/certificates/revoke` | Terbitkan atau cabut sertifikat kelulusan per mapel (otomatis kirim notifikasi) |
+| **Grup Belajar** | `GET/POST /admin/study-groups`, `DELETE /admin/study-groups/:code` | Buat/hapus kode kelas & pantau anggota |
+| **Akun Pengguna** | `GET /admin/users`, `PATCH /admin/users/:id`, `DELETE /admin/users/:id` | Cek akun, ubah role (`student`/`admin`), profil, XP, & streak |
+| **Mistakes & Aktivitas** | `GET /admin/mistakes`, `DELETE /admin/mistakes/:id`, `GET /admin/activity` | Monitor Mistake Vault, riwayat ujian, Focus Mode, & Study Buddy |
+| **Broadcast Notifikasi** | `POST /admin/notifications/broadcast` | Kirim notifikasi ke semua siswa atau `userId` tertentu |
+
+### Contoh Cepat untuk AI Agent / Script (`curl`)
+
+Setel key di terminal lokal tim / AI agent sekali saja:
+```bash
+export SCRYBL_API="https://scrybl-admin.pages.dev/api"
+export SCRYBL_ADMIN_KEY="<MINTA_KEY_DARI_OWNER_DI_backend/.dev.vars>"
+```
+
+**1. Tambah Mata Pelajaran baru:**
+```bash
+curl -X POST "$SCRYBL_API/admin/courses" \
+  -H "X-Admin-Key: $SCRYBL_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Biologi","subtitle":"Sel, Genetika & Ekosistem","aruPose":"science","sortOrder":13,"isPublished":true}'
+```
+
+**2. Tambah / Edit Materi Teks (atau Video):**
+```bash
+curl -X POST "$SCRYBL_API/admin/lessons" \
+  -H "X-Admin-Key: $SCRYBL_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "courseId": "course-math",
+    "title": "Pertidaksamaan Kuadrat",
+    "subtitle": "Garis Bilangan & Interval",
+    "type": "text",
+    "bodyMarkdown": "Tentukan akar pembuat nol terlebih dahulu lalu uji tanda pada garis bilangan.",
+    "formula": "ax² + bx + c > 0",
+    "highlightText": "Uji titik x = 0 untuk cek tanda interval",
+    "tapExplainAnalogy": "Seperti mengecek suhu di tiap ruangan untuk tahu mana yang positif dan negatif.",
+    "aruHint": "Jangan lupa periksa apakah tanda > atau ≥ (bulatan kosong vs penuh).",
+    "sortOrder": 5,
+    "xpReward": 45
+  }'
+```
+
+**3. Tambah Rumus ke Bank Rumus:**
+```bash
+curl -X POST "$SCRYBL_API/admin/formulas" \
+  -H "X-Admin-Key: $SCRYBL_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"category":"Fisika","title":"Usaha","formula":"W = F · s · cos θ","note":"Satuan SI usaha adalah Joule (J)."}'
+```
+
+**4. Terbitkan Sertifikat untuk Siswa:**
+```bash
+curl -X POST "$SCRYBL_API/admin/certificates/grant" \
+  -H "X-Admin-Key: $SCRYBL_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"userId":"<USER_ID>","subject":"Matematika"}'
+```
+
+**5. Broadcast Notifikasi ke Semua Siswa:**
+```bash
+curl -X POST "$SCRYBL_API/admin/notifications/broadcast" \
+  -H "X-Admin-Key: $SCRYBL_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Materi Baru Tersedia!","body":"Cek bab Pertidaksamaan Kuadrat di Matematika sekarang."}'
+```
 
 ---
 
