@@ -23,26 +23,24 @@ class ScryblCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final box = Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: borderColor),
-      ),
-      child: child,
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+      side: BorderSide(color: borderColor),
     );
-    if (onTap == null) return box;
-    return ScryblPressScale(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(radius),
-          onTap: onTap,
-          child: box,
-        ),
-      ),
+    final card = Material(
+      color: color,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null
+          ? Padding(padding: padding, child: child)
+          : InkWell(
+              customBorder: shape,
+              onTap: onTap,
+              child: Padding(padding: padding, child: child),
+            ),
     );
+    if (onTap == null) return card;
+    return ScryblPressScale(child: card);
   }
 }
 

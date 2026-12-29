@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../app/theme/scrybl_colors.dart';
+import '../../core/widgets/scrybl_notched_nav_bar.dart';
 import '../ai_mentor/aru_chat_screen.dart';
 import '../home/home_screen.dart';
 import '../learn/courses_screen.dart';
@@ -19,9 +19,37 @@ class _MainShellState extends State<MainShell> {
   static const _pages = [
     HomeScreen(),
     CoursesScreen(),
-    MistakeVaultScreen(showBack: false),
     AruChatScreen(),
+    MistakeVaultScreen(showBack: false),
     ProfileScreen(),
+  ];
+
+  static const _navItems = [
+    ScryblNavItem(
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+      label: 'Home',
+    ),
+    ScryblNavItem(
+      icon: Icons.menu_book_outlined,
+      activeIcon: Icons.menu_book_rounded,
+      label: 'Learn',
+    ),
+    ScryblNavItem(
+      icon: Icons.auto_awesome_outlined,
+      activeIcon: Icons.auto_awesome_rounded,
+      label: 'AI Aru',
+    ),
+    ScryblNavItem(
+      icon: Icons.bookmark_border_rounded,
+      activeIcon: Icons.bookmark_rounded,
+      label: 'Vault',
+    ),
+    ScryblNavItem(
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
+      label: 'Profile',
+    ),
   ];
 
   @override
@@ -45,39 +73,10 @@ class _MainShellState extends State<MainShell> {
           child: _pages[_index],
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        backgroundColor: ScryblColors.surface,
-        indicatorColor: ScryblColors.primarySoft,
-        surfaceTintColor: Colors.transparent,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded, color: ScryblColors.primary),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            selectedIcon: Icon(Icons.menu_book_rounded, color: ScryblColors.primary),
-            label: 'Learn',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.bookmark_border_rounded),
-            selectedIcon: Icon(Icons.bookmark_rounded, color: ScryblColors.primary),
-            label: 'Vault',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.auto_awesome_outlined),
-            selectedIcon: Icon(Icons.auto_awesome_rounded, color: ScryblColors.primary),
-            label: 'AI Aru',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded, color: ScryblColors.primary),
-            label: 'Profile',
-          ),
-        ],
+      bottomNavigationBar: ScryblNotchedNavBar(
+        currentIndex: _index,
+        items: _navItems,
+        onTap: (i) => setState(() => _index = i),
       ),
     );
   }

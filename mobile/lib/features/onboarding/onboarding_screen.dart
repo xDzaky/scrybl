@@ -78,43 +78,49 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   onPageChanged: (i) => setState(() => _index = i),
                   itemBuilder: (_, i) {
                     final s = _slides[i];
-                    return Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 240,
-                          height: 240,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: ScryblColors.surface,
-                            borderRadius: BorderRadius.circular(28),
-                            border: Border.all(color: ScryblColors.border),
-                          ),
-                          child: AruSpeechCard(
-                            pose: s.pose,
-                            bubbleText: s.bubble,
-                            avatarSize: 132,
-                          ),
+                    return Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 224,
+                              height: 216,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: ScryblColors.surface,
+                                borderRadius: BorderRadius.circular(28),
+                                border: Border.all(color: ScryblColors.border),
+                              ),
+                              child: AruSpeechCard(
+                                pose: s.pose,
+                                bubbleText: s.bubble,
+                                avatarSize: 120,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            ScryblPill(label: s.badge),
+                            const SizedBox(height: 10),
+                            Text(
+                              s.title,
+                              textAlign: TextAlign.center,
+                              style: ScryblTypography.display(22),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              s.desc,
+                              textAlign: TextAlign.center,
+                              style: ScryblTypography.body(13, color: ScryblColors.inkSecondary),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 28),
-                        ScryblPill(label: s.badge),
-                        const SizedBox(height: 12),
-                        Text(
-                          s.title,
-                          textAlign: TextAlign.center,
-                          style: ScryblTypography.display(24),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          s.desc,
-                          textAlign: TextAlign.center,
-                          style: ScryblTypography.body(14, color: ScryblColors.inkSecondary),
-                        ),
-                      ],
+                      ),
                     );
                   },
                 ),
               ),
+              const SizedBox(height: 10),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(_slides.length, (i) {
@@ -131,7 +137,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   );
                 }),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 16),
               ScryblPrimaryButton(
                 label: isLast ? 'Mulai Sekarang →' : 'Lanjut',
                 onPressed: () {
