@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ActiveDeviceSession {
   ActiveDeviceSession({
@@ -73,6 +75,22 @@ class StudyPlanItem {
   final String topic;
   final String time;
   bool done;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'subject': subject,
+        'topic': topic,
+        'time': time,
+        'done': done,
+      };
+
+  static StudyPlanItem fromJson(Map<String, dynamic> json) => StudyPlanItem(
+        id: json['id'] as String? ?? 'sp',
+        subject: json['subject'] as String? ?? 'Matematika',
+        topic: json['topic'] as String? ?? '',
+        time: json['time'] as String? ?? '19:30',
+        done: json['done'] as bool? ?? false,
+      );
 }
 
 class StudyGroupMember {
@@ -105,11 +123,14 @@ class StudyGroup {
   final List<StudyGroupMember> members;
 }
 
-/// State sesi global frontend Scrybl yang bekerja real-time di seluruh halaman.
+/// State sesi global frontend Scrybl dengan persistensi lokal (shared_preferences).
 class ScryblAppState extends ChangeNotifier {
   ScryblAppState._();
 
   static final ScryblAppState instance = ScryblAppState._();
+
+  // Navigasi tab aktif pada MainShell
+  int mainTabIndex = 0;
 
   // Profil
   String displayName = 'Dzaky';
@@ -121,14 +142,34 @@ class ScryblAppState extends ChangeNotifier {
   Uint8List? avatarBytes;
   List<String> favoriteSubjects = ['Matematika', 'Informatika'];
 
-  // XP, Streak, Toko & Kustomisasi
+  // XP, Progres Harian, Streak, Toko & Kustomisasi
   int totalXp = 1240;
+  int xpToday = 185;
+  int dailyCompleted = 3;
+  int dailyTarget = 5;
+  int accuracyPercent = 86;
   int streakDays = 14;
   int streakFreezeCount = 1;
   String selectedAccentTheme = 'Cobalt';
   Set<String> unlockedThemes = {'Cobalt'};
   String selectedAvatarFrame = 'Polos';
   Set<String> unlockedFrames = {'Polos'};
+
+  // Progres bab yang sudah tuntas (index 0..4) per mapel
+  Map<String, Set<int>> masteredNodesBySubject = {
+    'Matematika': {0, 1},
+    'Sains (Fisika & Kimia)': {0},
+    'Bahasa Indonesia': {0, 1, 2, 3, 4},
+    'Bahasa Inggris': {0},
+    'Bahasa Jepang': {0},
+    'Bahasa Arab': {0},
+    'Bahasa Mandarin': {0},
+    'Rekayasa Perangkat Lunak (RPL)': {0, 1},
+    'Informatika': {0},
+    'Ekonomi & Statistika': {0},
+    'Seni & Desain': {0, 1},
+    'Sejarah & Budaya': {0},
+  };
 
   // Home Widget (opsional, bisa diaktifkan/dimatikan user)
   bool homeWidgetEnabled = false;
@@ -289,6 +330,191 @@ class ScryblAppState extends ChangeNotifier {
     ),
   ];
 
+  // --- Persistence Helpers (shared_preferences) ---
+  Future<void> loadFromDisk() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      displayName = prefs.getString('displayName') ?? displayName;
+      username = prefs.getString('username') ?? username;
+      email = prefs.getString('email') ?? email;
+      school = prefs.getString('school') ?? school;
+      phone = prefs.getString('phone') ?? phone;
+      studyGoal = prefs.getString('studyGoal') ?? studyGoal;
+      final avatarB64 = prefs.getString('avatarBytesB64');
+      if (avatarB64 != null && avatarB64.isNotEmpty) {
+        avatarBytes = base64Decode(avatarB64);
+      }
+      final favs = prefs.getStringList('favoriteSubjects');
+      if (favs != null) favoriteSubjects = favs;
+
+      totalXp = prefs.getInt('totalXp') ?? totalXp;
+      xpToday = prefs.getInt('xpToday') ?? xpToday;
+      dailyCompleted = prefs.getInt('dailyCompleted') ?? dailyCompleted;
+      dailyTarget = prefs.getInt('dailyTarget') ?? dailyTarget;
+      accuracyPercent = prefs.getInt('accuracyPercent') ?? accuracyPercent;
+      streakDays = prefs.getInt('streakDays') ?? streakDays;
+      streakFreezeCount = prefs.getInt('streakFreezeCount') ?? streakFreezeCount;
+      selectedAccentTheme = prefs.getString('selectedAccentTheme') ?? selectedAccentTheme;
+      final themes = prefs.getStringList('unlockedThemes');
+      if (themes != null) unlockedThemes = themes.toSet();
+      selectedAvatarFrame = prefs.getString('selectedAvatarFrame') ?? selectedAvatarFrame;
+      final frames = prefs.getStringList('unlockedFrames');
+      if (frames != null) unlockedFrames = frames.toSet();
+      homeWidgetEnabled = prefs.getBool('homeWidgetEnabled') ?? homeWidgetEnabled;
+      final completed = prefs.getStringList('completedSubjects');
+      if (completed != null) completedSubjects = completed.toSet();
+
+      dailyReminder = prefs.getBool('dailyReminder') ?? dailyReminder;
+      reminderHour = prefs.getInt('reminderHour') ?? reminderHour;
+      reminderMinute = prefs.getInt('reminderMinute') ?? reminderMinute;
+      offlineWifiOnly = prefs.getBool('offlineWifiOnly') ?? offlineWifiOnly;
+      soundEffects = prefs.getBool('soundEffects') ?? soundEffects;
+      hapticFeedback = prefs.getBool('hapticFeedback') ?? hapticFeedback;
+      autoPlayNext = prefs.getBool('autoPlayNext') ?? autoPlayNext;
+      dataSaverMode = prefs.getBool('dataSaverMode') ?? dataSaverMode;
+      cacheSizeMb = prefs.getDouble('cacheSizeMb') ?? cacheSizeMb;
+      twoFactor = prefs.getBool('twoFactor') ?? twoFactor;
+      loginAlerts = prefs.getBool('loginAlerts') ?? loginAlerts;
+      showOnLeaderboard = prefs.getBool('showOnLeaderboard') ?? showOnLeaderboard;
+      shareProgress = prefs.getBool('shareProgress') ?? shareProgress;
+      selectedLanguage = prefs.getString('selectedLanguage') ?? selectedLanguage;
+
+      final notesRaw = prefs.getString('paragraphNotes');
+      if (notesRaw != null && notesRaw.isNotEmpty) {
+        final decoded = jsonDecode(notesRaw) as Map<String, dynamic>;
+        paragraphNotes = decoded.map((k, v) => MapEntry(k, v.toString()));
+      }
+
+      final masteredRaw = prefs.getString('masteredNodesBySubject');
+      if (masteredRaw != null && masteredRaw.isNotEmpty) {
+        final decoded = jsonDecode(masteredRaw) as Map<String, dynamic>;
+        decoded.forEach((k, v) {
+          if (v is List) {
+            masteredNodesBySubject[k] = v.map((e) => (e as num).toInt()).toSet();
+          }
+        });
+      }
+
+      final plansRaw = prefs.getString('studyPlans');
+      if (plansRaw != null && plansRaw.isNotEmpty) {
+        final decoded = jsonDecode(plansRaw) as Map<String, dynamic>;
+        final loaded = <String, List<StudyPlanItem>>{};
+        decoded.forEach((day, list) {
+          if (list is List) {
+            loaded[day] = list
+                .map((e) => StudyPlanItem.fromJson(Map<String, dynamic>.from(e as Map)))
+                .toList();
+          }
+        });
+        studyPlans = loaded;
+      }
+      notifyListeners();
+    } catch (_) {
+      // Aman di lingkungan test tanpa plugin platform
+    }
+  }
+
+  Future<void> _saveToDisk() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('displayName', displayName);
+      await prefs.setString('username', username);
+      await prefs.setString('email', email);
+      await prefs.setString('school', school);
+      await prefs.setString('phone', phone);
+      await prefs.setString('studyGoal', studyGoal);
+      if (avatarBytes != null) {
+        await prefs.setString('avatarBytesB64', base64Encode(avatarBytes!));
+      } else {
+        await prefs.remove('avatarBytesB64');
+      }
+      await prefs.setStringList('favoriteSubjects', favoriteSubjects);
+
+      await prefs.setInt('totalXp', totalXp);
+      await prefs.setInt('xpToday', xpToday);
+      await prefs.setInt('dailyCompleted', dailyCompleted);
+      await prefs.setInt('dailyTarget', dailyTarget);
+      await prefs.setInt('accuracyPercent', accuracyPercent);
+      await prefs.setInt('streakDays', streakDays);
+      await prefs.setInt('streakFreezeCount', streakFreezeCount);
+      await prefs.setString('selectedAccentTheme', selectedAccentTheme);
+      await prefs.setStringList('unlockedThemes', unlockedThemes.toList());
+      await prefs.setString('selectedAvatarFrame', selectedAvatarFrame);
+      await prefs.setStringList('unlockedFrames', unlockedFrames.toList());
+      await prefs.setBool('homeWidgetEnabled', homeWidgetEnabled);
+      await prefs.setStringList('completedSubjects', completedSubjects.toList());
+
+      await prefs.setBool('dailyReminder', dailyReminder);
+      await prefs.setInt('reminderHour', reminderHour);
+      await prefs.setInt('reminderMinute', reminderMinute);
+      await prefs.setBool('offlineWifiOnly', offlineWifiOnly);
+      await prefs.setBool('soundEffects', soundEffects);
+      await prefs.setBool('hapticFeedback', hapticFeedback);
+      await prefs.setBool('autoPlayNext', autoPlayNext);
+      await prefs.setBool('dataSaverMode', dataSaverMode);
+      await prefs.setDouble('cacheSizeMb', cacheSizeMb);
+      await prefs.setBool('twoFactor', twoFactor);
+      await prefs.setBool('loginAlerts', loginAlerts);
+      await prefs.setBool('showOnLeaderboard', showOnLeaderboard);
+      await prefs.setBool('shareProgress', shareProgress);
+      await prefs.setString('selectedLanguage', selectedLanguage);
+
+      await prefs.setString('paragraphNotes', jsonEncode(paragraphNotes));
+      await prefs.setString(
+        'masteredNodesBySubject',
+        jsonEncode(masteredNodesBySubject.map((k, v) => MapEntry(k, v.toList()))),
+      );
+      await prefs.setString(
+        'studyPlans',
+        jsonEncode(studyPlans.map((k, v) => MapEntry(k, v.map((e) => e.toJson()).toList()))),
+      );
+    } catch (_) {
+      // Abaikan bila platform storage belum tersedia
+    }
+  }
+
+  void _commit() {
+    notifyListeners();
+    _saveToDisk();
+  }
+
+  void setMainTabIndex(int index) {
+    if (mainTabIndex == index) return;
+    mainTabIndex = index;
+    notifyListeners();
+  }
+
+  double subjectProgress(String subject, {int totalNodes = 5}) {
+    final done = masteredNodesBySubject[subject]?.length ?? 0;
+    return (done / totalNodes).clamp(0.0, 1.0);
+  }
+
+  bool isNodeMastered(String subject, int nodeIndex) {
+    return masteredNodesBySubject[subject]?.contains(nodeIndex) ?? false;
+  }
+
+  /// Menyelesaikan 1 bab di Mastery Path -> tambah XP, naikkan progres harian,
+  /// buka bab berikutnya, dan otomatis buka Sertifikat saat 5/5 bab tuntas.
+  bool completeLessonNode(String subject, int nodeIndex, {int totalNodes = 5}) {
+    final set = masteredNodesBySubject.putIfAbsent(subject, () => <int>{});
+    final isNew = set.add(nodeIndex);
+    if (isNew) {
+      totalXp += 50;
+      xpToday += 50;
+      dailyCompleted = (dailyCompleted + 1).clamp(0, dailyTarget);
+      if (subject.contains('Sains')) {
+        advanceQuest('q1');
+      }
+    }
+    var unlockedCert = false;
+    if (set.length >= totalNodes && !completedSubjects.contains(subject)) {
+      completedSubjects.add(subject);
+      unlockedCert = true;
+    }
+    _commit();
+    return unlockedCert;
+  }
+
   Color get accentColor {
     switch (selectedAccentTheme) {
       case 'Emerald':
@@ -345,13 +571,14 @@ class ScryblAppState extends ChangeNotifier {
 
   void addXp(int amount) {
     totalXp += amount;
-    notifyListeners();
+    xpToday += amount;
+    _commit();
   }
 
   bool spendXp(int amount) {
     if (totalXp < amount) return false;
     totalXp -= amount;
-    notifyListeners();
+    _commit();
     return true;
   }
 
@@ -362,7 +589,8 @@ class ScryblAppState extends ChangeNotifier {
     if (!q.isCompleted || q.claimed) return false;
     q.claimed = true;
     totalXp += q.rewardXp;
-    notifyListeners();
+    xpToday += q.rewardXp;
+    _commit();
     return true;
   }
 
@@ -371,45 +599,48 @@ class ScryblAppState extends ChangeNotifier {
     if (idx == -1) return;
     final q = weeklyQuests[idx];
     q.progress = (q.progress + by).clamp(0, q.target);
-    notifyListeners();
+    _commit();
   }
 
   bool buyStreakFreeze({int cost = 200}) {
-    if (!spendXp(cost)) return false;
+    if (totalXp < cost) return false;
+    totalXp -= cost;
     streakFreezeCount += 1;
-    notifyListeners();
+    _commit();
     return true;
   }
 
   bool buyOrEquipTheme(String name, int cost) {
     if (unlockedThemes.contains(name)) {
       selectedAccentTheme = name;
-      notifyListeners();
+      _commit();
       return true;
     }
-    if (!spendXp(cost)) return false;
+    if (totalXp < cost) return false;
+    totalXp -= cost;
     unlockedThemes.add(name);
     selectedAccentTheme = name;
-    notifyListeners();
+    _commit();
     return true;
   }
 
   bool buyOrEquipFrame(String name, int cost) {
     if (unlockedFrames.contains(name)) {
       selectedAvatarFrame = name;
-      notifyListeners();
+      _commit();
       return true;
     }
-    if (!spendXp(cost)) return false;
+    if (totalXp < cost) return false;
+    totalXp -= cost;
     unlockedFrames.add(name);
     selectedAvatarFrame = name;
-    notifyListeners();
+    _commit();
     return true;
   }
 
   void setHomeWidgetEnabled(bool value) {
     homeWidgetEnabled = value;
-    notifyListeners();
+    _commit();
   }
 
   void toggleSubjectCompleted(String subject) {
@@ -418,7 +649,7 @@ class ScryblAppState extends ChangeNotifier {
     } else {
       completedSubjects.add(subject);
     }
-    notifyListeners();
+    _commit();
   }
 
   void saveParagraphNote(String key, String note) {
@@ -428,7 +659,7 @@ class ScryblAppState extends ChangeNotifier {
     } else {
       paragraphNotes[key] = clean;
     }
-    notifyListeners();
+    _commit();
   }
 
   void addStudyPlan(String day, String subject, String topic, String time) {
@@ -441,7 +672,7 @@ class ScryblAppState extends ChangeNotifier {
         time: time,
       ),
     );
-    notifyListeners();
+    _commit();
   }
 
   void toggleStudyPlan(String day, String id) {
@@ -450,13 +681,13 @@ class ScryblAppState extends ChangeNotifier {
     final item = list.where((e) => e.id == id).firstOrNull;
     if (item != null) {
       item.done = !item.done;
-      notifyListeners();
+      _commit();
     }
   }
 
   void removeStudyPlan(String day, String id) {
     studyPlans[day]?.removeWhere((e) => e.id == id);
-    notifyListeners();
+    _commit();
   }
 
   bool joinGroupByCode(String rawCode) {
@@ -499,7 +730,7 @@ class ScryblAppState extends ChangeNotifier {
             ],
           ),
     );
-    notifyListeners();
+    _commit();
     return true;
   }
 
@@ -516,7 +747,7 @@ class ScryblAppState extends ChangeNotifier {
         ],
       ),
     );
-    notifyListeners();
+    _commit();
   }
 
   void updateProfile({
@@ -540,98 +771,98 @@ class ScryblAppState extends ChangeNotifier {
     if (newSchool != null) school = newSchool.trim();
     if (newPhone != null) phone = newPhone.trim();
     if (newFavorites != null) favoriteSubjects = List.of(newFavorites);
-    notifyListeners();
+    _commit();
   }
 
   void setAvatarBytes(Uint8List? bytes) {
     avatarBytes = bytes;
-    notifyListeners();
+    _commit();
   }
 
   void setDailyReminder(bool value) {
     dailyReminder = value;
-    notifyListeners();
+    _commit();
   }
 
   void setReminderTime(int hour, int minute) {
     reminderHour = hour;
     reminderMinute = minute;
-    notifyListeners();
+    _commit();
   }
 
   void setOfflineWifiOnly(bool value) {
     offlineWifiOnly = value;
-    notifyListeners();
+    _commit();
   }
 
   void setSoundEffects(bool value) {
     soundEffects = value;
-    notifyListeners();
+    _commit();
   }
 
   void setHapticFeedback(bool value) {
     hapticFeedback = value;
-    notifyListeners();
+    _commit();
   }
 
   void setAutoPlayNext(bool value) {
     autoPlayNext = value;
-    notifyListeners();
+    _commit();
   }
 
   void setDataSaverMode(bool value) {
     dataSaverMode = value;
-    notifyListeners();
+    _commit();
   }
 
   void clearCache() {
     cacheSizeMb = 0.0;
-    notifyListeners();
+    _commit();
   }
 
   void setTwoFactor(bool value) {
     twoFactor = value;
-    notifyListeners();
+    _commit();
   }
 
   void setLoginAlerts(bool value) {
     loginAlerts = value;
-    notifyListeners();
+    _commit();
   }
 
   void setShowOnLeaderboard(bool value) {
     showOnLeaderboard = value;
-    notifyListeners();
+    _commit();
   }
 
   void setShareProgress(bool value) {
     shareProgress = value;
-    notifyListeners();
+    _commit();
   }
 
   void removeSession(String id) {
     activeSessions.removeWhere((s) => s.id == id && !s.isCurrent);
-    notifyListeners();
+    _commit();
   }
 
   void setUnreadNotifications(int count) {
     unreadNotifications = count < 0 ? 0 : count;
-    notifyListeners();
+    _commit();
   }
 
   void setLanguage(String language) {
     selectedLanguage = language;
-    notifyListeners();
+    _commit();
   }
 
   void removeOfflinePack(String id) {
     offlinePacks.removeWhere((p) => p.id == id);
-    notifyListeners();
+    _commit();
   }
 
   void clearOfflinePacks() {
     offlinePacks.clear();
-    notifyListeners();
+    _commit();
   }
 
   void restoreDemoPacks() {
@@ -674,10 +905,11 @@ class ScryblAppState extends ChangeNotifier {
         ],
       ),
     ];
-    notifyListeners();
+    _commit();
   }
 
   void resetDemo() {
+    mainTabIndex = 0;
     displayName = 'Dzaky';
     username = '@dzaky_scrybl';
     email = 'dzaky@scrybl.app';
@@ -687,6 +919,10 @@ class ScryblAppState extends ChangeNotifier {
     avatarBytes = null;
     favoriteSubjects = ['Matematika', 'Informatika'];
     totalXp = 1240;
+    xpToday = 185;
+    dailyCompleted = 3;
+    dailyTarget = 5;
+    accuracyPercent = 86;
     streakDays = 14;
     streakFreezeCount = 1;
     selectedAccentTheme = 'Cobalt';
@@ -711,7 +947,21 @@ class ScryblAppState extends ChangeNotifier {
     shareProgress = true;
     selectedLanguage = 'Bahasa Indonesia';
     unreadNotifications = 2;
+    masteredNodesBySubject = {
+      'Matematika': {0, 1},
+      'Sains (Fisika & Kimia)': {0},
+      'Bahasa Indonesia': {0, 1, 2, 3, 4},
+      'Bahasa Inggris': {0},
+      'Bahasa Jepang': {0},
+      'Bahasa Arab': {0},
+      'Bahasa Mandarin': {0},
+      'Rekayasa Perangkat Lunak (RPL)': {0, 1},
+      'Informatika': {0},
+      'Ekonomi & Statistika': {0},
+      'Seni & Desain': {0, 1},
+      'Sejarah & Budaya': {0},
+    };
     restoreDemoPacks();
-    notifyListeners();
+    _commit();
   }
 }

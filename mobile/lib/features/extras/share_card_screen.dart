@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:gal/gal.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -55,8 +56,7 @@ class _ShareCardScreenState extends State<ShareCardScreen> {
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tutup')),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: ScryblColors.primary),
+            TextButton.icon(
               onPressed: () async {
                 final doc = pw.Document();
                 final memImg = pw.MemoryImage(pngBytes);
@@ -72,7 +72,33 @@ class _ShareCardScreenState extends State<ShareCardScreen> {
                 );
               },
               icon: const Icon(Icons.share_rounded, size: 17),
-              label: const Text('Bagikan'),
+              label: const Text('PDF'),
+            ),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: state.accentColor),
+              onPressed: () async {
+                try {
+                  final safeUser = state.displayName
+                      .toLowerCase()
+                      .replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+                  await Gal.putImageBytes(
+                    pngBytes,
+                    name: 'scrybl_share_$safeUser',
+                  );
+                  if (!context.mounted) return;
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Kartu PNG tersimpan di Galeri!')),
+                  );
+                } on GalException catch (e) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Izin galeri diperlukan: ${e.type.message}')),
+                  );
+                }
+              },
+              icon: const Icon(Icons.save_alt_rounded, size: 17),
+              label: const Text('Simpan ke Galeri'),
             ),
           ],
         ),

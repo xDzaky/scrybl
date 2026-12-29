@@ -163,7 +163,7 @@ class HomeScreen extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              '14',
+                              '${state.streakDays}',
                               style: ScryblTypography.display(14, color: const Color(0xFFB45309)),
                             ),
                           ],
@@ -189,34 +189,34 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
                       Expanded(
                         child: _CompactStatItem(
-                          leading: Icon(Icons.bolt_rounded, size: 19, color: ScryblColors.primary),
-                          value: '185',
+                          leading: Icon(Icons.bolt_rounded, size: 19, color: state.accentColor),
+                          value: '${state.xpToday}',
                           label: 'XP Hari Ini',
                         ),
                       ),
-                      _StatDivider(),
+                      const _StatDivider(),
                       Expanded(
                         child: _CompactStatItem(
                           leading: _MiniProgressRing(
-                            value: 0.60,
-                            color: Color(0xFF4F46E5),
+                            value: (state.dailyCompleted / state.dailyTarget).clamp(0.0, 1.0),
+                            color: const Color(0xFF4F46E5),
                           ),
-                          value: '3/5',
+                          value: '${state.dailyCompleted}/${state.dailyTarget}',
                           label: 'Target Harian',
                         ),
                       ),
-                      _StatDivider(),
+                      const _StatDivider(),
                       Expanded(
                         child: _CompactStatItem(
                           leading: _MiniProgressRing(
-                            value: 0.86,
-                            color: Color(0xFF10B981),
+                            value: (state.accuracyPercent / 100).clamp(0.0, 1.0),
+                            color: const Color(0xFF10B981),
                           ),
-                          value: '86%',
+                          value: '${state.accuracyPercent}%',
                           label: 'Akurasi',
                         ),
                       ),
@@ -228,19 +228,19 @@ class HomeScreen extends StatelessWidget {
                 // 3-Minute Daily Warmup Hero Card dengan ornamen buku & glow lembut
                 Container(
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        Color(0xFF1D4ED8),
-                        Color(0xFF3730A3),
-                        Color(0xFF4F46E5),
+                        state.accentColor,
+                        Color.lerp(state.accentColor, const Color(0xFF1E1B4B), 0.42)!,
+                        Color.lerp(state.accentColor, const Color(0xFF4F46E5), 0.55)!,
                       ],
                     ),
                     borderRadius: BorderRadius.circular(22),
                     boxShadow: [
                       BoxShadow(
-                        color: ScryblColors.primary.withValues(alpha: 0.28),
+                        color: state.accentColor.withValues(alpha: 0.28),
                         blurRadius: 18,
                         offset: const Offset(0, 9),
                       ),
@@ -368,7 +368,7 @@ class HomeScreen extends StatelessWidget {
                                         Navigator.pushNamed(context, ScryblRoutes.guidedSolver),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: Colors.white,
-                                      foregroundColor: ScryblColors.primary,
+                                      foregroundColor: state.accentColor,
                                       elevation: 0,
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(14),
@@ -382,14 +382,14 @@ class HomeScreen extends StatelessWidget {
                                           style: ScryblTypography.body(
                                             13.5,
                                             weight: FontWeight.w700,
-                                            color: ScryblColors.primary,
+                                            color: state.accentColor,
                                           ),
                                         ),
                                         const SizedBox(width: 6),
-                                        const Icon(
+                                        Icon(
                                           Icons.arrow_forward_rounded,
                                           size: 18,
-                                          color: ScryblColors.primary,
+                                          color: state.accentColor,
                                         ),
                                       ],
                                     ),
@@ -411,13 +411,13 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     Text('Lanjutkan Materi', style: ScryblTypography.display(16.5)),
                     GestureDetector(
-                      onTap: () => Navigator.pushNamed(context, ScryblRoutes.courses),
+                      onTap: () => state.setMainTabIndex(1),
                       child: Text(
                         'Lihat semua',
                         style: ScryblTypography.body(
                           12.5,
                           weight: FontWeight.w700,
-                          color: ScryblColors.primary,
+                          color: state.accentColor,
                         ),
                       ),
                     ),
@@ -446,14 +446,14 @@ class HomeScreen extends StatelessWidget {
                           width: 54,
                           height: 54,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEFF4FF),
+                            color: state.accentColor.withValues(alpha: 0.10),
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFDCE7FE)),
+                            border: Border.all(color: state.accentColor.withValues(alpha: 0.24)),
                           ),
                           alignment: Alignment.center,
                           child: Text(
                             'x²',
-                            style: ScryblTypography.display(20, color: ScryblColors.primary),
+                            style: ScryblTypography.display(20, color: state.accentColor),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -491,7 +491,10 @@ class HomeScreen extends StatelessWidget {
                                     child: ClipRRect(
                                       borderRadius: BorderRadius.circular(999),
                                       child: TweenAnimationBuilder<double>(
-                                        tween: Tween(begin: 0, end: 0.62),
+                                        tween: Tween(
+                                          begin: 0,
+                                          end: state.subjectProgress('Matematika'),
+                                        ),
                                         duration: const Duration(milliseconds: 850),
                                         curve: Curves.easeOutCubic,
                                         builder: (_, value, __) => LinearProgressIndicator(
@@ -499,14 +502,14 @@ class HomeScreen extends StatelessWidget {
                                           minHeight: 6,
                                           backgroundColor: const Color(0xFFE2E8F0),
                                           valueColor:
-                                              const AlwaysStoppedAnimation(ScryblColors.primary),
+                                              AlwaysStoppedAnimation(state.accentColor),
                                         ),
                                       ),
                                     ),
                                   ),
                                   const SizedBox(width: 10),
                                   Text(
-                                    '62%',
+                                    '${(state.subjectProgress('Matematika') * 100).round()}%',
                                     style: ScryblTypography.body(
                                       11.5,
                                       weight: FontWeight.w700,

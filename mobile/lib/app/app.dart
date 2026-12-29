@@ -34,6 +34,7 @@ import '../features/extras/xp_shop_screen.dart';
 import '../features/retention/study_buddy_screen.dart';
 import '../features/shell/main_shell.dart';
 import '../features/splash/splash_screen.dart';
+import '../core/state/scrybl_app_state.dart';
 import 'theme/scrybl_theme.dart';
 
 class ScryblApp extends StatelessWidget {
@@ -41,11 +42,15 @@ class ScryblApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Scrybl',
-      debugShowCheckedModeBanner: false,
-      theme: ScryblTheme.light(),
-      home: const SplashScreen(),
+    return ListenableBuilder(
+      listenable: ScryblAppState.instance,
+      builder: (context, _) {
+        final state = ScryblAppState.instance;
+        return MaterialApp(
+          title: 'Scrybl',
+          debugShowCheckedModeBanner: false,
+          theme: ScryblTheme.light(accentColor: state.accentColor),
+          home: const SplashScreen(),
       routes: {
         ScryblRoutes.onboarding: (_) => const OnboardingScreen(),
         ScryblRoutes.auth: (_) => const AuthScreen(),
@@ -84,6 +89,8 @@ class ScryblApp extends StatelessWidget {
         ScryblRoutes.xpShop: (_) => const XpShopScreen(),
         ScryblRoutes.shareCard: (_) => const ShareCardScreen(),
         ScryblRoutes.certificates: (_) => const CertificateScreen(),
+      },
+        );
       },
     );
   }

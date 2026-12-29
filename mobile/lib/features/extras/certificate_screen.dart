@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:gal/gal.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -189,7 +190,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'File gambar PNG siap dibagikan atau disimpan ke perangkat.',
+                'Simpan langsung sebagai gambar PNG ke Galeri atau bagikan sebagai PDF.',
                 textAlign: TextAlign.center,
                 style: ScryblTypography.body(11.5, color: ScryblColors.inkSecondary),
               ),
@@ -197,8 +198,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tutup')),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: cert.primary),
+            TextButton.icon(
               onPressed: () async {
                 final doc = pw.Document();
                 final memImg = pw.MemoryImage(pngBytes);
@@ -214,8 +214,31 @@ class _CertificateScreenState extends State<CertificateScreen> {
                   filename: 'sertifikat_scrybl_$safeName.pdf',
                 );
               },
-              icon: const Icon(Icons.download_rounded, size: 17),
-              label: const Text('Unduh / Bagikan'),
+              icon: const Icon(Icons.picture_as_pdf_outlined, size: 17),
+              label: const Text('PDF'),
+            ),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: cert.primary),
+              onPressed: () async {
+                try {
+                  await Gal.putImageBytes(
+                    pngBytes,
+                    name: 'sertifikat_scrybl_$safeName',
+                  );
+                  if (!context.mounted) return;
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Sertifikat PNG tersimpan di Galeri!')),
+                  );
+                } on GalException catch (e) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Izin galeri diperlukan: ${e.type.message}')),
+                  );
+                }
+              },
+              icon: const Icon(Icons.save_alt_rounded, size: 17),
+              label: const Text('Simpan ke Galeri'),
             ),
           ],
         ),

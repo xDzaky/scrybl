@@ -256,9 +256,14 @@ class _AruChatScreenState extends State<AruChatScreen> {
   }
 
   void _deleteThread(_ChatThread thread) {
+    final removedIndex = _history.indexWhere((t) => t.id == thread.id);
+    if (removedIndex == -1) return;
+    final wasActive = _activeThreadId == thread.id;
+    final previousMessages = List<(bool isUser, String text)>.of(_messages);
+
     setState(() {
-      _history.removeWhere((t) => t.id == thread.id);
-      if (_activeThreadId == thread.id) {
+      _history.removeAt(removedIndex);
+      if (wasActive) {
         _activeThreadId = 'new';
         _typing = false;
         _messages = [
@@ -266,9 +271,28 @@ class _AruChatScreenState extends State<AruChatScreen> {
         ];
       }
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Obrolan "${thread.title}" dihapus.')),
-    );
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Obrolan "${thread.title}" dihapus.'),
+          action: SnackBarAction(
+            label: 'Urungkan',
+            onPressed: () {
+              if (!mounted) return;
+              setState(() {
+                final insertAt = removedIndex.clamp(0, _history.length);
+                _history.insert(insertAt, thread);
+                if (wasActive) {
+                  _activeThreadId = thread.id;
+                  _messages = previousMessages;
+                }
+              });
+            },
+          ),
+        ),
+      );
   }
 
   void _send([String? preset]) {

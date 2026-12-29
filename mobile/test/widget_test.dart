@@ -6,9 +6,14 @@ import 'package:scrybl/features/practice/exam_history_screen.dart';
 import 'package:scrybl/features/profile/bookmarks_screen.dart';
 import 'package:scrybl/features/profile/edit_profile_screen.dart';
 import 'package:scrybl/features/profile/leaderboard_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUp(() => ScryblAppState.instance.resetDemo());
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    ScryblAppState.instance.resetDemo();
+  });
 
   testWidgets('ScryblApp renders splash screen', (WidgetTester tester) async {
     await tester.pumpWidget(const ScryblApp());

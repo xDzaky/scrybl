@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_notched_nav_bar.dart';
 import '../ai_mentor/aru_chat_screen.dart';
 import '../home/home_screen.dart';
@@ -6,15 +7,8 @@ import '../learn/courses_screen.dart';
 import '../practice/mistake_vault_screen.dart';
 import '../profile/profile_screen.dart';
 
-class MainShell extends StatefulWidget {
+class MainShell extends StatelessWidget {
   const MainShell({super.key});
-
-  @override
-  State<MainShell> createState() => _MainShellState();
-}
-
-class _MainShellState extends State<MainShell> {
-  int _index = 0;
 
   static const _pages = [
     HomeScreen(),
@@ -54,30 +48,36 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 220),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeIn,
-        transitionBuilder: (child, animation) {
-          return FadeTransition(
-            opacity: animation,
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 0.985, end: 1.0).animate(animation),
-              child: child,
+    return ListenableBuilder(
+      listenable: ScryblAppState.instance,
+      builder: (context, _) {
+        final index = ScryblAppState.instance.mainTabIndex;
+        return Scaffold(
+          body: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeIn,
+            transitionBuilder: (child, animation) {
+              return FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.985, end: 1.0).animate(animation),
+                  child: child,
+                ),
+              );
+            },
+            child: KeyedSubtree(
+              key: ValueKey(index),
+              child: _pages[index],
             ),
-          );
-        },
-        child: KeyedSubtree(
-          key: ValueKey(_index),
-          child: _pages[_index],
-        ),
-      ),
-      bottomNavigationBar: ScryblNotchedNavBar(
-        currentIndex: _index,
-        items: _navItems,
-        onTap: (i) => setState(() => _index = i),
-      ),
+          ),
+          bottomNavigationBar: ScryblNotchedNavBar(
+            currentIndex: index,
+            items: _navItems,
+            onTap: (i) => ScryblAppState.instance.setMainTabIndex(i),
+          ),
+        );
+      },
     );
   }
 }
