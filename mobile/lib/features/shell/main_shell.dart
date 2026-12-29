@@ -38,7 +38,7 @@ class _MainShellState extends State<MainShell> {
     ScryblNavItem(
       icon: Icons.auto_awesome_outlined,
       activeIcon: Icons.auto_awesome_rounded,
-      label: 'AI Aru',
+      label: 'AI Dazi',
     ),
     ScryblNavItem(
       icon: Icons.bookmark_border_rounded,

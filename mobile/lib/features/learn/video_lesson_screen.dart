@@ -51,7 +51,7 @@ class VideoLessonScreen extends StatelessWidget {
                 Text('Memahami Grafik Fungsi', style: ScryblTypography.display(17)),
                 const SizedBox(height: 6),
                 Text(
-                  'Halaman ini sengaja dibuat bersih tanpa maskot Aru agar siswa fokus penuh pada penjelasan visual dan catatan waktu.',
+                  'Halaman ini sengaja dibuat bersih tanpa maskot Dazi agar siswa fokus penuh pada penjelasan visual dan catatan waktu.',
                   style: ScryblTypography.body(13),
                 ),
               ],

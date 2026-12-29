@@ -56,7 +56,7 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const ScryblPill(
-                        label: 'Penjelasan Singkat Aru',
+                        label: 'Penjelasan Singkat Dazi',
                         background: ScryblColors.hintBg,
                         foreground: ScryblColors.indigo,
                       ),
@@ -101,7 +101,7 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
         children: [
           const Align(
             alignment: Alignment.centerLeft,
-            child: ScryblPill(label: 'Materi Teks • Aru Aktif'),
+            child: ScryblPill(label: 'Materi Teks • Dazi Aktif'),
           ),
           const SizedBox(height: 10),
           Text('Pengenalan $subjectTitle', style: ScryblTypography.display(22)),
@@ -117,7 +117,7 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Baca ringkasan konsep ini pelan-pelan. Ketuk bagian yang di-highlight jika ingin penjelasan sederhana dari Aru.',
+                    'Baca ringkasan konsep ini pelan-pelan. Ketuk bagian yang di-highlight jika ingin penjelasan sederhana dari Dazi.',
                     style: ScryblTypography.body(13),
                   ),
                 ),
@@ -160,7 +160,7 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
                       border: Border.all(color: ScryblColors.primaryBorder),
                     ),
                     child: Text(
-                      'Tap di sini: "D = b² − 4ac bernilai nol" → Tanya Aru',
+                      'Tap di sini: "D = b² − 4ac bernilai nol" → Tanya Dazi',
                       style: ScryblTypography.body(12, weight: FontWeight.w600, color: ScryblColors.primary),
                     ),
                   ),

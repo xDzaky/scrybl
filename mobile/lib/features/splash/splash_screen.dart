@@ -5,10 +5,8 @@ import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../onboarding/onboarding_screen.dart';
 
-/// Splash Screen resmi Scrybl — konsep "Aru Float + Orbit Mapel":
-/// Aru melayang lembut di atas logo_scrybl, dikelilingi 4 ikon mata pelajaran
-/// yang mengorbit lambat dan tipis, dengan durasi nyaman (~3,2 detik)
-/// dan transisi fade-out mulus menuju Onboarding.
+/// Splash Screen resmi Scrybl — logo scrybl menyatu mulus (tanpa kotak)
+/// dengan animasi halo/ripple lembut dan progress bar cobalt-indigo.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -19,23 +17,15 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
   late final AnimationController _introCtrl;
-  late final AnimationController _orbitCtrl;
+  late final AnimationController _pulseCtrl;
   late final AnimationController _progressCtrl;
 
-  late final Animation<double> _heroFade;
-  late final Animation<double> _heroScale;
   late final Animation<double> _logoFade;
-  late final Animation<Offset> _logoSlide;
+  late final Animation<double> _logoScale;
   late final Animation<double> _taglineFade;
+  late final Animation<Offset> _taglineSlide;
 
   Timer? _navTimer;
-
-  static const _orbitIcons = [
-    (icon: Icons.calculate_outlined, color: ScryblColors.primary),
-    (icon: Icons.science_outlined, color: ScryblColors.indigo),
-    (icon: Icons.menu_book_outlined, color: Color(0xFF0284C7)),
-    (icon: Icons.code_rounded, color: Color(0xFF6D28D9)),
-  ];
 
   @override
   void initState() {
@@ -43,43 +33,39 @@ class _SplashScreenState extends State<SplashScreen>
 
     _introCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1100),
+      duration: const Duration(milliseconds: 1150),
     );
-    _orbitCtrl = AnimationController(
+    _pulseCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 7),
+      duration: const Duration(milliseconds: 2800),
     )..repeat();
     _progressCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 3000),
     );
 
-    _heroFade = CurvedAnimation(
+    _logoFade = CurvedAnimation(
       parent: _introCtrl,
       curve: const Interval(0.0, 0.55, curve: Curves.easeOut),
     );
-    _heroScale = Tween<double>(begin: 0.82, end: 1.0).animate(
+    _logoScale = Tween<double>(begin: 0.86, end: 1.0).animate(
       CurvedAnimation(
         parent: _introCtrl,
-        curve: const Interval(0.0, 0.6, curve: Curves.easeOutBack),
-      ),
-    );
-    _logoFade = CurvedAnimation(
-      parent: _introCtrl,
-      curve: const Interval(0.32, 0.8, curve: Curves.easeOut),
-    );
-    _logoSlide = Tween<Offset>(
-      begin: const Offset(0, 0.18),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _introCtrl,
-        curve: const Interval(0.32, 0.82, curve: Curves.easeOutCubic),
+        curve: const Interval(0.0, 0.65, curve: Curves.easeOutBack),
       ),
     );
     _taglineFade = CurvedAnimation(
       parent: _introCtrl,
-      curve: const Interval(0.6, 1.0, curve: Curves.easeOut),
+      curve: const Interval(0.45, 1.0, curve: Curves.easeOut),
+    );
+    _taglineSlide = Tween<Offset>(
+      begin: const Offset(0, 0.25),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _introCtrl,
+        curve: const Interval(0.45, 1.0, curve: Curves.easeOutCubic),
+      ),
     );
 
     _introCtrl.forward();
@@ -103,7 +89,7 @@ class _SplashScreenState extends State<SplashScreen>
   void dispose() {
     _navTimer?.cancel();
     _introCtrl.dispose();
-    _orbitCtrl.dispose();
+    _pulseCtrl.dispose();
     _progressCtrl.dispose();
     super.dispose();
   }
@@ -115,112 +101,168 @@ class _SplashScreenState extends State<SplashScreen>
       body: SafeArea(
         child: Stack(
           children: [
+            // Soft ambient top & bottom tint agar layar terasa hidup namun tetap bersih
+            Positioned(
+              top: -120,
+              right: -90,
+              child: Container(
+                width: 280,
+                height: 280,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      ScryblColors.primarySoft.withValues(alpha: 0.75),
+                      Colors.white.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: -140,
+              left: -100,
+              child: Container(
+                width: 300,
+                height: 300,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      ScryblColors.hintBg.withValues(alpha: 0.65),
+                      Colors.white.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // Fokus tunggal di tengah: Logo Scrybl TANPA kotak putih
             Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   FadeTransition(
-                    opacity: _heroFade,
+                    opacity: _logoFade,
                     child: ScaleTransition(
-                      scale: _heroScale,
+                      scale: _logoScale,
                       child: SizedBox(
-                        width: 210,
-                        height: 210,
+                        width: 280,
+                        height: 280,
                         child: AnimatedBuilder(
-                          animation: _orbitCtrl,
+                          animation: _pulseCtrl,
                           builder: (_, __) {
-                            final angle = _orbitCtrl.value * 2 * math.pi;
-                            final floatY = math.sin(angle * 2) * 5.0;
-                            const radius = 82.0;
+                            final angle = _pulseCtrl.value * 2 * math.pi;
+                            final breathe = (math.sin(angle) + 1) / 2;
+                            final ring1Scale = 0.88 + (_pulseCtrl.value * 0.24);
+                            final ring1Alpha = (1.0 - _pulseCtrl.value) * 0.22;
+                            final ring2Phase = (_pulseCtrl.value + 0.5) % 1.0;
+                            final ring2Scale = 0.88 + (ring2Phase * 0.24);
+                            final ring2Alpha = (1.0 - ring2Phase) * 0.18;
 
                             return Stack(
                               alignment: Alignment.center,
                               children: [
-                                // Lingkaran lintasan orbit tipis & halus
-                                Container(
-                                  width: radius * 2,
-                                  height: radius * 2,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: ScryblColors.primary.withValues(alpha: 0.14),
-                                      width: 1.2,
-                                    ),
-                                  ),
-                                ),
-                                Container(
-                                  width: radius * 1.45,
-                                  height: radius * 1.45,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: ScryblColors.primarySoft.withValues(alpha: 0.55),
-                                  ),
-                                ),
-                                // Aru melayang pelan di pusat orbit
-                                Transform.translate(
-                                  offset: Offset(0, floatY),
+                                // Dual concentric expanding ripple rings
+                                Transform.scale(
+                                  scale: ring1Scale,
                                   child: Container(
-                                    width: 96,
-                                    height: 96,
-                                    padding: const EdgeInsets.all(5),
+                                    width: 215,
+                                    height: 215,
                                     decoration: BoxDecoration(
-                                      color: Colors.white,
                                       shape: BoxShape.circle,
                                       border: Border.all(
-                                        color: ScryblColors.primaryBorder,
-                                        width: 1.8,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: ScryblColors.primary.withValues(alpha: 0.12),
-                                          blurRadius: 20,
-                                          offset: const Offset(0, 8),
-                                        ),
-                                      ],
-                                    ),
-                                    child: ClipOval(
-                                      child: Image.asset(
-                                        'assets/images/aru1.jpeg',
-                                        fit: BoxFit.contain,
-                                        errorBuilder: (_, __, ___) => const Icon(
-                                          Icons.school_rounded,
-                                          size: 42,
-                                          color: ScryblColors.primary,
-                                        ),
+                                        color: ScryblColors.primary.withValues(alpha: ring1Alpha),
+                                        width: 1.5,
                                       ),
                                     ),
                                   ),
                                 ),
-                                // 4 ikon mata pelajaran mengorbit lambat (tetap tegak)
-                                ...List.generate(_orbitIcons.length, (i) {
-                                  final item = _orbitIcons[i];
-                                  final a = angle + (i * math.pi / 2);
-                                  final x = math.cos(a) * radius;
-                                  final y = math.sin(a) * radius;
+                                Transform.scale(
+                                  scale: ring2Scale,
+                                  child: Container(
+                                    width: 215,
+                                    height: 215,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: ScryblColors.indigo.withValues(alpha: ring2Alpha),
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                // Glow radial lembut tanpa batas keras
+                                Container(
+                                  width: 210 + (breathe * 14),
+                                  height: 210 + (breathe * 14),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: RadialGradient(
+                                      colors: [
+                                        const Color(0xFFDBEAFE).withValues(alpha: 0.42),
+                                        const Color(0xFFEEF2FF).withValues(alpha: 0.24),
+                                        Colors.white.withValues(alpha: 0.0),
+                                      ],
+                                      stops: const [0.0, 0.55, 1.0],
+                                    ),
+                                  ),
+                                ),
+                                // Orbiting minimal glowing dots (halus & elegan)
+                                ...List.generate(3, (i) {
+                                  final a = angle + (i * 2 * math.pi / 3);
+                                  const r = 104.0;
                                   return Transform.translate(
-                                    offset: Offset(x, y),
+                                    offset: Offset(math.cos(a) * r, math.sin(a) * r),
                                     child: Container(
-                                      width: 34,
-                                      height: 34,
+                                      width: i == 0 ? 7 : 5,
+                                      height: i == 0 ? 7 : 5,
                                       decoration: BoxDecoration(
-                                        color: Colors.white,
                                         shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: item.color.withValues(alpha: 0.25),
-                                          width: 1.1,
+                                        gradient: const LinearGradient(
+                                          colors: [ScryblColors.primary, ScryblColors.indigo],
                                         ),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: ScryblColors.ink.withValues(alpha: 0.06),
-                                            blurRadius: 8,
-                                            offset: const Offset(0, 3),
+                                            color: ScryblColors.primary.withValues(alpha: 0.35),
+                                            blurRadius: 6,
                                           ),
                                         ],
                                       ),
-                                      child: Icon(item.icon, size: 17, color: item.color),
                                     ),
                                   );
                                 }),
+                                // Logo Scrybl menyatu mulus tanpa kotak/border/shadow persegi
+                                Transform.scale(
+                                  scale: 0.98 + breathe * 0.04,
+                                  child: ColorFiltered(
+                                    colorFilter: const ColorFilter.mode(
+                                      Colors.white,
+                                      BlendMode.darken,
+                                    ),
+                                    child: ShaderMask(
+                                      blendMode: BlendMode.dstIn,
+                                      shaderCallback: (bounds) => const RadialGradient(
+                                        radius: 0.62,
+                                        colors: [Colors.white, Colors.white, Colors.transparent],
+                                        stops: [0.0, 0.72, 1.0],
+                                      ).createShader(bounds),
+                                      child: Image.asset(
+                                        'assets/images/logo_scrybl.jpeg',
+                                        width: 186,
+                                        fit: BoxFit.contain,
+                                        errorBuilder: (_, __, ___) => Text(
+                                          'scrybl',
+                                          textAlign: TextAlign.center,
+                                          style: ScryblTypography.display(
+                                            38,
+                                            weight: FontWeight.w800,
+                                            color: ScryblColors.primary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ],
                             );
                           },
@@ -228,68 +270,57 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  FadeTransition(
-                    opacity: _logoFade,
-                    child: SlideTransition(
-                      position: _logoSlide,
-                      child: Image.asset(
-                        'assets/images/logo_scrybl.jpeg',
-                        width: 192,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => Text(
-                          'scrybl',
-                          style: ScryblTypography.display(
-                            34,
-                            weight: FontWeight.w800,
-                            color: ScryblColors.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   FadeTransition(
                     opacity: _taglineFade,
-                    child: Text(
-                      'Belajar lebih terarah bersama Aru',
-                      style: ScryblTypography.body(
-                        13,
-                        weight: FontWeight.w500,
-                        color: ScryblColors.inkMuted,
+                    child: SlideTransition(
+                      position: _taglineSlide,
+                      child: Text(
+                        'Belajar lebih terarah bersama Dazi',
+                        textAlign: TextAlign.center,
+                        style: ScryblTypography.body(
+                          14,
+                          weight: FontWeight.w500,
+                          color: ScryblColors.inkMuted,
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            // Progress bar tipis biru-ungu seperti pita pembatas buku
+            // Progress bar tipis gradient cobalt-indigo
             Positioned(
-              left: 64,
-              right: 64,
-              bottom: 42,
-              child: AnimatedBuilder(
-                animation: _progressCtrl,
-                builder: (_, __) {
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: Container(
-                      height: 4,
-                      color: ScryblColors.divider,
-                      alignment: Alignment.centerLeft,
-                      child: FractionallySizedBox(
-                        widthFactor: _progressCtrl.value.clamp(0.0, 1.0),
+              left: 72,
+              right: 72,
+              bottom: 44,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedBuilder(
+                    animation: _progressCtrl,
+                    builder: (_, __) {
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
                         child: Container(
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [ScryblColors.primary, ScryblColors.indigo],
+                          height: 4.5,
+                          color: const Color(0xFFE2E8F0),
+                          alignment: Alignment.centerLeft,
+                          child: FractionallySizedBox(
+                            widthFactor: _progressCtrl.value.clamp(0.0, 1.0),
+                            child: Container(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [Color(0xFF0EA5E9), ScryblColors.primary, ScryblColors.indigo],
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                  );
-                },
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
           ],

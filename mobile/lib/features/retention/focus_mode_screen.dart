@@ -41,6 +41,14 @@ class _FocusModeScreenState extends State<FocusModeScreen> {
     });
   }
 
+  void _resetTimer() {
+    _timer?.cancel();
+    setState(() {
+      _running = false;
+      _secondsLeft = (_isFocus ? 25 : 5) * 60;
+    });
+  }
+
   void _switchMode(bool focus) {
     _timer?.cancel();
     setState(() {
@@ -60,46 +68,72 @@ class _FocusModeScreenState extends State<FocusModeScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Focus Mode')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: ScryblPrimaryButton(
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: ScryblColors.divider,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Row(
+              children: [
+                _ModeChip(
                   label: 'Fokus 25m',
-                  outlined: !_isFocus,
-                  onPressed: () => _switchMode(true),
+                  active: _isFocus,
+                  onTap: () => _switchMode(true),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: ScryblPrimaryButton(
+                _ModeChip(
                   label: 'Istirahat 5m',
-                  outlined: _isFocus,
-                  onPressed: () => _switchMode(false),
+                  active: !_isFocus,
+                  onTap: () => _switchMode(false),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 36),
+          // Lingkaran progress besar & tebal dengan timer 42px di tengah
           Center(
             child: SizedBox(
-              width: 210,
-              height: 210,
+              width: 230,
+              height: 230,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  CircularProgressIndicator(
-                    value: progress.clamp(0.0, 1.0),
-                    strokeWidth: 14,
-                    backgroundColor: ScryblColors.divider,
-                    valueColor: const AlwaysStoppedAnimation(ScryblColors.primary),
+                  const SizedBox(
+                    width: 230,
+                    height: 230,
+                    child: CircularProgressIndicator(
+                      value: 1.0,
+                      strokeWidth: 16,
+                      valueColor: AlwaysStoppedAnimation(Color(0xFFE2E8F0)),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 230,
+                    height: 230,
+                    child: CircularProgressIndicator(
+                      value: progress == 0 ? 0.02 : progress.clamp(0.0, 1.0),
+                      strokeWidth: 16,
+                      strokeCap: StrokeCap.round,
+                      backgroundColor: Colors.transparent,
+                      valueColor: AlwaysStoppedAnimation(
+                        _isFocus ? ScryblColors.primary : ScryblColors.success,
+                      ),
+                    ),
                   ),
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('$mm:$ss', style: ScryblTypography.display(38)),
-                      Text(_isFocus ? 'Sesi Fokus' : 'Istirahat', style: ScryblTypography.body(13, color: ScryblColors.inkMuted)),
+                      Text(
+                        '$mm:$ss',
+                        style: ScryblTypography.display(42, weight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _isFocus ? 'Sesi Fokus' : 'Waktu Istirahat',
+                        style: ScryblTypography.body(13, weight: FontWeight.w600, color: ScryblColors.inkMuted),
+                      ),
                     ],
                   ),
                 ],
@@ -107,33 +141,150 @@ class _FocusModeScreenState extends State<FocusModeScreen> {
             ),
           ),
           const SizedBox(height: 32),
-          ScryblCard(
-            child: SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('Heningkan Notifikasi', style: ScryblTypography.body(14, weight: FontWeight.w700, color: ScryblColors.ink)),
-              subtitle: Text('Matikan alert internal selama sesi berlangsung.', style: ScryblTypography.body(12, color: ScryblColors.inkMuted)),
-              value: _muteInternalNotif,
-              onChanged: (v) => setState(() => _muteInternalNotif = v),
-            ),
+          // Tombol kontrol lingkaran: Reset • Play/Pause • Mute
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _CircleControlButton(
+                icon: Icons.refresh_rounded,
+                tooltip: 'Reset timer',
+                onTap: _resetTimer,
+              ),
+              const SizedBox(width: 22),
+              GestureDetector(
+                onTap: _toggleTimer,
+                child: Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: _isFocus
+                          ? const [ScryblColors.primary, ScryblColors.indigo]
+                          : const [ScryblColors.success, Color(0xFF059669)],
+                    ),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: (_isFocus ? ScryblColors.primary : ScryblColors.success)
+                            .withValues(alpha: 0.30),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    _running ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    size: 36,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 22),
+              _CircleControlButton(
+                icon: _muteInternalNotif
+                    ? Icons.notifications_off_outlined
+                    : Icons.notifications_active_outlined,
+                tooltip: 'Heningkan notifikasi',
+                active: _muteInternalNotif,
+                onTap: () => setState(() => _muteInternalNotif = !_muteInternalNotif),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 32),
           const ScryblCard(
             color: ScryblColors.hintBg,
             borderColor: ScryblColors.hintBorder,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Bonus Konsistensi', style: TextStyle(fontWeight: FontWeight.w700, color: ScryblColors.hintInk)),
-                ScryblPill(label: '+50 XP / Sesi', background: Color(0xFFE0E7FF), foreground: ScryblColors.indigo),
+                Text(
+                  'Bonus Konsistensi',
+                  style: TextStyle(fontWeight: FontWeight.w700, color: ScryblColors.hintInk),
+                ),
+                ScryblPill(
+                  label: '+50 XP / Sesi',
+                  background: Color(0xFFE0E7FF),
+                  foreground: ScryblColors.indigo,
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          ScryblPrimaryButton(
-            label: _running ? 'Jeda Timer' : 'Mulai Fokus',
-            onPressed: _toggleTimer,
-          ),
         ],
+      ),
+    );
+  }
+}
+
+class _ModeChip extends StatelessWidget {
+  const _ModeChip({required this.label, required this.active, required this.onTap});
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: active ? ScryblColors.surface : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: ScryblTypography.body(
+              13,
+              weight: FontWeight.w700,
+              color: active ? ScryblColors.ink : ScryblColors.inkMuted,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CircleControlButton extends StatelessWidget {
+  const _CircleControlButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.active = false,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            color: active ? ScryblColors.primarySoft : ScryblColors.surface,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: active ? ScryblColors.primaryBorder : ScryblColors.border,
+            ),
+          ),
+          child: Icon(
+            icon,
+            size: 24,
+            color: active ? ScryblColors.primary : ScryblColors.inkSecondary,
+          ),
+        ),
       ),
     );
   }

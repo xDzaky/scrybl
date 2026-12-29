@@ -11,13 +11,13 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const weekly = [
-      ('Sen', 0.65),
-      ('Sel', 0.85),
-      ('Rab', 0.45),
-      ('Kam', 0.90),
-      ('Jum', 0.72),
-      ('Sab', 0.25),
-      ('Min', 0.60),
+      ('Sen', 0.65, '38m'),
+      ('Sel', 0.85, '52m'),
+      ('Rab', 0.45, '26m'),
+      ('Kam', 0.96, '64m'),
+      ('Jum', 0.72, '44m'),
+      ('Sab', 0.25, '15m'),
+      ('Min', 0.60, '36m'),
     ];
 
     return ListenableBuilder(
@@ -34,12 +34,15 @@ class ProfileScreen extends StatelessWidget {
                 child: Row(
                   children: [
                     CircleAvatar(
-                      radius: 28,
+                      radius: 30,
                       backgroundColor: ScryblColors.primary,
-                      child: Text(
-                        state.initials,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18),
-                      ),
+                      backgroundImage: state.avatarBytes != null ? MemoryImage(state.avatarBytes!) : null,
+                      child: state.avatarBytes == null
+                          ? Text(
+                              state.initials,
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 19),
+                            )
+                          : null,
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -57,59 +60,157 @@ class ProfileScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const ScryblPill(
-                      label: '14 Hari',
-                      background: ScryblColors.warningBg,
-                      foreground: ScryblColors.warningInk,
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [Color(0xFFFFF7ED), Color(0xFFFEF3C7)]),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: const Color(0xFFFDBA74)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.local_fire_department_rounded, size: 14, color: Color(0xFFEA580C)),
+                          const SizedBox(width: 3),
+                          Text(
+                            '14 Hari',
+                            style: ScryblTypography.body(11, weight: FontWeight.w800, color: const Color(0xFF9A3412)),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 14),
-              ScryblCard(
+              // Upgraded Learning Insights Card
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFE6EBF3)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: ScryblColors.ink.withValues(alpha: 0.04),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Learning Insights', style: ScryblTypography.display(15)),
-                        Text('Minggu ini', style: ScryblTypography.body(12, color: ScryblColors.inkMuted)),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Learning Insights', style: ScryblTypography.display(15.5)),
+                            Text('Aktivitas belajar 7 hari terakhir', style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted)),
+                          ],
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: ScryblColors.successBg,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.trending_up_rounded, size: 13, color: ScryblColors.successInk),
+                              const SizedBox(width: 3),
+                              Text(
+                                '+18%',
+                                style: ScryblTypography.body(11, weight: FontWeight.w700, color: ScryblColors.successInk),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 14),
+                    // Summary chips row
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _InsightChip(label: 'Total Minggu Ini', value: '4j 35m', color: ScryblColors.primary),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _InsightChip(label: 'Hari Terbaik', value: 'Kam • 64m', color: ScryblColors.indigo),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    // Gradient bar chart dengan label durasi di atas bar
                     SizedBox(
-                      height: 92,
+                      height: 126,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: weekly.map((d) {
-                          final (label, ratio) = d;
+                          final (label, ratio, duration) = d;
+                          final isPeak = label == 'Kam';
+                          final isStrong = ratio > 0.7;
                           return Expanded(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.bottomCenter,
-                                  child: TweenAnimationBuilder<double>(
-                                    tween: Tween(begin: 0.0, end: ratio),
-                                    duration: const Duration(milliseconds: 650),
-                                    curve: Curves.easeOutCubic,
-                                    builder: (_, val, __) => FractionallySizedBox(
-                                      heightFactor: val,
-                                      child: Container(
-                                        width: 18,
-                                        decoration: BoxDecoration(
-                                          color: ratio > 0.7 ? ScryblColors.primary : ScryblColors.primaryBorder,
-                                          borderRadius: BorderRadius.circular(6),
+                                Text(
+                                  duration,
+                                  style: ScryblTypography.body(
+                                    9.5,
+                                    weight: isPeak ? FontWeight.w800 : FontWeight.w500,
+                                    color: isPeak ? ScryblColors.primary : ScryblColors.inkMuted,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Expanded(
+                                  child: Align(
+                                    alignment: Alignment.bottomCenter,
+                                    child: TweenAnimationBuilder<double>(
+                                      tween: Tween(begin: 0.0, end: ratio),
+                                      duration: const Duration(milliseconds: 700),
+                                      curve: Curves.easeOutCubic,
+                                      builder: (_, val, __) => FractionallySizedBox(
+                                        heightFactor: val,
+                                        child: Container(
+                                          width: 22,
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              begin: Alignment.bottomCenter,
+                                              end: Alignment.topCenter,
+                                              colors: isPeak
+                                                  ? const [ScryblColors.primary, ScryblColors.indigo]
+                                                  : isStrong
+                                                      ? const [Color(0xFF3B82F6), Color(0xFF60A5FA)]
+                                                      : const [Color(0xFFDBEAFE), Color(0xFFBFDBFE)],
+                                            ),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                                const SizedBox(height: 6),
-                                Text(label, style: ScryblTypography.body(10, color: ScryblColors.inkMuted)),
+                                const SizedBox(height: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: isPeak ? ScryblColors.primarySoft : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    label,
+                                    style: ScryblTypography.body(
+                                      10.5,
+                                      weight: isPeak ? FontWeight.w800 : FontWeight.w500,
+                                      color: isPeak ? ScryblColors.primary : ScryblColors.inkMuted,
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           );
@@ -186,7 +287,8 @@ class ProfileScreen extends StatelessWidget {
                     const Divider(height: 1, color: ScryblColors.border),
                     _MenuTile(
                       icon: Icons.offline_pin_outlined,
-                      title: 'Unduhan Offline',
+                      title: 'Unduhan Offline (PDF)',
+                      subtitle: '${state.offlinePacks.length} paket tersimpan',
                       onTap: () => Navigator.pushNamed(context, ScryblRoutes.offlineDownloads),
                     ),
                     const Divider(height: 1, color: ScryblColors.border),
@@ -199,12 +301,14 @@ class ProfileScreen extends StatelessWidget {
                     _MenuTile(
                       icon: Icons.shield_outlined,
                       title: 'Keamanan & Privasi',
+                      subtitle: 'Skor keamanan ${state.securityScore}%',
                       onTap: () => Navigator.pushNamed(context, ScryblRoutes.securityPrivacy),
                     ),
                     const Divider(height: 1, color: ScryblColors.border),
                     _MenuTile(
                       icon: Icons.language_rounded,
                       title: 'Language Settings',
+                      subtitle: state.selectedLanguage,
                       onTap: () => Navigator.pushNamed(context, ScryblRoutes.language, arguments: true),
                     ),
                     const Divider(height: 1, color: ScryblColors.border),
@@ -223,7 +327,7 @@ class ProfileScreen extends StatelessWidget {
                         applicationName: 'Scrybl',
                         applicationVersion: '1.0.0',
                         children: const [
-                          Text('Aplikasi belajar mobile Scrybl dengan maskot pendamping materi teks Aru.'),
+                          Text('Aplikasi belajar mobile Scrybl dengan maskot pendamping materi teks Dazi.'),
                         ],
                       ),
                     ),
@@ -231,15 +335,75 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              ScryblPrimaryButton(
-                label: 'Lihat Ulang Onboarding',
-                outlined: true,
-                onPressed: () => Navigator.pushReplacementNamed(context, ScryblRoutes.onboarding),
+              SizedBox(
+                width: double.infinity,
+                child: Material(
+                  color: ScryblColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () {
+                      Navigator.of(context).pushNamedAndRemoveUntil(
+                        ScryblRoutes.auth,
+                        (_) => false,
+                      );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Berhasil keluar dari akun.')),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: ScryblColors.border),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.logout_rounded, size: 19, color: ScryblColors.danger),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Log Out',
+                            style: ScryblTypography.body(14, weight: FontWeight.w700, color: ScryblColors.danger),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _InsightChip extends StatelessWidget {
+  const _InsightChip({required this.label, required this.value, required this.color});
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F8FC),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE6EBF3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: ScryblTypography.body(10.5, color: ScryblColors.inkMuted)),
+          const SizedBox(height: 2),
+          Text(value, style: ScryblTypography.body(13.5, weight: FontWeight.w800, color: color)),
+        ],
+      ),
     );
   }
 }

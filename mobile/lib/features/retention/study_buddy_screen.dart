@@ -1,141 +1,385 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
 class StudyBuddyScreen extends StatelessWidget {
   const StudyBuddyScreen({super.key});
 
+  static const _rooms = [
+    (
+      title: 'Arena Duel • Persamaan Kuadrat',
+      subtitle: '5 Soal cepat • Skor real-time',
+      timer: '04:20',
+      online: 3,
+      tag: 'QUIZ BATTLE',
+      color: ScryblColors.primary,
+      avatars: ['KM', 'NA', 'DK'],
+      isQuiz: true,
+    ),
+    (
+      title: 'Tebak Cepat • Kosakata Inggris',
+      subtitle: 'Ronde kilat 30 detik / soal',
+      timer: '02:45',
+      online: 4,
+      tag: 'SPEED ROUND',
+      color: ScryblColors.indigo,
+      avatars: ['RF', 'SP', 'BW'],
+      isQuiz: true,
+    ),
+    (
+      title: 'Belajar Bareng Ujian',
+      subtitle: 'Timer fokus bersama • tenang',
+      timer: '18:40',
+      online: 3,
+      tag: 'FOCUS ROOM',
+      color: Color(0xFF0F766E),
+      avatars: ['KM', 'NA', 'DK'],
+      isQuiz: false,
+    ),
+  ];
+
+  void _openQuickMatch(BuildContext context, String title) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: ScryblColors.divider,
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [ScryblColors.primary, ScryblColors.indigo]),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: const Icon(Icons.bolt_rounded, size: 30, color: Colors.white),
+            ),
+            const SizedBox(height: 12),
+            Text(title, textAlign: TextAlign.center, style: ScryblTypography.display(17)),
+            const SizedBox(height: 6),
+            Text(
+              'Lawan sudah siap di ruang kuis. Jawab cepat dan akurat untuk bonus +40 XP!',
+              textAlign: TextAlign.center,
+              style: ScryblTypography.body(13, color: ScryblColors.inkMuted),
+            ),
+            const SizedBox(height: 18),
+            ScryblPrimaryButton(
+              label: 'Mulai Pertandingan Sekarang →',
+              onPressed: () {
+                Navigator.pop(ctx);
+                Navigator.pushNamed(context, ScryblRoutes.guidedSolver);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Study Buddy')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          ScryblCard(
-            child: Column(
-              children: [
-                const Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    ScryblPill(label: '1v1 Quick Quiz'),
-                    Text('Fungsi Kuadrat • 5 Soal', style: TextStyle(fontSize: 12, color: ScryblColors.inkMuted)),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    const _PlayerColumn(initials: 'KM', name: 'Kamu', score: 'Skor 4/5', color: ScryblColors.primary),
-                    Text('VS', style: ScryblTypography.display(18, color: ScryblColors.inkMuted)),
-                    const _PlayerColumn(initials: 'RF', name: 'Rafi', score: 'Skor 3/5', color: ScryblColors.ink),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                ScryblPrimaryButton(
-                  label: 'Tantang Ulang (+40 XP)',
-                  onPressed: () => Navigator.pushNamed(context, ScryblRoutes.guidedSolver),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return ListenableBuilder(
+      listenable: ScryblAppState.instance,
+      builder: (context, _) {
+        final state = ScryblAppState.instance;
+        return Scaffold(
+          backgroundColor: const Color(0xFFF6F8FC),
+          appBar: AppBar(title: const Text('Study Buddy & Arena Kuis')),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: [
-              Text('Focus Room Mini', style: ScryblTypography.display(16)),
-              const ScryblPill(label: '3 Online', background: ScryblColors.successBg, foreground: ScryblColors.successInk),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ScryblCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              // Hero 1v1 Match Arena Card
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [ScryblColors.ink, Color(0xFF1E3A8A), ScryblColors.indigo],
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: ScryblColors.primary.withValues(alpha: 0.28),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Column(
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Belajar Bareng Ujian', style: ScryblTypography.display(14)),
-                        Text('Timer bersama • tanpa chat ramai', style: ScryblTypography.body(12, color: ScryblColors.inkMuted)),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.sports_esports_rounded, size: 14, color: Color(0xFFFCD34D)),
+                              const SizedBox(width: 4),
+                              Text(
+                                '1v1 Quick Quiz',
+                                style: ScryblTypography.body(11, weight: FontWeight.w700, color: Colors.white),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          'Fungsi Kuadrat • 5 Soal',
+                          style: ScryblTypography.body(11.5, color: const Color(0xFFDBEAFE)),
+                        ),
                       ],
                     ),
-                    const ScryblPill(label: '18:40'),
+                    const SizedBox(height: 18),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _ArenaPlayer(
+                          name: state.displayName,
+                          initials: state.initials,
+                          avatarBytes: state.avatarBytes,
+                          score: '4 / 5',
+                          accent: const Color(0xFF60A5FA),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFCD34D),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            'VS',
+                            style: ScryblTypography.display(16, color: const Color(0xFF78350F)),
+                          ),
+                        ),
+                        const _ArenaPlayer(
+                          name: 'Rafi',
+                          initials: 'RF',
+                          score: '3 / 5',
+                          accent: Color(0xFFA5B4FC),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    // Live score comparison bar
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: const Row(
+                        children: [
+                          Expanded(flex: 4, child: SizedBox(height: 7, child: ColoredBox(color: Color(0xFF38BDF8)))),
+                          Expanded(flex: 3, child: SizedBox(height: 7, child: ColoredBox(color: Color(0xFF818CF8)))),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ScryblPrimaryButton(
+                      label: 'Tantang Ulang (+40 XP)',
+                      background: Colors.white,
+                      foreground: ScryblColors.primary,
+                      onPressed: () => _openQuickMatch(context, 'Duel Ulang vs Rafi'),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                const Row(
-                  children: [
-                    _MiniAvatar(initials: 'KM', color: ScryblColors.primary),
-                    SizedBox(width: 6),
-                    _MiniAvatar(initials: 'NA', color: ScryblColors.indigo),
-                    SizedBox(width: 6),
-                    _MiniAvatar(initials: 'DK', color: Color(0xFF0EA5E9)),
-                    SizedBox(width: 8),
-                    Text('+1 slot kosong', style: TextStyle(fontSize: 12, color: ScryblColors.inkMuted)),
-                  ],
+              ),
+              const SizedBox(height: 22),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Room Kuis & Fokus Live', style: ScryblTypography.display(16)),
+                  const ScryblPill(
+                    label: '10 Online',
+                    background: ScryblColors.successBg,
+                    foreground: ScryblColors.successInk,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ..._rooms.map(
+                (r) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFFE6EBF3)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: ScryblColors.ink.withValues(alpha: 0.04),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: r.color.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                r.tag,
+                                style: ScryblTypography.body(10, weight: FontWeight.w800, color: r.color),
+                              ),
+                            ),
+                            Row(
+                              children: [
+                                Icon(Icons.timer_outlined, size: 14, color: r.color),
+                                const SizedBox(width: 4),
+                                Text(
+                                  r.timer,
+                                  style: ScryblTypography.body(12, weight: FontWeight.w700, color: r.color),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Text(r.title, style: ScryblTypography.display(15)),
+                        const SizedBox(height: 2),
+                        Text(r.subtitle, style: ScryblTypography.body(12, color: ScryblColors.inkMuted)),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            ...List.generate(r.avatars.length, (i) {
+                              final init = r.avatars[i];
+                              final isMe = init == 'KM';
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: CircleAvatar(
+                                  radius: 15,
+                                  backgroundColor: i == 0
+                                      ? r.color
+                                      : i == 1
+                                          ? ScryblColors.indigo
+                                          : const Color(0xFF0EA5E9),
+                                  backgroundImage: isMe && state.avatarBytes != null
+                                      ? MemoryImage(state.avatarBytes!)
+                                      : null,
+                                  child: !(isMe && state.avatarBytes != null)
+                                      ? Text(
+                                          isMe ? state.initials : init,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        )
+                                      : null,
+                                ),
+                              );
+                            }),
+                            const SizedBox(width: 4),
+                            Text(
+                              '+${r.online == 4 ? 0 : 1} slot tersisa',
+                              style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
+                            ),
+                            const Spacer(),
+                            ElevatedButton(
+                              onPressed: () {
+                                if (r.isQuiz) {
+                                  _openQuickMatch(context, r.title);
+                                } else {
+                                  Navigator.pushNamed(context, ScryblRoutes.focusMode);
+                                }
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: r.color,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                elevation: 0,
+                              ),
+                              child: Text(r.isQuiz ? 'Gabung Duel' : 'Gabung'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 12),
-                ScryblPrimaryButton(
-                  label: 'Gabung Room →',
-                  outlined: true,
-                  onPressed: () => Navigator.pushNamed(context, ScryblRoutes.focusMode),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
-class _PlayerColumn extends StatelessWidget {
-  const _PlayerColumn({
-    required this.initials,
+class _ArenaPlayer extends StatelessWidget {
+  const _ArenaPlayer({
     required this.name,
+    required this.initials,
     required this.score,
-    required this.color,
+    required this.accent,
+    this.avatarBytes,
   });
 
-  final String initials;
   final String name;
+  final String initials;
   final String score;
-  final Color color;
+  final Color accent;
+  final Uint8List? avatarBytes;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        CircleAvatar(
-          radius: 24,
-          backgroundColor: color,
-          child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+        Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: accent, width: 2.2),
+          ),
+          child: CircleAvatar(
+            radius: 26,
+            backgroundColor: Colors.white.withValues(alpha: 0.20),
+            backgroundImage: avatarBytes != null ? MemoryImage(avatarBytes!) : null,
+            child: avatarBytes == null
+                ? Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16))
+                : null,
+          ),
         ),
         const SizedBox(height: 6),
-        Text(name, style: ScryblTypography.body(13, weight: FontWeight.w700, color: ScryblColors.ink)),
-        Text(score, style: ScryblTypography.body(11, color: ScryblColors.inkMuted)),
+        Text(
+          name,
+          style: ScryblTypography.body(13, weight: FontWeight.w700, color: Colors.white),
+        ),
+        Text(
+          score,
+          style: ScryblTypography.body(12, weight: FontWeight.w600, color: const Color(0xFFDBEAFE)),
+        ),
       ],
-    );
-  }
-}
-
-class _MiniAvatar extends StatelessWidget {
-  const _MiniAvatar({required this.initials, required this.color});
-
-  final String initials;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return CircleAvatar(
-      radius: 15,
-      backgroundColor: color,
-      child: Text(initials, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
     );
   }
 }

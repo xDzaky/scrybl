@@ -130,7 +130,7 @@ class _GuidedSolverScreenState extends State<GuidedSolverScreen> {
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Koreksi Aru: Minus kali minus hasilnya plus! Jadi 16 + 48 = 64.',
+                            'Koreksi Dazi: Minus kali minus hasilnya plus! Jadi 16 + 48 = 64.',
                             style: TextStyle(fontSize: 12, color: ScryblColors.dangerInk, height: 1.4),
                           ),
                         ),

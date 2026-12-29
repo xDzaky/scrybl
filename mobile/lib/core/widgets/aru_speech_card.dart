@@ -4,10 +4,10 @@ import '../../app/theme/scrybl_typography.dart';
 import '../models/aru_pose.dart';
 import 'scrybl_animations.dart';
 
-/// Komponen maskot chibi Aru + speech bubble di atas kepala.
+/// Komponen maskot chibi Dazi + speech bubble modern.
 /// ATURAN PRODUK: Hanya gunakan di materi penjelasan berbasis TEKS,
-/// Bank Salah, Latihan Terbimbing, Onboarding, Splash, dan AI Mentor —
-/// JANGAN di layar Video atau saat Exam Simulator berlangsung.
+/// Bank Salah, Latihan Terbimbing, Onboarding, dan AI Mentor —
+/// JANGAN di layar Video, Splash, atau saat Exam Simulator berlangsung.
 class AruSpeechCard extends StatelessWidget {
   const AruSpeechCard({
     super.key,
@@ -26,7 +26,7 @@ class AruSpeechCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isHint = pose.isHint;
     final bubbleBg = isHint ? ScryblColors.hintBg : ScryblColors.surface;
-    final bubbleBorder = isHint ? ScryblColors.hintBorder : ScryblColors.border;
+    final bubbleBorder = isHint ? ScryblColors.hintBorder : const Color(0xFFE2E8F0);
     final textColor = isHint ? ScryblColors.hintInk : ScryblColors.ink;
 
     return Column(
@@ -36,44 +36,36 @@ class AruSpeechCard extends StatelessWidget {
           ScryblFadeSlide(
             duration: const Duration(milliseconds: 280),
             offsetY: 8,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 220),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: bubbleBg,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: bubbleBorder),
-                      boxShadow: [
-                        BoxShadow(
-                          color: ScryblColors.ink.withValues(alpha: 0.06),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 260),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: bubbleBg,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: bubbleBorder, width: 1.1),
+                  boxShadow: [
+                    BoxShadow(
+                      color: ScryblColors.primary.withValues(alpha: 0.06),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
-                    child: Text(
-                      bubbleText ?? pose.defaultBubbleText,
-                      textAlign: TextAlign.center,
-                      style: ScryblTypography.body(
-                        12,
-                        weight: FontWeight.w500,
-                        color: textColor,
-                        height: 1.33,
-                      ),
-                    ),
+                  ],
+                ),
+                child: Text(
+                  bubbleText ?? pose.defaultBubbleText,
+                  textAlign: TextAlign.center,
+                  style: ScryblTypography.body(
+                    12.5,
+                    weight: FontWeight.w600,
+                    color: textColor,
+                    height: 1.35,
                   ),
                 ),
-                CustomPaint(
-                  size: const Size(12, 6),
-                  painter: _TailPainter(fillColor: bubbleBg, strokeColor: bubbleBorder),
-                ),
-              ],
+              ),
             ),
           ),
+          const SizedBox(height: 8),
         ],
         ScryblFloat(
           amplitude: 3.0,
@@ -81,8 +73,8 @@ class AruSpeechCard extends StatelessWidget {
             width: avatarSize,
             height: avatarSize,
             decoration: BoxDecoration(
-              color: ScryblColors.surface,
-              borderRadius: BorderRadius.circular(12),
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
             ),
             clipBehavior: Clip.antiAlias,
             child: Image.asset(
@@ -105,7 +97,10 @@ class _AruFallbackAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: ScryblColors.primarySoft,
+      decoration: BoxDecoration(
+        color: ScryblColors.primarySoft,
+        borderRadius: BorderRadius.circular(16),
+      ),
       alignment: Alignment.center,
       child: Icon(
         Icons.school_rounded,
@@ -114,37 +109,4 @@ class _AruFallbackAvatar extends StatelessWidget {
       ),
     );
   }
-}
-
-class _TailPainter extends CustomPainter {
-  const _TailPainter({required this.fillColor, required this.strokeColor});
-
-  final Color fillColor;
-  final Color strokeColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final fillPath = Path()
-      ..moveTo(0, 0)
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width / 2, size.height)
-      ..close();
-    canvas.drawPath(fillPath, Paint()..color = fillColor);
-
-    final strokePath = Path()
-      ..moveTo(0, 0)
-      ..lineTo(size.width / 2, size.height)
-      ..lineTo(size.width, 0);
-    canvas.drawPath(
-      strokePath,
-      Paint()
-        ..color = strokeColor
-        ..strokeWidth = 1
-        ..style = PaintingStyle.stroke,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _TailPainter oldDelegate) =>
-      oldDelegate.fillColor != fillColor || oldDelegate.strokeColor != strokeColor;
 }

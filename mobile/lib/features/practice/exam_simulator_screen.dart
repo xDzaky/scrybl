@@ -244,7 +244,7 @@ class _ExamSimulatorScreenState extends State<ExamSimulatorScreen> {
                 Text('Ulang Node: Persamaan Kuadrat & Trigonometri', style: ScryblTypography.display(15)),
                 const SizedBox(height: 4),
                 Text(
-                  'Soal yang keliru otomatis masuk ke Bank Salah untuk dibedah bersama Aru.',
+                  'Soal yang keliru otomatis masuk ke Bank Salah untuk dibedah bersama Dazi.',
                   style: ScryblTypography.body(12, color: ScryblColors.hintInk),
                 ),
               ],

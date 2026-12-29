@@ -1,7 +1,8 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
-import '../../core/widgets/scrybl_ui.dart';
+import '../../core/state/scrybl_app_state.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
@@ -33,99 +34,326 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ranks = _weekly ? _weeklyRanks : _monthlyRanks;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Liga Cobalt • Peringkat')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: ScryblColors.divider,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                _PeriodTab(label: 'Mingguan', active: _weekly, onTap: () => setState(() => _weekly = true)),
-                _PeriodTab(label: 'Bulanan', active: !_weekly, onTap: () => setState(() => _weekly = false)),
-              ],
-            ),
+    return ListenableBuilder(
+      listenable: ScryblAppState.instance,
+      builder: (context, _) {
+        final state = ScryblAppState.instance;
+        final ranks = _weekly ? _weeklyRanks : _monthlyRanks;
+        final top1 = ranks[0];
+        final top2 = ranks[1];
+        final top3 = ranks[2];
+        final others = ranks.sublist(3);
+
+        String displayFor(String fallback, bool isMe) {
+          if (!isMe) return fallback;
+          return state.showOnLeaderboard ? '${state.displayName} (Kamu)' : 'Peserta (Privat)';
+        }
+
+        String initialsFor(String fallback, bool isMe) {
+          if (!isMe) return fallback;
+          return state.showOnLeaderboard ? state.initials : 'PR';
+        }
+
+        Uint8List? avatarFor(bool isMe) => isMe && state.showOnLeaderboard ? state.avatarBytes : null;
+
+        return Scaffold(
+          backgroundColor: ScryblColors.primary,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            title: const Text('Liga Cobalt • Peringkat'),
           ),
-          const SizedBox(height: 14),
-          ScryblCard(
-            color: ScryblColors.primarySoft,
-            borderColor: ScryblColors.primaryBorder,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const ScryblPill(label: 'Zona Promosi'),
-                    const SizedBox(height: 6),
-                    Text('Pertahankan 3 Besar!', style: ScryblTypography.display(15, color: ScryblColors.primary)),
-                    Text('Reset liga dalam 2 hari 14 jam.', style: ScryblTypography.body(12, color: ScryblColors.inkSecondary)),
-                  ],
+          body: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [ScryblColors.primary, ScryblColors.indigo],
+                  ),
                 ),
-                const Icon(Icons.emoji_events_rounded, size: 36, color: ScryblColors.primary),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          ...List.generate(ranks.length, (i) {
-            final r = ranks[i];
-            final rankNo = i + 1;
-            final medalColor = switch (rankNo) {
-              1 => const Color(0xFFD97706),
-              2 => const Color(0xFF64748B),
-              3 => const Color(0xFFB45309),
-              _ => ScryblColors.inkMuted,
-            };
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: ScryblCard(
-                color: r.isMe ? ScryblColors.primarySoft : ScryblColors.surface,
-                borderColor: r.isMe ? ScryblColors.primary : ScryblColors.border,
-                child: Row(
+                child: Column(
                   children: [
-                    SizedBox(
-                      width: 26,
-                      child: Text(
-                        '#$rankNo',
-                        style: ScryblTypography.body(13, weight: FontWeight.w800, color: medalColor),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 52, vertical: 6),
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          children: [
+                            _PeriodTab(
+                              label: 'Mingguan',
+                              active: _weekly,
+                              onTap: () => setState(() => _weekly = true),
+                            ),
+                            _PeriodTab(
+                              label: 'Bulanan',
+                              active: !_weekly,
+                              onTap: () => setState(() => _weekly = false),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    CircleAvatar(
-                      radius: 19,
-                      backgroundColor: r.isMe ? ScryblColors.primary : ScryblColors.ink,
-                      child: Text(
-                        r.initials,
-                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
-                      ),
+                    const SizedBox(height: 6),
+                    Text(
+                      state.showOnLeaderboard
+                          ? 'Reset liga dalam 2 hari 14 jam'
+                          : 'Mode privat aktif • Namamu disembunyikan',
+                      style: ScryblTypography.body(11.5, color: const Color(0xFFDBEAFE)),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 18),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text(r.name, style: ScryblTypography.body(13, weight: FontWeight.w700, color: ScryblColors.ink)),
-                          Text('${r.streak} hari streak', style: ScryblTypography.body(11, color: ScryblColors.inkMuted)),
+                          Expanded(
+                            child: _PodiumColumn(
+                              rank: 2,
+                              name: displayFor(top2.name, top2.isMe),
+                              initials: initialsFor(top2.initials, top2.isMe),
+                              avatarBytes: avatarFor(top2.isMe),
+                              xp: '${top2.xp} XP',
+                              isMe: top2.isMe,
+                              blockHeight: 74,
+                              blockColor: const Color(0xFF60A5FA).withValues(alpha: 0.45),
+                              avatarColor: const Color(0xFFCBD5E1),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _PodiumColumn(
+                              rank: 1,
+                              name: displayFor(top1.name, top1.isMe),
+                              initials: initialsFor(top1.initials, top1.isMe),
+                              avatarBytes: avatarFor(top1.isMe),
+                              xp: '${top1.xp} XP',
+                              isMe: top1.isMe,
+                              blockHeight: 102,
+                              blockColor: Colors.white.withValues(alpha: 0.28),
+                              avatarColor: const Color(0xFFFCD34D),
+                              showCrown: true,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _PodiumColumn(
+                              rank: 3,
+                              name: displayFor(top3.name, top3.isMe),
+                              initials: initialsFor(top3.initials, top3.isMe),
+                              avatarBytes: avatarFor(top3.isMe),
+                              xp: '${top3.xp} XP',
+                              isMe: top3.isMe,
+                              blockHeight: 58,
+                              blockColor: const Color(0xFF818CF8).withValues(alpha: 0.45),
+                              avatarColor: const Color(0xFFFDBA74),
+                            ),
+                          ),
                         ],
                       ),
-                    ),
-                    Text(
-                      '${r.xp} XP',
-                      style: ScryblTypography.body(13, weight: FontWeight.w700, color: ScryblColors.primary),
                     ),
                   ],
                 ),
               ),
-            );
-          }),
-        ],
-      ),
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    color: ScryblColors.surface,
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                  ),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Peringkat Lainnya', style: ScryblTypography.display(15)),
+                          Text(
+                            'Zona Promosi Top 3',
+                            style: ScryblTypography.body(11.5, weight: FontWeight.w600, color: ScryblColors.primary),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      ...List.generate(others.length, (i) {
+                        final r = others[i];
+                        final rankNo = i + 4;
+                        final photo = avatarFor(r.isMe);
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: r.isMe ? ScryblColors.primarySoft : ScryblColors.canvas,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: r.isMe ? ScryblColors.primary : ScryblColors.border,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 28,
+                                child: Text(
+                                  '#$rankNo',
+                                  style: ScryblTypography.body(13, weight: FontWeight.w800, color: ScryblColors.inkMuted),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              CircleAvatar(
+                                radius: 19,
+                                backgroundColor: r.isMe ? ScryblColors.primary : ScryblColors.ink,
+                                backgroundImage: photo != null ? MemoryImage(photo) : null,
+                                child: photo == null
+                                    ? Text(
+                                        initialsFor(r.initials, r.isMe),
+                                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                                      )
+                                    : null,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      displayFor(r.name, r.isMe),
+                                      style: ScryblTypography.body(13.5, weight: FontWeight.w700, color: ScryblColors.ink),
+                                    ),
+                                    Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.local_fire_department_rounded,
+                                          size: 13,
+                                          color: Color(0xFFEA580C),
+                                        ),
+                                        const SizedBox(width: 3),
+                                        Text(
+                                          '${r.streak} hari streak',
+                                          style: ScryblTypography.body(11, color: ScryblColors.inkMuted),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                '${r.xp} XP',
+                                style: ScryblTypography.body(13, weight: FontWeight.w800, color: ScryblColors.primary),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _PodiumColumn extends StatelessWidget {
+  const _PodiumColumn({
+    required this.rank,
+    required this.name,
+    required this.initials,
+    required this.xp,
+    required this.isMe,
+    required this.blockHeight,
+    required this.blockColor,
+    required this.avatarColor,
+    this.avatarBytes,
+    this.showCrown = false,
+  });
+
+  final int rank;
+  final String name;
+  final String initials;
+  final String xp;
+  final bool isMe;
+  final double blockHeight;
+  final Color blockColor;
+  final Color avatarColor;
+  final Uint8List? avatarBytes;
+  final bool showCrown;
+
+  @override
+  Widget build(BuildContext context) {
+    final shortName = name.split(' ').first;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (showCrown)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 3),
+            child: Icon(Icons.workspace_premium_rounded, size: 24, color: Color(0xFFFCD34D)),
+          )
+        else
+          const SizedBox(height: 27),
+        Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: showCrown ? const Color(0xFFFCD34D) : Colors.white.withValues(alpha: 0.7),
+              width: showCrown ? 2.5 : 1.8,
+            ),
+          ),
+          child: CircleAvatar(
+            radius: showCrown ? 26 : 21,
+            backgroundColor: isMe ? Colors.white : avatarColor,
+            backgroundImage: avatarBytes != null ? MemoryImage(avatarBytes!) : null,
+            child: avatarBytes == null
+                ? Text(
+                    initials,
+                    style: TextStyle(
+                      color: isMe ? ScryblColors.primary : ScryblColors.ink,
+                      fontSize: showCrown ? 15 : 12.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  )
+                : null,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          shortName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: ScryblTypography.body(12.5, weight: FontWeight.w700, color: Colors.white),
+        ),
+        Text(
+          xp,
+          style: ScryblTypography.body(11, weight: FontWeight.w600, color: const Color(0xFFDBEAFE)),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          height: blockHeight,
+          decoration: BoxDecoration(
+            color: blockColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+          ),
+          alignment: Alignment.topCenter,
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(
+            '$rank',
+            style: ScryblTypography.display(rank == 1 ? 28 : 22, color: Colors.white),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -142,16 +370,21 @@ class _PeriodTab extends StatelessWidget {
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: active ? ScryblColors.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
+            color: active ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
           ),
           alignment: Alignment.center,
           child: Text(
             label,
-            style: ScryblTypography.body(13, weight: FontWeight.w700, color: active ? ScryblColors.ink : ScryblColors.inkMuted),
+            style: ScryblTypography.body(
+              12.5,
+              weight: FontWeight.w700,
+              color: active ? ScryblColors.primary : Colors.white.withValues(alpha: 0.9),
+            ),
           ),
         ),
       ),

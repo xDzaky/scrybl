@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
-import '../../core/widgets/scrybl_ui.dart';
+import '../../core/state/scrybl_app_state.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -26,7 +26,15 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    final state = ScryblAppState.instance;
+    if (_isLogin && state.twoFactor) {
+      final verified = await _show2faDialog(
+        _emailCtrl.text.trim().isEmpty ? state.email : _emailCtrl.text.trim(),
+      );
+      if (!verified || !mounted) return;
+    }
+
     if (_isLogin) {
       Navigator.pushReplacementNamed(context, ScryblRoutes.home);
     } else {
@@ -34,195 +42,431 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<bool> _show2faDialog(String targetEmail) async {
+    final otpCtrl = TextEditingController();
+    final result = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            const Icon(Icons.mark_email_read_rounded, color: ScryblColors.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text('Verifikasi 2FA Gmail', style: ScryblTypography.display(16)),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Karena 2FA aktif, masukkan 4 digit kode yang dikirim ke $targetEmail (demo: 1234).',
+              style: ScryblTypography.body(12.5, color: ScryblColors.inkSecondary),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: otpCtrl,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              textAlign: TextAlign.center,
+              style: ScryblTypography.display(20).copyWith(letterSpacing: 10),
+              decoration: InputDecoration(
+                counterText: '',
+                hintText: '1234',
+                filled: true,
+                fillColor: const Color(0xFFF8FAFC),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: ScryblColors.primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () {
+              if (otpCtrl.text.trim() == '1234') {
+                Navigator.pop(ctx, true);
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Kode OTP tidak cocok (gunakan 1234 untuk demo).')),
+                );
+              }
+            },
+            child: const Text('Verifikasi'),
+          ),
+        ],
+      ),
+    );
+    otpCtrl.dispose();
+    return result == true;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ScryblColors.canvas,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-          children: [
-            Row(
+      backgroundColor: const Color(0xFFF6F8FC),
+      body: Stack(
+        children: [
+          Positioned(
+            top: -110,
+            left: -70,
+            right: -70,
+            child: Container(
+              height: 290,
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0, -0.2),
+                  radius: 0.9,
+                  colors: [
+                    const Color(0xFFDBEAFE).withValues(alpha: 0.85),
+                    const Color(0xFFEEF2FF).withValues(alpha: 0.45),
+                    const Color(0xFFF6F8FC).withValues(alpha: 0.0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    color: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                Center(
+                  child: ColorFiltered(
+                    colorFilter: const ColorFilter.mode(
+                      Color(0xFFF6F8FC),
+                      BlendMode.darken,
+                    ),
                     child: Image.asset(
                       'assets/images/logo_scrybl.jpeg',
-                      height: 44,
+                      height: 76,
                       fit: BoxFit.contain,
                       errorBuilder: (_, __, ___) => Text(
                         'scrybl',
-                        style: ScryblTypography.display(24, color: ScryblColors.primary),
+                        style: ScryblTypography.display(32, color: ScryblColors.primary),
                       ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 260),
+                  transitionBuilder: (child, anim) => FadeTransition(
+                    opacity: anim,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 0.16),
+                        end: Offset.zero,
+                      ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+                      child: child,
+                    ),
+                  ),
+                  child: Column(
+                    key: ValueKey(_isLogin),
+                    children: [
+                      Text(
+                        _isLogin ? 'Selamat Datang Kembali' : 'Buat Akun Scrybl',
+                        textAlign: TextAlign.center,
+                        style: ScryblTypography.display(25, weight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _isLogin
+                            ? 'Lanjutkan progres belajar dan jaga streak harianmu.'
+                            : 'Mulai belajar lebih terarah ditemani mentor teks Dazi.',
+                        textAlign: TextAlign.center,
+                        style: ScryblTypography.body(13.5, color: ScryblColors.inkMuted, height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                // Sliding thumb switcher halus (AnimatedAlign)
+                Container(
+                  height: 48,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE8EDF6),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Stack(
+                    children: [
+                      AnimatedAlign(
+                        duration: const Duration(milliseconds: 280),
+                        curve: Curves.easeOutCubic,
+                        alignment: _isLogin ? Alignment.centerLeft : Alignment.centerRight,
+                        child: FractionallySizedBox(
+                          widthFactor: 0.5,
+                          heightFactor: 1.0,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(11),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: ScryblColors.primary.withValues(alpha: 0.12),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => setState(() => _isLogin = true),
+                              child: Center(
+                                child: AnimatedDefaultTextStyle(
+                                  duration: const Duration(milliseconds: 220),
+                                  style: ScryblTypography.body(
+                                    13.5,
+                                    weight: FontWeight.w700,
+                                    color: _isLogin ? ScryblColors.primary : ScryblColors.inkMuted,
+                                  ),
+                                  child: const Text('Masuk'),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => setState(() => _isLogin = false),
+                              child: Center(
+                                child: AnimatedDefaultTextStyle(
+                                  duration: const Duration(milliseconds: 220),
+                                  style: ScryblTypography.body(
+                                    13.5,
+                                    weight: FontWeight.w700,
+                                    color: !_isLogin ? ScryblColors.primary : ScryblColors.inkMuted,
+                                  ),
+                                  child: const Text('Daftar'),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                // Kartu form dengan animasi ukuran & fade halus
+                Container(
+                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: const Color(0xFFE6EBF3)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: ScryblColors.ink.withValues(alpha: 0.05),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: AnimatedSize(
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOutCubic,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (!_isLogin) ...[
+                          const _FieldLabel('Nama Lengkap'),
+                          const SizedBox(height: 6),
+                          _PremiumTextField(
+                            controller: _nameCtrl,
+                            hint: 'Contoh: Dzaky',
+                            icon: Icons.person_outline_rounded,
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        const _FieldLabel('Email'),
+                        const SizedBox(height: 6),
+                        _PremiumTextField(
+                          controller: _emailCtrl,
+                          hint: 'nama@email.com',
+                          icon: Icons.mail_outline_rounded,
+                          keyboardType: TextInputType.emailAddress,
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const _FieldLabel('Kata Sandi'),
+                            if (_isLogin)
+                              GestureDetector(
+                                onTap: () => Navigator.pushNamed(context, ScryblRoutes.forgotPassword),
+                                child: Text(
+                                  'Lupa sandi?',
+                                  style: ScryblTypography.body(
+                                    12,
+                                    weight: FontWeight.w700,
+                                    color: ScryblColors.primary,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        _PremiumTextField(
+                          controller: _passCtrl,
+                          hint: 'Minimal 8 karakter',
+                          icon: Icons.lock_outline_rounded,
+                          obscureText: _obscure,
+                          suffix: IconButton(
+                            icon: Icon(
+                              _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                              size: 20,
+                              color: ScryblColors.inkMuted,
+                            ),
+                            onPressed: () => setState(() => _obscure = !_obscure),
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [ScryblColors.primary, ScryblColors.indigo],
+                            ),
+                            borderRadius: BorderRadius.circular(14),
+                            boxShadow: [
+                              BoxShadow(
+                                color: ScryblColors.primary.withValues(alpha: 0.28),
+                                blurRadius: 14,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: ElevatedButton(
+                            onPressed: _submit,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.transparent,
+                              shadowColor: Colors.transparent,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 15),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              textStyle: ScryblTypography.body(14.5, weight: FontWeight.w700),
+                            ),
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 200),
+                              child: Text(
+                                _isLogin ? 'Masuk ke Scrybl' : 'Daftar & Pilih Bahasa',
+                                key: ValueKey(_isLogin),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    const Expanded(child: Divider(color: Color(0xFFDCE3EF))),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text('atau', style: ScryblTypography.body(12, color: ScryblColors.inkMuted)),
+                    ),
+                    const Expanded(child: Divider(color: Color(0xFFDCE3EF))),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.pushReplacementNamed(context, ScryblRoutes.home),
+                    icon: const Icon(Icons.explore_outlined, size: 18),
+                    label: const Text('Lanjut sebagai Tamu (Mode Demo)'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: ScryblColors.primary,
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: ScryblColors.primaryBorder),
+                      padding: const EdgeInsets.symmetric(vertical: 13.5),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      textStyle: ScryblTypography.body(13.5, weight: FontWeight.w700),
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 24),
-            Text(
-              _isLogin ? 'Masuk ke Akunmu' : 'Buat Akun Baru',
-              style: ScryblTypography.display(26),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _isLogin
-                  ? 'Lanjutkan progres belajar dan jaga streak harianmu.'
-                  : 'Mulai belajar lebih terarah dengan pendamping teks Aru.',
-              style: ScryblTypography.body(13, color: ScryblColors.inkMuted),
-            ),
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: ScryblColors.divider,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  _TabPill(label: 'Masuk', active: _isLogin, onTap: () => setState(() => _isLogin = true)),
-                  _TabPill(label: 'Daftar', active: !_isLogin, onTap: () => setState(() => _isLogin = false)),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            ScryblCard(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                children: [
-                  if (!_isLogin) ...[
-                    _AuthField(controller: _nameCtrl, label: 'Nama Lengkap', hint: 'Contoh: Dzaky'),
-                    const SizedBox(height: 12),
-                  ],
-                  _AuthField(
-                    controller: _emailCtrl,
-                    label: 'Email',
-                    hint: 'nama@email.com',
-                    keyboardType: TextInputType.emailAddress,
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _passCtrl,
-                    obscureText: _obscure,
-                    decoration: InputDecoration(
-                      labelText: 'Kata Sandi',
-                      hintText: 'Minimal 8 karakter',
-                      filled: true,
-                      fillColor: ScryblColors.canvas,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: ScryblColors.border),
-                      ),
-                      suffixIcon: IconButton(
-                        icon: Icon(_obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-                        onPressed: () => setState(() => _obscure = !_obscure),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  if (_isLogin)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: TextButton(
-                          style: TextButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          onPressed: () => Navigator.pushNamed(context, ScryblRoutes.forgotPassword),
-                          child: Text(
-                            'Lupa kata sandi?',
-                            style: ScryblTypography.body(12, weight: FontWeight.w600, color: ScryblColors.primary),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ScryblPrimaryButton(
-                    label: _isLogin ? 'Masuk' : 'Daftar & Pilih Bahasa',
-                    onPressed: _submit,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: () => Navigator.pushReplacementNamed(context, ScryblRoutes.home),
-              child: Text(
-                'Lanjut sebagai tamu (mode demo) →',
-                style: ScryblTypography.body(13, weight: FontWeight.w600, color: ScryblColors.primary),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _TabPill extends StatelessWidget {
-  const _TabPill({required this.label, required this.active, required this.onTap});
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text);
 
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: active ? ScryblColors.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: ScryblTypography.body(
-              13,
-              weight: FontWeight.w700,
-              color: active ? ScryblColors.ink : ScryblColors.inkMuted,
-            ),
-          ),
-        ),
-      ),
+    return Text(
+      text,
+      style: ScryblTypography.body(12.5, weight: FontWeight.w700, color: ScryblColors.ink),
     );
   }
 }
 
-class _AuthField extends StatelessWidget {
-  const _AuthField({
+class _PremiumTextField extends StatelessWidget {
+  const _PremiumTextField({
     required this.controller,
-    required this.label,
     required this.hint,
+    required this.icon,
+    this.obscureText = false,
     this.keyboardType,
+    this.suffix,
   });
 
   final TextEditingController controller;
-  final String label;
   final String hint;
+  final IconData icon;
+  final bool obscureText;
   final TextInputType? keyboardType;
+  final Widget? suffix;
 
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
+      obscureText: obscureText,
       keyboardType: keyboardType,
+      style: ScryblTypography.body(14, weight: FontWeight.w500, color: ScryblColors.ink),
       decoration: InputDecoration(
-        labelText: label,
         hintText: hint,
+        hintStyle: ScryblTypography.body(13.5, color: const Color(0xFF94A3B8)),
+        prefixIcon: Icon(icon, size: 20, color: const Color(0xFF64748B)),
+        suffixIcon: suffix,
         filled: true,
-        fillColor: ScryblColors.canvas,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: ScryblColors.border),
+        fillColor: const Color(0xFFF8FAFC),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.2),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: ScryblColors.primary, width: 1.8),
         ),
       ),
     );

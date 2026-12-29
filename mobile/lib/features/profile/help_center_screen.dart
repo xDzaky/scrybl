@@ -8,12 +8,12 @@ class HelpCenterScreen extends StatelessWidget {
 
   static const _faqs = [
     (
-      q: 'Kapan maskot Aru muncul di aplikasi?',
-      a: 'Aru hanya muncul di materi penjelasan berbasis teks (pembuka, tips cepat, dan penutup), Bank Salah, Latihan Terbimbing, serta AI Mentor. Layar video dan mode ujian tetap bersih tanpa Aru agar fokus penuh.',
+      q: 'Kapan maskot Dazi muncul di aplikasi?',
+      a: 'Dazi hanya muncul di materi penjelasan berbasis teks (pembuka, tips cepat, dan penutup), Bank Salah, Latihan Terbimbing, serta AI Mentor. Layar video dan mode ujian tetap bersih tanpa Aru agar fokus penuh.',
     ),
     (
       q: 'Apa fungsi Bank Salah Otomatis?',
-      a: 'Setiap jawaban kuis yang keliru otomatis disimpan per sub-bab dengan tombol Bedah Bareng Aru dan jadwal ulang (spaced repetition) supaya tidak mudah lupa.',
+      a: 'Setiap jawaban kuis yang keliru otomatis disimpan per sub-bab dengan tombol Bedah Bareng Dazi dan jadwal ulang (spaced repetition) supaya tidak mudah lupa.',
     ),
     (
       q: 'Bagaimana cara menyelamatkan streak yang terancam?',

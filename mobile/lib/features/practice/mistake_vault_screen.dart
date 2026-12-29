@@ -40,7 +40,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const ScryblPill(
-                        label: 'Bedah Bareng Aru',
+                        label: 'Bedah Bareng Dazi',
                         background: ScryblColors.hintBg,
                         foreground: ScryblColors.indigo,
                       ),
@@ -136,7 +136,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen> {
                     Text('Jawabanmu sebelumnya: ${item.userAnswer}', style: ScryblTypography.body(12, color: ScryblColors.inkMuted)),
                     const SizedBox(height: 10),
                     ScryblPrimaryButton(
-                      label: 'Bedah Bareng Aru →',
+                      label: 'Bedah Bareng Dazi →',
                       onPressed: () => _explainWithAru(item),
                     ),
                   ],

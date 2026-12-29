@@ -3,61 +3,125 @@ import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/models/aru_pose.dart';
-import '../../core/widgets/aru_speech_card.dart';
 import '../../core/widgets/scrybl_ui.dart';
+
+class _CourseItem {
+  const _CourseItem({
+    required this.title,
+    required this.subtitle,
+    required this.progress,
+    required this.pose,
+    required this.iconColor,
+    required this.bgTop,
+    required this.bgBottom,
+    this.icon,
+    this.emblemText,
+  });
+
+  final String title;
+  final String subtitle;
+  final double progress;
+  final AruPose pose;
+  final Color iconColor;
+  final Color bgTop;
+  final Color bgBottom;
+  final IconData? icon;
+  final String? emblemText;
+}
 
 class CoursesScreen extends StatelessWidget {
   const CoursesScreen({super.key});
 
   static const _courses = [
-    (
+    _CourseItem(
       title: 'Matematika',
       subtitle: 'Persamaan Kuadrat & Fungsi',
       progress: 0.72,
       pose: AruPose.math,
-      openPath: true,
+      icon: Icons.calculate_rounded,
+      iconColor: Color(0xFF1D4ED8),
+      bgTop: Color(0xFFEFF6FF),
+      bgBottom: Color(0xFFDBEAFE),
     ),
-    (
+    _CourseItem(
       title: 'Sains (Fisika & Kimia)',
       subtitle: 'Hukum Newton & Reaksi Dasar',
       progress: 0.54,
       pose: AruPose.science,
-      openPath: false,
+      icon: Icons.science_rounded,
+      iconColor: Color(0xFF0F766E),
+      bgTop: Color(0xFFF0FDFA),
+      bgBottom: Color(0xFFCCFBF1),
     ),
-    (
-      title: 'Bahasa & Literasi',
+    _CourseItem(
+      title: 'Bahasa Indonesia',
       subtitle: 'Teks Argumentasi & Ide Pokok',
       progress: 0.80,
       pose: AruPose.language,
-      openPath: false,
+      icon: Icons.menu_book_rounded,
+      iconColor: Color(0xFFDC2626),
+      bgTop: Color(0xFFFEF2F2),
+      bgBottom: Color(0xFFFEE2E2),
     ),
-    (
+    _CourseItem(
+      title: 'Bahasa Inggris',
+      subtitle: 'Reading, Grammar & Conversation',
+      progress: 0.65,
+      pose: AruPose.language,
+      icon: Icons.translate_rounded,
+      iconColor: Color(0xFF4F46E5),
+      bgTop: Color(0xFFEEF2FF),
+      bgBottom: Color(0xFFE0E7FF),
+    ),
+    _CourseItem(
+      title: 'Bahasa Jepang',
+      subtitle: 'Hiragana, Katakana & Percakapan',
+      progress: 0.30,
+      pose: AruPose.language,
+      emblemText: 'あ',
+      iconColor: Color(0xFFDB2777),
+      bgTop: Color(0xFFFDF2F8),
+      bgBottom: Color(0xFFFCE7F3),
+    ),
+    _CourseItem(
       title: 'Informatika',
       subtitle: 'Algoritma & Struktur Data',
       progress: 0.41,
       pose: AruPose.cs,
-      openPath: false,
+      icon: Icons.code_rounded,
+      iconColor: Color(0xFF7C3AED),
+      bgTop: Color(0xFFF5F3FF),
+      bgBottom: Color(0xFFEDE9FE),
     ),
-    (
+    _CourseItem(
       title: 'Ekonomi & Statistika',
       subtitle: 'Permintaan, Penawaran & Data',
       progress: 0.35,
       pose: AruPose.economics,
-      openPath: false,
+      icon: Icons.bar_chart_rounded,
+      iconColor: Color(0xFFD97706),
+      bgTop: Color(0xFFFFFBEB),
+      bgBottom: Color(0xFFFEF3C7),
     ),
-    (
+    _CourseItem(
       title: 'Seni & Desain',
       subtitle: 'Proporsi & Teori Warna',
       progress: 0.62,
       pose: AruPose.art,
-      openPath: false,
+      icon: Icons.palette_rounded,
+      iconColor: Color(0xFFC026D3),
+      bgTop: Color(0xFFFDF4FF),
+      bgBottom: Color(0xFFFAE8FF),
     ),
-    (
+    _CourseItem(
       title: 'Sejarah & Budaya',
       subtitle: 'Peristiwa Dunia & Linimasa',
       progress: 0.48,
       pose: AruPose.history,
-      openPath: false,
+      icon: Icons.account_balance_rounded,
+      iconColor: Color(0xFF9A3412),
+      bgTop: Color(0xFFFFF7ED),
+      bgBottom: Color(0xFFFFEDD5),
     ),
   ];
 
@@ -66,23 +130,49 @@ class CoursesScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Daftar Mata Pelajaran')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
         children: [
-          ScryblCard(
-            color: ScryblColors.primarySoft,
-            borderColor: ScryblColors.primaryBorder,
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [ScryblColors.primary, ScryblColors.indigo],
+              ),
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  color: ScryblColors.primary.withValues(alpha: 0.22),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
             child: Row(
               children: [
-                const AruSpeechCard(pose: AruPose.defaultPose, showBubble: false, avatarSize: 52),
-                const SizedBox(width: 12),
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(Icons.auto_stories_rounded, size: 26, color: Colors.white),
+                ),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('7 Mapel Tersedia', style: ScryblTypography.display(15, color: ScryblColors.primary)),
                       Text(
-                        'Setiap materi teks ditemani pose Aru sesuai mata pelajarannya.',
-                        style: ScryblTypography.body(12, color: ScryblColors.inkSecondary),
+                        '${_courses.length} Mata Pelajaran',
+                        style: ScryblTypography.display(16, color: Colors.white),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Pilih mapel untuk membuka peta level belajarmu.',
+                        style: ScryblTypography.body(12.5, color: const Color(0xFFDBEAFE)),
                       ),
                     ],
                   ),
@@ -90,59 +180,95 @@ class CoursesScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           ..._courses.map((c) {
             final pct = (c.progress * 100).round();
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: ScryblCard(
+                padding: const EdgeInsets.all(14),
                 onTap: () {
-                  if (c.openPath) {
-                    Navigator.pushNamed(context, ScryblRoutes.masteryPath);
-                  } else {
-                    Navigator.pushNamed(
-                      context,
-                      ScryblRoutes.textLesson,
-                      arguments: {'title': c.title, 'pose': c.pose},
-                    );
-                  }
+                  Navigator.pushNamed(
+                    context,
+                    ScryblRoutes.masteryPath,
+                    arguments: {
+                      'title': c.title,
+                      'pose': c.pose,
+                      'progress': c.progress,
+                      'accent': c.iconColor,
+                    },
+                  );
                 },
                 child: Row(
                   children: [
-                    AruSpeechCard(pose: c.pose, showBubble: false, avatarSize: 56),
-                    const SizedBox(width: 12),
+                    // Ikon logo mapel khusus dengan palet warna masing-masing
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [c.bgTop, c.bgBottom],
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: c.iconColor.withValues(alpha: 0.18)),
+                      ),
+                      alignment: Alignment.center,
+                      child: c.emblemText != null
+                          ? Text(
+                              c.emblemText!,
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                color: c.iconColor,
+                              ),
+                            )
+                          : Icon(c.icon, size: 26, color: c.iconColor),
+                    ),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Expanded(
                                 child: Text(
                                   c.title,
-                                  style: ScryblTypography.display(14),
+                                  style: ScryblTypography.display(14.5),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              ScryblPill(label: '$pct%'),
+                              const SizedBox(width: 6),
+                              ScryblPill(
+                                label: '$pct%',
+                                background: c.bgTop,
+                                foreground: c.iconColor,
+                              ),
                             ],
                           ),
                           const SizedBox(height: 3),
-                          Text(c.subtitle, style: ScryblTypography.body(12, color: ScryblColors.inkMuted)),
-                          const SizedBox(height: 8),
+                          Text(
+                            c.subtitle,
+                            style: ScryblTypography.body(12, color: ScryblColors.inkMuted),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 9),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(999),
                             child: LinearProgressIndicator(
                               value: c.progress,
                               minHeight: 7,
-                              backgroundColor: ScryblColors.divider,
-                              valueColor: const AlwaysStoppedAnimation(ScryblColors.primary),
+                              backgroundColor: const Color(0xFFEFF2F7),
+                              valueColor: AlwaysStoppedAnimation(c.iconColor),
                             ),
                           ),
                         ],
                       ),
                     ),
+                    const SizedBox(width: 6),
+                    const Icon(Icons.chevron_right_rounded, size: 20, color: ScryblColors.inkMuted),
                   ],
                 ),
               ),
