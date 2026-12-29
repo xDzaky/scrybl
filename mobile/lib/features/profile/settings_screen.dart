@@ -120,6 +120,98 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
+              _GroupHeader('Widget Layar Utama HP'),
+              ScryblCard(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        'Aktifkan Widget Layar Utama',
+                        style: ScryblTypography.body(13.5, weight: FontWeight.w600, color: ScryblColors.ink),
+                      ),
+                      subtitle: Text(
+                        'Pilih apakah ingin menampilkan Streak & target harian di home screen HP.',
+                        style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
+                      ),
+                      value: state.homeWidgetEnabled,
+                      onChanged: (v) {
+                        tapFeedback();
+                        state.setHomeWidgetEnabled(v);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              v
+                                  ? 'Widget Layar Utama diaktifkan! Pin widget Scrybl dari launcher HP.'
+                                  : 'Widget Layar Utama dinonaktifkan.',
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    if (state.homeWidgetEnabled) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [state.accentColor, ScryblColors.indigo],
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(
+                                Icons.local_fire_department_rounded,
+                                color: Color(0xFFFDE047),
+                                size: 24,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'PRATINJAU WIDGET SCRYBL',
+                                    style: ScryblTypography.body(
+                                      9.5,
+                                      weight: FontWeight.w800,
+                                      color: Colors.white.withValues(alpha: 0.8),
+                                    ),
+                                  ),
+                                  Text(
+                                    '${state.streakDays} Hari Streak • Target 3/5',
+                                    style: ScryblTypography.display(14, color: Colors.white),
+                                  ),
+                                  Text(
+                                    '${state.totalXp} Total XP • Tetap semangat!',
+                                    style: ScryblTypography.body(
+                                      11,
+                                      color: Colors.white.withValues(alpha: 0.88),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
               _GroupHeader('Suara & Pengalaman'),
               ScryblCard(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),

@@ -34,8 +34,11 @@ class HomeScreen extends StatelessWidget {
                             height: 44,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: ScryblColors.primary,
-                              border: Border.all(color: Colors.white, width: 2),
+                              color: state.accentColor,
+                              border: Border.all(
+                                color: state.avatarFrameColor,
+                                width: state.selectedAvatarFrame == 'Polos' ? 2 : 3,
+                              ),
                               boxShadow: [
                                 BoxShadow(
                                   color: ScryblColors.primary.withValues(alpha: 0.22),
@@ -581,6 +584,66 @@ class HomeScreen extends StatelessWidget {
                       onTap: () => Navigator.pushNamed(context, ScryblRoutes.studyBuddy),
                     ),
                   ],
+                ),
+                const SizedBox(height: 14),
+                // Satu tombol ringkas menuju Menu Fitur Lengkap agar Home tetap lega
+                GestureDetector(
+                  onTap: () => Navigator.pushNamed(context, ScryblRoutes.featureHub),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFE6EBF3)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: ScryblColors.ink.withValues(alpha: 0.03),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: state.accentColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: Icon(
+                            Icons.grid_view_rounded,
+                            size: 20,
+                            color: state.accentColor,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Menu Fitur Lengkap',
+                                style: ScryblTypography.body(
+                                  13.5,
+                                  weight: FontWeight.w700,
+                                  color: ScryblColors.ink,
+                                ),
+                              ),
+                              Text(
+                                'Bank Rumus, Mind Map, Planner, Grup, Quest, Toko XP & Sertifikat',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: ScryblTypography.body(11, color: ScryblColors.inkMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right_rounded, color: ScryblColors.inkMuted),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),

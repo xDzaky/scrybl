@@ -36,7 +36,13 @@ void main() {
   testWidgets('EditProfileScreen updates ScryblAppState displayName', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: EditProfileScreen()));
     await tester.enterText(find.byType(TextField).first, 'Raka Pratama');
-    await tester.tap(find.text('Simpan Perubahan'));
+    final saveButton = find.text('Simpan Perubahan');
+    await tester.scrollUntilVisible(
+      saveButton,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(saveButton);
     await tester.pumpAndSettle();
     expect(ScryblAppState.instance.displayName, 'Raka Pratama');
     expect(ScryblAppState.instance.initials, 'RP');

@@ -45,6 +45,27 @@ class MasteryPathScreen extends StatelessWidget {
         _PathNode('Partikel Dasar (は・が・を)', 'Terkunci', MasteryStatus.locked, false, '20 mnt'),
         _PathNode('Percakapan Harian N5', 'Terkunci', MasteryStatus.locked, false, '22 mnt'),
       ],
+      'Bahasa Arab': const [
+        _PathNode('Huruf Hijaiyah & Harakat', 'Mastered', MasteryStatus.mastered, false, '14 mnt'),
+        _PathNode('Kosakata Harian (Mufradat)', 'Lanjut Belajar', MasteryStatus.active, false, '16 mnt'),
+        _PathNode('Isim, Fi\'il & Huruf (Nahwu)', 'Terkunci', MasteryStatus.locked, true, '18 mnt'),
+        _PathNode('Perubahan Kata (Sharaf Dasar)', 'Terkunci', MasteryStatus.locked, false, '20 mnt'),
+        _PathNode('Percakapan & Hiwar', 'Terkunci', MasteryStatus.locked, false, '22 mnt'),
+      ],
+      'Bahasa Mandarin': const [
+        _PathNode('Pinyin & 4 Nada Dasar', 'Mastered', MasteryStatus.mastered, false, '15 mnt'),
+        _PathNode('Salam & Perkenalan (你好)', 'Lanjut Belajar', MasteryStatus.active, true, '14 mnt'),
+        _PathNode('Angka & Tanggal', 'Terkunci', MasteryStatus.locked, false, '16 mnt'),
+        _PathNode('Goresan Hanzi (汉字)', 'Terkunci', MasteryStatus.locked, false, '20 mnt'),
+        _PathNode('Dialog HSK 1 Dasar', 'Terkunci', MasteryStatus.locked, false, '24 mnt'),
+      ],
+      'Rekayasa Perangkat Lunak (RPL)': const [
+        _PathNode('Git & Version Control', 'Mastered', MasteryStatus.mastered, false, '15 mnt'),
+        _PathNode('Database & Query SQL', 'Review Needed', MasteryStatus.reviewNeeded, false, '20 mnt'),
+        _PathNode('Konsep OOP & Class', 'Lanjut Belajar', MasteryStatus.active, true, '22 mnt'),
+        _PathNode('Dasar UI/UX & Wireframe', 'Terkunci', MasteryStatus.locked, false, '18 mnt'),
+        _PathNode('REST API & Deployment', 'Terkunci', MasteryStatus.locked, false, '25 mnt'),
+      ],
     };
 
     return map[subject] ??

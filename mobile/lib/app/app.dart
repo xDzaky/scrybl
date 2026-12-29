@@ -22,6 +22,15 @@ import '../features/profile/security_privacy_screen.dart';
 import '../features/profile/settings_screen.dart';
 import '../features/retention/focus_mode_screen.dart';
 import '../features/retention/streak_screen.dart';
+import '../features/extras/certificate_screen.dart';
+import '../features/extras/feature_hub_screen.dart';
+import '../features/extras/formula_bank_screen.dart';
+import '../features/extras/mind_map_screen.dart';
+import '../features/extras/share_card_screen.dart';
+import '../features/extras/study_group_screen.dart';
+import '../features/extras/study_planner_screen.dart';
+import '../features/extras/weekly_quests_screen.dart';
+import '../features/extras/xp_shop_screen.dart';
 import '../features/retention/study_buddy_screen.dart';
 import '../features/shell/main_shell.dart';
 import '../features/splash/splash_screen.dart';
@@ -66,6 +75,15 @@ class ScryblApp extends StatelessWidget {
         ScryblRoutes.settings: (_) => const SettingsScreen(),
         ScryblRoutes.securityPrivacy: (_) => const SecurityPrivacyScreen(),
         ScryblRoutes.helpCenter: (_) => const HelpCenterScreen(),
+        ScryblRoutes.featureHub: (_) => const FeatureHubScreen(),
+        ScryblRoutes.mindMap: (_) => const MindMapScreen(),
+        ScryblRoutes.formulaBank: (_) => const FormulaBankScreen(),
+        ScryblRoutes.studyPlanner: (_) => const StudyPlannerScreen(),
+        ScryblRoutes.studyGroups: (_) => const StudyGroupScreen(),
+        ScryblRoutes.weeklyQuests: (_) => const WeeklyQuestsScreen(),
+        ScryblRoutes.xpShop: (_) => const XpShopScreen(),
+        ScryblRoutes.shareCard: (_) => const ShareCardScreen(),
+        ScryblRoutes.certificates: (_) => const CertificateScreen(),
       },
     );
   }
@@ -99,4 +117,13 @@ class ScryblRoutes {
   static const String settings = '/profile/settings';
   static const String securityPrivacy = '/profile/security-privacy';
   static const String helpCenter = '/profile/help-center';
+  static const String featureHub = '/extras/menu';
+  static const String mindMap = '/extras/mind-map';
+  static const String formulaBank = '/extras/formula-bank';
+  static const String studyPlanner = '/extras/planner';
+  static const String studyGroups = '/extras/groups';
+  static const String weeklyQuests = '/extras/quests';
+  static const String xpShop = '/extras/shop';
+  static const String shareCard = '/extras/share-card';
+  static const String certificates = '/extras/certificates';
 }
