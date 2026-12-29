@@ -16,222 +16,513 @@ class HomeScreen extends StatelessWidget {
       builder: (context, _) {
         final state = ScryblAppState.instance;
         return Scaffold(
+          backgroundColor: const Color(0xFFF4F7FC),
           body: SafeArea(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 26),
               children: [
+                // Header: Avatar + Sapaan + Notifikasi + Streak Pill
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    GestureDetector(
+                      onTap: () => Navigator.pushNamed(context, ScryblRoutes.profile),
+                      child: Stack(
+                        clipBehavior: Clip.none,
                         children: [
-                          Text('Halo, ${state.displayName}', style: ScryblTypography.body(13, color: ScryblColors.inkMuted)),
-                          const SizedBox(height: 2),
-                          Text('Siap lanjut belajar?', style: ScryblTypography.display(22)),
-                        ],
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        Stack(
-                          children: [
-                            IconButton(
-                              tooltip: 'Notifikasi',
-                              onPressed: () => Navigator.pushNamed(context, ScryblRoutes.notifications),
-                              icon: const Icon(Icons.notifications_none_rounded, color: ScryblColors.ink),
-                            ),
-                            if (state.unreadNotifications > 0)
-                              const Positioned(
-                                right: 10,
-                                top: 10,
-                                child: ScryblPulseDot(color: ScryblColors.primary),
-                              ),
-                          ],
-                        ),
-                        // Streak Pill dengan ikon api menyala sesuai tema Scrybl
-                        InkWell(
-                          borderRadius: BorderRadius.circular(999),
-                          onTap: () => Navigator.pushNamed(context, ScryblRoutes.streak),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                          Container(
+                            width: 44,
+                            height: 44,
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFFF7ED), Color(0xFFFEF3C7)],
-                              ),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: const Color(0xFFFDBA74)),
+                              shape: BoxShape.circle,
+                              color: ScryblColors.primary,
+                              border: Border.all(color: Colors.white, width: 2),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFFF97316).withValues(alpha: 0.22),
+                                  color: ScryblColors.primary.withValues(alpha: 0.22),
                                   blurRadius: 10,
                                   offset: const Offset(0, 3),
                                 ),
                               ],
+                              image: state.avatarBytes != null
+                                  ? DecorationImage(
+                                      image: MemoryImage(state.avatarBytes!),
+                                      fit: BoxFit.cover,
+                                    )
+                                  : null,
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.local_fire_department_rounded,
-                                  size: 16,
-                                  color: Color(0xFFEA580C),
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '14 Hari',
-                                  style: ScryblTypography.body(
-                                    12,
-                                    weight: FontWeight.w800,
-                                    color: const Color(0xFF9A3412),
-                                  ),
+                            alignment: Alignment.center,
+                            child: state.avatarBytes == null
+                                ? Text(
+                                    state.initials.isNotEmpty ? state.initials[0] : 'D',
+                                    style: ScryblTypography.display(17, color: Colors.white),
+                                  )
+                                : null,
+                          ),
+                          Positioned(
+                            right: -1,
+                            bottom: -1,
+                            child: Container(
+                              width: 13,
+                              height: 13,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF10B981),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: const Color(0xFFF4F7FC), width: 2),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Halo, ${state.displayName}',
+                            style: ScryblTypography.body(12.5, color: ScryblColors.inkMuted),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            'Siap lanjut belajar?',
+                            style: ScryblTypography.display(19.5, color: ScryblColors.ink),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // Tombol Notifikasi bulat putih
+                    GestureDetector(
+                      onTap: () => Navigator.pushNamed(context, ScryblRoutes.notifications),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: const Color(0xFFE6EBF3)),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: ScryblColors.ink.withValues(alpha: 0.04),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
                                 ),
                               ],
                             ),
+                            child: const Icon(
+                              Icons.notifications_none_rounded,
+                              size: 20,
+                              color: ScryblColors.ink,
+                            ),
                           ),
+                          if (state.unreadNotifications > 0)
+                            const Positioned(
+                              right: 8,
+                              top: 8,
+                              child: ScryblPulseDot(color: Color(0xFFEF4444), size: 7),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // Streak Pill kompak dengan ikon api menyala
+                    InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () => Navigator.pushNamed(context, ScryblRoutes.streak),
+                      child: Container(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF8E6),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: const Color(0xFFFDE68A)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                // Compact Daily Stats Row agar Home lebih hidup & informatif
-                const Row(
-                  children: [
-                    Expanded(
-                      child: _MiniStatCard(
-                        icon: Icons.bolt_rounded,
-                        iconColor: ScryblColors.primary,
-                        iconBg: ScryblColors.primarySoft,
-                        value: '185 XP',
-                        label: 'XP Hari Ini',
-                      ),
-                    ),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: _MiniStatCard(
-                        icon: Icons.flag_rounded,
-                        iconColor: ScryblColors.indigo,
-                        iconBg: ScryblColors.hintBg,
-                        value: '3 / 5',
-                        label: 'Target Harian',
-                      ),
-                    ),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: _MiniStatCard(
-                        icon: Icons.track_changes_rounded,
-                        iconColor: ScryblColors.success,
-                        iconBg: ScryblColors.successBg,
-                        value: '86%',
-                        label: 'Akurasi',
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.local_fire_department_rounded,
+                              size: 18,
+                              color: Color(0xFFF97316),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '14',
+                              style: ScryblTypography.display(14, color: const Color(0xFFB45309)),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                // 3-Minute Daily Warmup Card
+
+                // Unified Daily Stats Strip (3 kolom dengan divider tipis & ring progres)
                 Container(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0xFFE6EBF3)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: ScryblColors.ink.withValues(alpha: 0.035),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Row(
+                    children: [
+                      Expanded(
+                        child: _CompactStatItem(
+                          leading: Icon(Icons.bolt_rounded, size: 19, color: ScryblColors.primary),
+                          value: '185',
+                          label: 'XP Hari Ini',
+                        ),
+                      ),
+                      _StatDivider(),
+                      Expanded(
+                        child: _CompactStatItem(
+                          leading: _MiniProgressRing(
+                            value: 0.60,
+                            color: Color(0xFF4F46E5),
+                          ),
+                          value: '3/5',
+                          label: 'Target Harian',
+                        ),
+                      ),
+                      _StatDivider(),
+                      Expanded(
+                        child: _CompactStatItem(
+                          leading: _MiniProgressRing(
+                            value: 0.86,
+                            color: Color(0xFF10B981),
+                          ),
+                          value: '86%',
+                          label: 'Akurasi',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // 3-Minute Daily Warmup Hero Card dengan ornamen buku & glow lembut
+                Container(
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [ScryblColors.primary, ScryblColors.indigo],
+                      colors: [
+                        Color(0xFF1D4ED8),
+                        Color(0xFF3730A3),
+                        Color(0xFF4F46E5),
+                      ],
                     ),
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(22),
                     boxShadow: [
                       BoxShadow(
-                        color: ScryblColors.primary.withValues(alpha: 0.24),
-                        blurRadius: 16,
-                        offset: const Offset(0, 8),
+                        color: ScryblColors.primary.withValues(alpha: 0.28),
+                        blurRadius: 18,
+                        offset: const Offset(0, 9),
                       ),
                     ],
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const ScryblPill(
-                            label: '3-Minute Daily Warmup',
-                            background: Color(0x33FFFFFF),
-                            foreground: Colors.white,
-                          ),
-                          Text(
-                            '+25 XP',
-                            style: ScryblTypography.body(12, weight: FontWeight.w700, color: const Color(0xFFDBEAFE)),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        '3 Soal Cepat dari Bab "Review Needed"',
-                        style: ScryblTypography.display(18, color: Colors.white),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Menjaga streak tetap aktif sebelum tidur.',
-                        style: ScryblTypography.body(13, color: const Color(0xFFDBEAFE)),
-                      ),
-                      const SizedBox(height: 14),
-                      ScryblPrimaryButton(
-                        label: 'Mulai 3 Soal Sekarang',
-                        background: Colors.white,
-                        foreground: ScryblColors.primary,
-                        onPressed: () => Navigator.pushNamed(context, ScryblRoutes.guidedSolver),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text('Lanjutkan Materi', style: ScryblTypography.display(16)),
-                const SizedBox(height: 10),
-                ScryblCard(
-                  onTap: () => Navigator.pushNamed(context, ScryblRoutes.textLesson),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Matematika • Persamaan Kuadrat',
-                              style: ScryblTypography.body(14, weight: FontWeight.w700, color: ScryblColors.ink),
-                              overflow: TextOverflow.ellipsis,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(22),
+                    child: Stack(
+                      children: [
+                        // Ornamen lingkaran halus di latar
+                        Positioned(
+                          right: -36,
+                          top: -28,
+                          child: Container(
+                            width: 150,
+                            height: 150,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white.withValues(alpha: 0.08),
                             ),
                           ),
-                          const ScryblPill(label: 'Teks + Dazi'),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween(begin: 0, end: 0.65),
-                          duration: const Duration(milliseconds: 850),
-                          curve: Curves.easeOutCubic,
-                          builder: (_, value, __) => LinearProgressIndicator(
-                            value: value,
-                            minHeight: 8,
-                            backgroundColor: ScryblColors.divider,
-                            valueColor: const AlwaysStoppedAnimation(ScryblColors.primary),
+                        ),
+                        Positioned(
+                          right: 12,
+                          bottom: 34,
+                          child: Transform.rotate(
+                            angle: -0.18,
+                            child: Icon(
+                              Icons.menu_book_rounded,
+                              size: 98,
+                              color: Colors.white.withValues(alpha: 0.14),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Dilengkapi Tap-to-Explain & Feynman Check.',
-                        style: ScryblTypography.body(12, color: ScryblColors.inkMuted),
-                      ),
-                    ],
+                        Positioned(
+                          right: 68,
+                          top: 22,
+                          child: Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 28,
+                            color: Colors.white.withValues(alpha: 0.18),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(alpha: 0.18),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: Colors.white.withValues(alpha: 0.16),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 7,
+                                          height: 7,
+                                          decoration: const BoxDecoration(
+                                            color: Color(0xFFFDE047),
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          '3-Minute Daily Warmup',
+                                          style: ScryblTypography.body(
+                                            11.5,
+                                            weight: FontWeight.w600,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.18),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: Colors.white.withValues(alpha: 0.24),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      '+25 XP',
+                                      style: ScryblTypography.body(
+                                        11.5,
+                                        weight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                '3 Soal Cepat dari Bab\n"Review Needed"',
+                                style: ScryblTypography.display(20, color: Colors.white)
+                                    .copyWith(height: 1.22),
+                              ),
+                              const SizedBox(height: 7),
+                              Text(
+                                'Menjaga streak tetap aktif sebelum tidur.',
+                                style: ScryblTypography.body(
+                                  12.5,
+                                  color: Colors.white.withValues(alpha: 0.86),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              ScryblPressScale(
+                                child: SizedBox(
+                                  width: double.infinity,
+                                  height: 46,
+                                  child: ElevatedButton(
+                                    onPressed: () =>
+                                        Navigator.pushNamed(context, ScryblRoutes.guidedSolver),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.white,
+                                      foregroundColor: ScryblColors.primary,
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          'Mulai 3 Soal Sekarang',
+                                          style: ScryblTypography.body(
+                                            13.5,
+                                            weight: FontWeight.w700,
+                                            color: ScryblColors.primary,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        const Icon(
+                                          Icons.arrow_forward_rounded,
+                                          size: 18,
+                                          color: ScryblColors.primary,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                Text('Fitur Belajar & Retensi', style: ScryblTypography.display(16)),
+                const SizedBox(height: 22),
+
+                // Lanjutkan Materi + Lihat semua
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Lanjutkan Materi', style: ScryblTypography.display(16.5)),
+                    GestureDetector(
+                      onTap: () => Navigator.pushNamed(context, ScryblRoutes.courses),
+                      child: Text(
+                        'Lihat semua',
+                        style: ScryblTypography.body(
+                          12.5,
+                          weight: FontWeight.w700,
+                          color: ScryblColors.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                GestureDetector(
+                  onTap: () => Navigator.pushNamed(context, ScryblRoutes.textLesson),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFE6EBF3)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: ScryblColors.ink.withValues(alpha: 0.035),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 54,
+                          height: 54,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEFF4FF),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFDCE7FE)),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            'x²',
+                            style: ScryblTypography.display(20, color: ScryblColors.primary),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Persamaan Kuadrat',
+                                      style: ScryblTypography.body(
+                                        14,
+                                        weight: FontWeight.w700,
+                                        color: ScryblColors.ink,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const ScryblPill(label: 'Teks + Dazi'),
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                'Matematika • Tap-to-Explain & Feynman',
+                                style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 9),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(999),
+                                      child: TweenAnimationBuilder<double>(
+                                        tween: Tween(begin: 0, end: 0.62),
+                                        duration: const Duration(milliseconds: 850),
+                                        curve: Curves.easeOutCubic,
+                                        builder: (_, value, __) => LinearProgressIndicator(
+                                          value: value,
+                                          minHeight: 6,
+                                          backgroundColor: const Color(0xFFE2E8F0),
+                                          valueColor:
+                                              const AlwaysStoppedAnimation(ScryblColors.primary),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    '62%',
+                                    style: ScryblTypography.body(
+                                      11.5,
+                                      weight: FontWeight.w700,
+                                      color: ScryblColors.inkSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 22),
+
+                // Fitur Belajar & Retensi (2x2 kartu pastel berwarna dengan badge & watermark)
+                Text('Fitur Belajar & Retensi', style: ScryblTypography.display(16.5)),
                 const SizedBox(height: 10),
                 GridView.count(
                   crossAxisCount: 2,
@@ -239,30 +530,54 @@ class HomeScreen extends StatelessWidget {
                   mainAxisSpacing: 12,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  childAspectRatio: 1.38,
+                  childAspectRatio: 1.28,
                   children: [
                     _QuickFeatureTile(
-                      icon: Icons.play_circle_outline_rounded,
+                      icon: Icons.play_arrow_rounded,
+                      watermarkIcon: Icons.play_arrow_rounded,
                       title: 'Video Lesson',
                       subtitle: 'Bersih tanpa Dazi',
+                      badge: 'Fokus',
+                      bgColor: const Color(0xFFF0F9FF),
+                      borderColor: const Color(0xFFD6EEFC),
+                      iconBg: const Color(0xFF0EA5E9),
+                      watermarkColor: const Color(0xFF0EA5E9),
                       onTap: () => Navigator.pushNamed(context, ScryblRoutes.videoLesson),
                     ),
                     _QuickFeatureTile(
-                      icon: Icons.assignment_outlined,
+                      icon: Icons.assignment_rounded,
+                      watermarkIcon: Icons.assignment_outlined,
                       title: 'Exam Simulator',
                       subtitle: 'Timer & Analisis',
+                      badge: 'Ujian',
+                      bgColor: const Color(0xFFF5F3FF),
+                      borderColor: const Color(0xFFE4DFFD),
+                      iconBg: const Color(0xFF4F46E5),
+                      watermarkColor: const Color(0xFF4F46E5),
                       onTap: () => Navigator.pushNamed(context, ScryblRoutes.examSimulator),
                     ),
                     _QuickFeatureTile(
-                      icon: Icons.timer_outlined,
+                      icon: Icons.timer_rounded,
+                      watermarkIcon: Icons.timer_outlined,
                       title: 'Focus Mode',
                       subtitle: 'Pomodoro 25/5',
+                      badge: '25:00',
+                      bgColor: const Color(0xFFECFDF5),
+                      borderColor: const Color(0xFFCDEFE0),
+                      iconBg: const Color(0xFF10B981),
+                      watermarkColor: const Color(0xFF10B981),
                       onTap: () => Navigator.pushNamed(context, ScryblRoutes.focusMode),
                     ),
                     _QuickFeatureTile(
-                      icon: Icons.groups_outlined,
+                      icon: Icons.groups_rounded,
+                      watermarkIcon: Icons.groups_outlined,
                       title: 'Study Buddy',
                       subtitle: '1v1 Quick Quiz',
+                      badge: '1v1',
+                      bgColor: const Color(0xFFFFFBEB),
+                      borderColor: const Color(0xFFFCEDB9),
+                      iconBg: const Color(0xFFF59E0B),
+                      watermarkColor: const Color(0xFFF59E0B),
                       onTap: () => Navigator.pushNamed(context, ScryblRoutes.studyBuddy),
                     ),
                   ],
@@ -276,46 +591,72 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _MiniStatCard extends StatelessWidget {
-  const _MiniStatCard({
-    required this.icon,
-    required this.iconColor,
-    required this.iconBg,
+class _StatDivider extends StatelessWidget {
+  const _StatDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 1,
+      height: 30,
+      color: const Color(0xFFE6EBF3),
+    );
+  }
+}
+
+class _CompactStatItem extends StatelessWidget {
+  const _CompactStatItem({
+    required this.leading,
     required this.value,
     required this.label,
   });
 
-  final IconData icon;
-  final Color iconColor;
-  final Color iconBg;
+  final Widget leading;
   final String value;
   final String label;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      decoration: BoxDecoration(
-        color: ScryblColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ScryblColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 26,
-            height: 26,
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, size: 15, color: iconColor),
-          ),
-          const SizedBox(height: 8),
-          Text(value, style: ScryblTypography.display(14)),
-          Text(label, style: ScryblTypography.body(10.5, color: ScryblColors.inkMuted)),
-        ],
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            leading,
+            const SizedBox(width: 5),
+            Text(value, style: ScryblTypography.display(15.5, color: ScryblColors.ink)),
+          ],
+        ),
+        const SizedBox(height: 3),
+        Text(
+          label,
+          style: ScryblTypography.body(11, color: ScryblColors.inkMuted),
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+  }
+}
+
+class _MiniProgressRing extends StatelessWidget {
+  const _MiniProgressRing({required this.value, required this.color});
+
+  final double value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 17,
+      height: 17,
+      child: CircularProgressIndicator(
+        value: value,
+        strokeWidth: 2.6,
+        strokeCap: StrokeCap.round,
+        backgroundColor: color.withValues(alpha: 0.16),
+        valueColor: AlwaysStoppedAnimation(color),
       ),
     );
   }
@@ -324,41 +665,123 @@ class _MiniStatCard extends StatelessWidget {
 class _QuickFeatureTile extends StatelessWidget {
   const _QuickFeatureTile({
     required this.icon,
+    required this.watermarkIcon,
     required this.title,
     required this.subtitle,
+    required this.badge,
+    required this.bgColor,
+    required this.borderColor,
+    required this.iconBg,
+    required this.watermarkColor,
     required this.onTap,
   });
 
   final IconData icon;
+  final IconData watermarkIcon;
   final String title;
   final String subtitle;
+  final String badge;
+  final Color bgColor;
+  final Color borderColor;
+  final Color iconBg;
+  final Color watermarkColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return ScryblCard(
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
+    return ScryblPressScale(
+      child: Material(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
             decoration: BoxDecoration(
-              color: ScryblColors.primarySoft,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: borderColor),
             ),
-            child: Icon(icon, size: 20, color: ScryblColors.primary),
+            child: Stack(
+              children: [
+                // Watermark ikon dekoratif tipis di kanan bawah
+                Positioned(
+                  right: -10,
+                  bottom: -10,
+                  child: Icon(
+                    watermarkIcon,
+                    size: 68,
+                    color: watermarkColor.withValues(alpha: 0.12),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: iconBg,
+                              borderRadius: BorderRadius.circular(11),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: iconBg.withValues(alpha: 0.28),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: Icon(icon, size: 20, color: Colors.white),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.92),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: borderColor),
+                            ),
+                            child: Text(
+                              badge,
+                              style: ScryblTypography.body(
+                                10,
+                                weight: FontWeight.w700,
+                                color: ScryblColors.inkSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: ScryblTypography.body(
+                              13.5,
+                              weight: FontWeight.w800,
+                              color: ScryblColors.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            subtitle,
+                            style: ScryblTypography.body(11, color: ScryblColors.inkMuted),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: ScryblTypography.body(13, weight: FontWeight.w700, color: ScryblColors.ink)),
-              Text(subtitle, style: ScryblTypography.body(11, color: ScryblColors.inkMuted)),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
