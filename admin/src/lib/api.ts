@@ -167,6 +167,51 @@ export interface AdminActivity {
   }>;
 }
 
+export interface AdminFormula {
+  id: string;
+  category: string;
+  title: string;
+  formula: string;
+  note: string;
+  sortOrder: number;
+}
+
+export interface AdminQuest {
+  id: string;
+  title: string;
+  subtitle: string;
+  target: number;
+  rewardXp: number;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface AdminShopItem {
+  id: string;
+  itemType: 'theme' | 'frame' | 'freeze';
+  name: string;
+  costXp: number;
+  colorHex: string;
+  description: string;
+  sortOrder: number;
+}
+
+export interface AdminCertificateUser {
+  id: string;
+  displayName: string;
+  email: string;
+  xpTotal: number;
+  completedSubjects: string[];
+}
+
+export interface AdminStudyGroup {
+  code: string;
+  name: string;
+  subject: string;
+  memberCount: number;
+  createdAt: string;
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -293,6 +338,50 @@ export function createAdminClient(session: AdminSession) {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
+
+    // Formulas
+    getFormulas: () => request<{ formulas: AdminFormula[] }>('/admin/formulas'),
+    createFormula: (payload: Omit<AdminFormula, 'id'>) =>
+      request<{ id: string; ok: boolean }>('/admin/formulas', { method: 'POST', body: JSON.stringify(payload) }),
+    updateFormula: (id: string, payload: Partial<Omit<AdminFormula, 'id'>>) =>
+      request<{ id: string; ok: boolean }>(`/admin/formulas/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+    deleteFormula: (id: string) => request<{ id: string; ok: boolean }>(`/admin/formulas/${id}`, { method: 'DELETE' }),
+
+    // Weekly Quests
+    getQuests: () => request<{ quests: AdminQuest[] }>('/admin/quests'),
+    createQuest: (payload: Omit<AdminQuest, 'id'>) =>
+      request<{ id: string; ok: boolean }>('/admin/quests', { method: 'POST', body: JSON.stringify(payload) }),
+    updateQuest: (id: string, payload: Partial<Omit<AdminQuest, 'id'>>) =>
+      request<{ id: string; ok: boolean }>(`/admin/quests/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+    deleteQuest: (id: string) => request<{ id: string; ok: boolean }>(`/admin/quests/${id}`, { method: 'DELETE' }),
+
+    // XP Shop
+    getShopItems: () => request<{ items: AdminShopItem[] }>('/admin/shop'),
+    createShopItem: (payload: Omit<AdminShopItem, 'id'>) =>
+      request<{ id: string; ok: boolean }>('/admin/shop', { method: 'POST', body: JSON.stringify(payload) }),
+    updateShopItem: (id: string, payload: Partial<Omit<AdminShopItem, 'id'>>) =>
+      request<{ id: string; ok: boolean }>(`/admin/shop/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+    deleteShopItem: (id: string) => request<{ id: string; ok: boolean }>(`/admin/shop/${id}`, { method: 'DELETE' }),
+
+    // Certificates
+    getCertificates: () => request<{ users: AdminCertificateUser[] }>('/admin/certificates'),
+    grantCertificate: (userId: string, subject: string) =>
+      request<{ ok: boolean; completedSubjects: string[] }>('/admin/certificates/grant', {
+        method: 'POST',
+        body: JSON.stringify({ userId, subject }),
+      }),
+    revokeCertificate: (userId: string, subject: string) =>
+      request<{ ok: boolean; completedSubjects: string[] }>('/admin/certificates/revoke', {
+        method: 'POST',
+        body: JSON.stringify({ userId, subject }),
+      }),
+
+    // Study Groups
+    getStudyGroups: () => request<{ groups: AdminStudyGroup[] }>('/admin/study-groups'),
+    createStudyGroup: (payload: { code?: string; name: string; subject: string }) =>
+      request<{ code: string; ok: boolean }>('/admin/study-groups', { method: 'POST', body: JSON.stringify(payload) }),
+    deleteStudyGroup: (code: string) =>
+      request<{ code: string; ok: boolean }>(`/admin/study-groups/${encodeURIComponent(code)}`, { method: 'DELETE' }),
   };
 }
 

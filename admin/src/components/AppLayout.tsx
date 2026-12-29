@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   Activity,
+  Award,
   Bell,
   BookOpen,
   ClipboardCheck,
@@ -9,13 +10,22 @@ import {
   LogOut,
   Menu,
   Search,
+  Sparkles,
   Users,
   X,
 } from 'lucide-react';
 import type { AdminSession } from '../lib/auth';
 import { RhombusLogo, initialsOf } from './RhombusUi';
 
-export type NavKey = 'overview' | 'courses' | 'lessons' | 'exams' | 'users' | 'activity';
+export type NavKey =
+  | 'overview'
+  | 'courses'
+  | 'lessons'
+  | 'exams'
+  | 'contentShop'
+  | 'certsGroups'
+  | 'users'
+  | 'activity';
 
 interface AppLayoutProps {
   session: AdminSession;
@@ -34,6 +44,8 @@ const navItems: Array<{ key: NavKey; label: string; icon: typeof LayoutDashboard
   { key: 'courses', label: 'Mata Pelajaran', icon: BookOpen },
   { key: 'lessons', label: 'Materi & Video', icon: FileText },
   { key: 'exams', label: 'Ujian & Soal', icon: ClipboardCheck },
+  { key: 'contentShop', label: 'Rumus, Misi & Toko', icon: Sparkles },
+  { key: 'certsGroups', label: 'Sertifikat & Grup', icon: Award },
   { key: 'users', label: 'Akun Pengguna', icon: Users },
   { key: 'activity', label: 'Aktivitas & Broadcast', icon: Activity },
 ];

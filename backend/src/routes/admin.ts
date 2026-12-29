@@ -688,3 +688,344 @@ adminRoutes.post('/admin/notifications/broadcast', async (c) => {
   await c.env.DB.batch(stmts);
   return c.json({ ok: true, sentCount: users.length }, 201);
 });
+
+// ─── CRUD Bank Rumus (Formulas) ──────────────────────────────────
+adminRoutes.get('/admin/formulas', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    'SELECT id, category, title, formula, note, sort_order FROM formulas ORDER BY sort_order ASC, category ASC'
+  ).all<Record<string, unknown>>();
+  return c.json({
+    formulas: results.map((f) => ({
+      id: f.id,
+      category: f.category,
+      title: f.title,
+      formula: f.formula,
+      note: f.note,
+      sortOrder: f.sort_order,
+    })),
+  });
+});
+
+adminRoutes.post('/admin/formulas', async (c) => {
+  const body = await c.req.json<{
+    category?: string;
+    title?: string;
+    formula?: string;
+    note?: string;
+    sortOrder?: number;
+  }>().catch(() => null);
+  if (!body?.category?.trim() || !body?.title?.trim() || !body?.formula?.trim()) {
+    return c.json({ error: 'ValidationError', message: 'category, title, dan formula wajib diisi.' }, 400);
+  }
+  const id = `f-${crypto.randomUUID().slice(0, 8)}`;
+  await c.env.DB.prepare(
+    'INSERT INTO formulas (id, category, title, formula, note, sort_order) VALUES (?, ?, ?, ?, ?, ?)'
+  )
+    .bind(id, body.category.trim(), body.title.trim(), body.formula.trim(), body.note?.trim() ?? '', body.sortOrder ?? 99)
+    .run();
+  return c.json({ id, ok: true }, 201);
+});
+
+adminRoutes.put('/admin/formulas/:id', async (c) => {
+  const id = c.req.param('id');
+  const body = await c.req.json<{
+    category?: string;
+    title?: string;
+    formula?: string;
+    note?: string;
+    sortOrder?: number;
+  }>().catch(() => null);
+  if (!body) return c.json({ error: 'ValidationError', message: 'Body JSON tidak valid.' }, 400);
+  await c.env.DB.prepare(
+    `UPDATE formulas
+     SET category = COALESCE(?, category),
+         title = COALESCE(?, title),
+         formula = COALESCE(?, formula),
+         note = COALESCE(?, note),
+         sort_order = COALESCE(?, sort_order)
+     WHERE id = ?`
+  )
+    .bind(body.category ?? null, body.title ?? null, body.formula ?? null, body.note ?? null, body.sortOrder ?? null, id)
+    .run();
+  return c.json({ id, ok: true });
+});
+
+adminRoutes.delete('/admin/formulas/:id', async (c) => {
+  const id = c.req.param('id');
+  await c.env.DB.prepare('DELETE FROM formulas WHERE id = ?').bind(id).run();
+  return c.json({ id, ok: true });
+});
+
+// ─── CRUD Misi Mingguan (Weekly Quests) ──────────────────────────
+adminRoutes.get('/admin/quests', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    'SELECT id, title, subtitle, target, reward_xp, sort_order, is_active FROM weekly_quests ORDER BY sort_order ASC'
+  ).all<Record<string, unknown>>();
+  return c.json({
+    quests: results.map((q) => ({
+      id: q.id,
+      title: q.title,
+      subtitle: q.subtitle,
+      target: q.target,
+      rewardXp: q.reward_xp,
+      sortOrder: q.sort_order,
+      isActive: Boolean(q.is_active),
+    })),
+  });
+});
+
+adminRoutes.post('/admin/quests', async (c) => {
+  const body = await c.req.json<{
+    title?: string;
+    subtitle?: string;
+    target?: number;
+    rewardXp?: number;
+    sortOrder?: number;
+    isActive?: boolean;
+  }>().catch(() => null);
+  if (!body?.title?.trim()) return c.json({ error: 'ValidationError', message: 'title wajib diisi.' }, 400);
+  const id = `q-${crypto.randomUUID().slice(0, 8)}`;
+  await c.env.DB.prepare(
+    'INSERT INTO weekly_quests (id, title, subtitle, target, reward_xp, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  )
+    .bind(
+      id,
+      body.title.trim(),
+      body.subtitle?.trim() ?? '',
+      body.target ?? 1,
+      body.rewardXp ?? 100,
+      body.sortOrder ?? 99,
+      body.isActive === false ? 0 : 1
+    )
+    .run();
+  return c.json({ id, ok: true }, 201);
+});
+
+adminRoutes.put('/admin/quests/:id', async (c) => {
+  const id = c.req.param('id');
+  const body = await c.req.json<{
+    title?: string;
+    subtitle?: string;
+    target?: number;
+    rewardXp?: number;
+    sortOrder?: number;
+    isActive?: boolean;
+  }>().catch(() => null);
+  if (!body) return c.json({ error: 'ValidationError', message: 'Body JSON tidak valid.' }, 400);
+  await c.env.DB.prepare(
+    `UPDATE weekly_quests
+     SET title = COALESCE(?, title),
+         subtitle = COALESCE(?, subtitle),
+         target = COALESCE(?, target),
+         reward_xp = COALESCE(?, reward_xp),
+         sort_order = COALESCE(?, sort_order),
+         is_active = COALESCE(?, is_active)
+     WHERE id = ?`
+  )
+    .bind(
+      body.title ?? null,
+      body.subtitle ?? null,
+      body.target ?? null,
+      body.rewardXp ?? null,
+      body.sortOrder ?? null,
+      typeof body.isActive === 'boolean' ? (body.isActive ? 1 : 0) : null,
+      id
+    )
+    .run();
+  return c.json({ id, ok: true });
+});
+
+adminRoutes.delete('/admin/quests/:id', async (c) => {
+  const id = c.req.param('id');
+  await c.env.DB.prepare('DELETE FROM weekly_quests WHERE id = ?').bind(id).run();
+  return c.json({ id, ok: true });
+});
+
+// ─── CRUD Toko XP (Shop Items) ───────────────────────────────────
+adminRoutes.get('/admin/shop', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    'SELECT id, item_type, name, cost_xp, color_hex, description, sort_order FROM xp_shop_items ORDER BY sort_order ASC'
+  ).all<Record<string, unknown>>();
+  return c.json({
+    items: results.map((i) => ({
+      id: i.id,
+      itemType: i.item_type,
+      name: i.name,
+      costXp: i.cost_xp,
+      colorHex: i.color_hex,
+      description: i.description,
+      sortOrder: i.sort_order,
+    })),
+  });
+});
+
+adminRoutes.post('/admin/shop', async (c) => {
+  const body = await c.req.json<{
+    itemType?: 'theme' | 'frame' | 'freeze';
+    name?: string;
+    costXp?: number;
+    colorHex?: string;
+    description?: string;
+    sortOrder?: number;
+  }>().catch(() => null);
+  if (!body?.itemType || !body?.name?.trim()) {
+    return c.json({ error: 'ValidationError', message: 'itemType dan name wajib diisi.' }, 400);
+  }
+  const id = `${body.itemType}-${crypto.randomUUID().slice(0, 6)}`;
+  await c.env.DB.prepare(
+    'INSERT INTO xp_shop_items (id, item_type, name, cost_xp, color_hex, description, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  )
+    .bind(
+      id,
+      body.itemType,
+      body.name.trim(),
+      body.costXp ?? 150,
+      body.colorHex?.trim() || '#1D4ED8',
+      body.description?.trim() ?? '',
+      body.sortOrder ?? 99
+    )
+    .run();
+  return c.json({ id, ok: true }, 201);
+});
+
+adminRoutes.put('/admin/shop/:id', async (c) => {
+  const id = c.req.param('id');
+  const body = await c.req.json<{
+    itemType?: 'theme' | 'frame' | 'freeze';
+    name?: string;
+    costXp?: number;
+    colorHex?: string;
+    description?: string;
+    sortOrder?: number;
+  }>().catch(() => null);
+  if (!body) return c.json({ error: 'ValidationError', message: 'Body JSON tidak valid.' }, 400);
+  await c.env.DB.prepare(
+    `UPDATE xp_shop_items
+     SET item_type = COALESCE(?, item_type),
+         name = COALESCE(?, name),
+         cost_xp = COALESCE(?, cost_xp),
+         color_hex = COALESCE(?, color_hex),
+         description = COALESCE(?, description),
+         sort_order = COALESCE(?, sort_order)
+     WHERE id = ?`
+  )
+    .bind(
+      body.itemType ?? null,
+      body.name ?? null,
+      body.costXp ?? null,
+      body.colorHex ?? null,
+      body.description ?? null,
+      body.sortOrder ?? null,
+      id
+    )
+    .run();
+  return c.json({ id, ok: true });
+});
+
+adminRoutes.delete('/admin/shop/:id', async (c) => {
+  const id = c.req.param('id');
+  await c.env.DB.prepare('DELETE FROM xp_shop_items WHERE id = ?').bind(id).run();
+  return c.json({ id, ok: true });
+});
+
+// ─── Kelola Sertifikat Siswa (Grant / Revoke) ────────────────────
+adminRoutes.get('/admin/certificates', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    'SELECT id, display_name, email, completed_subjects_json, xp_total FROM users ORDER BY display_name ASC LIMIT 200'
+  ).all<{ id: string; display_name: string; email: string; completed_subjects_json: string; xp_total: number }>();
+
+  return c.json({
+    users: results.map((u) => ({
+      id: u.id,
+      displayName: u.display_name,
+      email: u.email,
+      xpTotal: u.xp_total,
+      completedSubjects: JSON.parse(u.completed_subjects_json || '[]') as string[],
+    })),
+  });
+});
+
+adminRoutes.post('/admin/certificates/grant', async (c) => {
+  const body = await c.req.json<{ userId?: string; subject?: string }>().catch(() => null);
+  if (!body?.userId || !body?.subject?.trim()) {
+    return c.json({ error: 'ValidationError', message: 'userId dan subject wajib diisi.' }, 400);
+  }
+  const user = await c.env.DB.prepare('SELECT completed_subjects_json FROM users WHERE id = ?')
+    .bind(body.userId)
+    .first<{ completed_subjects_json: string }>();
+  if (!user) return c.json({ error: 'NotFound', message: 'User tidak ditemukan.' }, 404);
+
+  const set = new Set(JSON.parse(user.completed_subjects_json || '[]') as string[]);
+  set.add(body.subject.trim());
+
+  await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE users SET completed_subjects_json = ?, updated_at = datetime('now') WHERE id = ?").bind(
+      JSON.stringify([...set]),
+      body.userId
+    ),
+    c.env.DB.prepare(
+      'INSERT INTO notifications (id, user_id, title, body, type) VALUES (?, ?, ?, ?, ?)'
+    ).bind(
+      crypto.randomUUID(),
+      body.userId,
+      `Sertifikat ${body.subject.trim()} Terbuka!`,
+      `Selamat! Admin telah menerbitkan sertifikat kelulusan untuk mata pelajaran ${body.subject.trim()}.`,
+      'certificate'
+    ),
+  ]);
+
+  return c.json({ ok: true, completedSubjects: [...set] });
+});
+
+adminRoutes.post('/admin/certificates/revoke', async (c) => {
+  const body = await c.req.json<{ userId?: string; subject?: string }>().catch(() => null);
+  if (!body?.userId || !body?.subject?.trim()) {
+    return c.json({ error: 'ValidationError', message: 'userId dan subject wajib diisi.' }, 400);
+  }
+  const user = await c.env.DB.prepare('SELECT completed_subjects_json FROM users WHERE id = ?')
+    .bind(body.userId)
+    .first<{ completed_subjects_json: string }>();
+  if (!user) return c.json({ error: 'NotFound', message: 'User tidak ditemukan.' }, 404);
+
+  const next = (JSON.parse(user.completed_subjects_json || '[]') as string[]).filter((s) => s !== body.subject!.trim());
+  await c.env.DB.prepare("UPDATE users SET completed_subjects_json = ?, updated_at = datetime('now') WHERE id = ?")
+    .bind(JSON.stringify(next), body.userId)
+    .run();
+
+  return c.json({ ok: true, completedSubjects: next });
+});
+
+// ─── Kelola Grup Belajar (Study Groups) ──────────────────────────
+adminRoutes.get('/admin/study-groups', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT g.code, g.name, g.subject, g.created_at,
+            (SELECT COUNT(*) FROM study_group_members m WHERE m.group_code = g.code) AS member_count
+     FROM study_groups g
+     ORDER BY g.created_at DESC`
+  ).all<Record<string, unknown>>();
+  return c.json({
+    groups: results.map((g) => ({
+      code: g.code,
+      name: g.name,
+      subject: g.subject,
+      memberCount: g.member_count,
+      createdAt: g.created_at,
+    })),
+  });
+});
+
+adminRoutes.post('/admin/study-groups', async (c) => {
+  const body = await c.req.json<{ code?: string; name?: string; subject?: string }>().catch(() => null);
+  if (!body?.name?.trim()) return c.json({ error: 'ValidationError', message: 'name wajib diisi.' }, 400);
+  const code = (body.code?.trim() || crypto.randomUUID().replace(/-/g, '').slice(0, 5)).toUpperCase();
+  await c.env.DB.prepare('INSERT INTO study_groups (code, name, subject) VALUES (?, ?, ?)')
+    .bind(code, body.name.trim(), body.subject?.trim() || 'Umum')
+    .run();
+  return c.json({ code, ok: true }, 201);
+});
+
+adminRoutes.delete('/admin/study-groups/:code', async (c) => {
+  const code = (c.req.param('code') ?? '').toUpperCase();
+  await c.env.DB.prepare('DELETE FROM study_groups WHERE code = ?').bind(code).run();
+  return c.json({ code, ok: true });
+});

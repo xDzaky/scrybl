@@ -11,6 +11,8 @@ import { LessonsPage } from './pages/LessonsPage';
 import { ExamsPage } from './pages/ExamsPage';
 import { UsersPage } from './pages/UsersPage';
 import { ActivityPage } from './pages/ActivityPage';
+import { ContentShopPage } from './pages/ContentShopPage';
+import { CertificatesGroupsPage } from './pages/CertificatesGroupsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -74,6 +76,8 @@ function DashboardShell({
       {activeNav === 'courses' && <CoursesPage client={client} searchQuery={searchQuery} />}
       {activeNav === 'lessons' && <LessonsPage client={client} searchQuery={searchQuery} />}
       {activeNav === 'exams' && <ExamsPage client={client} searchQuery={searchQuery} />}
+      {activeNav === 'contentShop' && <ContentShopPage client={client} searchQuery={searchQuery} />}
+      {activeNav === 'certsGroups' && <CertificatesGroupsPage client={client} searchQuery={searchQuery} />}
       {activeNav === 'users' && <UsersPage client={client} searchQuery={searchQuery} />}
       {activeNav === 'activity' && <ActivityPage client={client} />}
     </AppLayout>
