@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:gal/gal.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
@@ -61,6 +62,44 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   Future<void> _pickPhoto() async {
     try {
+      final hasAccess = await Gal.hasAccess(toAlbum: false);
+      if (!hasAccess) {
+        if (!mounted) return;
+        final allowed = await showDialog<bool>(
+          context: context,
+          builder: (permCtx) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: Text('Izin Akses Galeri', style: ScryblTypography.display(16.5)),
+            content: Text(
+              'Izinkan Scrybl mengakses Galeri untuk memilih foto profil Anda?',
+              style: ScryblTypography.body(13, color: ScryblColors.inkSecondary),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(permCtx, false),
+                child: const Text('Tolak'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: ScryblAppState.instance.accentColor,
+                ),
+                onPressed: () => Navigator.pop(permCtx, true),
+                child: const Text('Izinkan'),
+              ),
+            ],
+          ),
+        );
+        if (allowed != true) return;
+        final granted = await Gal.requestAccess(toAlbum: false);
+        if (!granted) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Izin galeri ditolak. Aktifkan di Pengaturan HP.')),
+          );
+          return;
+        }
+      }
+
       final picker = ImagePicker();
       final picked = await picker.pickImage(
         source: ImageSource.gallery,

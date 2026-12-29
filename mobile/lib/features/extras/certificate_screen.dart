@@ -221,6 +221,41 @@ class _CertificateScreenState extends State<CertificateScreen> {
               style: FilledButton.styleFrom(backgroundColor: cert.primary),
               onPressed: () async {
                 try {
+                  final hasAccess = await Gal.hasAccess(toAlbum: false);
+                  if (!hasAccess) {
+                    if (!context.mounted) return;
+                    final allowed = await showDialog<bool>(
+                      context: context,
+                      builder: (permCtx) => AlertDialog(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                        title: Text('Izin Akses Galeri', style: ScryblTypography.display(16.5)),
+                        content: Text(
+                          'Izinkan Scrybl menyimpan Sertifikat ${cert.subject} (PNG) ke Galeri perangkat Anda?',
+                          style: ScryblTypography.body(13, color: ScryblColors.inkSecondary),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(permCtx, false),
+                            child: const Text('Tolak'),
+                          ),
+                          FilledButton(
+                            style: FilledButton.styleFrom(backgroundColor: cert.primary),
+                            onPressed: () => Navigator.pop(permCtx, true),
+                            child: const Text('Izinkan'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (allowed != true) return;
+                    final granted = await Gal.requestAccess(toAlbum: false);
+                    if (!granted) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Izin galeri ditolak. Aktifkan di Pengaturan HP.')),
+                      );
+                      return;
+                    }
+                  }
                   await Gal.putImageBytes(
                     pngBytes,
                     name: 'sertifikat_scrybl_$safeName',

@@ -47,6 +47,10 @@
 			</array>
 		</dict>
 	</dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Scrybl membutuhkan akses galeri untuk memilih foto profil Anda.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Scrybl membutuhkan izin untuk menyimpan sertifikat kelulusan dan kartu pencapaian ke galeri Anda.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
