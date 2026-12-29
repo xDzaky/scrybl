@@ -4,7 +4,7 @@ import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 
-/// Splash Screen resmi Scrybl dengan transisi halus ke alur Onboarding.
+/// Splash Screen resmi Scrybl menggunakan logo_scrybl.jpeg.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -27,7 +27,7 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(milliseconds: 650),
     );
     _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
-    _scale = Tween<double>(begin: 0.88, end: 1.0).animate(
+    _scale = Tween<double>(begin: 0.90, end: 1.0).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
     );
     _controller.forward();
@@ -48,7 +48,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ScryblColors.primary,
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Stack(
           children: [
@@ -60,46 +60,26 @@ class _SplashScreenState extends State<SplashScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 84,
-                        height: 84,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(24),
-                          boxShadow: [
-                            BoxShadow(
-                              color: ScryblColors.ink.withValues(alpha: 0.16),
-                              blurRadius: 24,
-                              offset: const Offset(0, 10),
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          'S',
+                      Image.asset(
+                        'assets/images/logo_scrybl.jpeg',
+                        width: 210,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => Text(
+                          'scrybl',
                           style: ScryblTypography.display(
-                            46,
+                            36,
                             weight: FontWeight.w800,
                             color: ScryblColors.primary,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 18),
-                      Text(
-                        'scrybl',
-                        style: ScryblTypography.display(
-                          32,
-                          weight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 10),
                       Text(
                         'Belajar lebih terarah bersama Aru',
                         style: ScryblTypography.body(
                           13,
                           weight: FontWeight.w500,
-                          color: const Color(0xFFDBEAFE),
+                          color: ScryblColors.inkMuted,
                         ),
                       ),
                     ],
@@ -117,7 +97,7 @@ class _SplashScreenState extends State<SplashScreen>
                   height: 22,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.4,
-                    color: Colors.white70,
+                    color: ScryblColors.primary,
                   ),
                 ),
               ),

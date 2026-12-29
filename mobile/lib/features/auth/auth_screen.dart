@@ -44,18 +44,22 @@ class _AuthScreenState extends State<AuthScreen> {
           children: [
             Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: ScryblColors.primary,
-                    borderRadius: BorderRadius.circular(14),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    color: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    child: Image.asset(
+                      'assets/images/logo_scrybl.jpeg',
+                      height: 44,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => Text(
+                        'scrybl',
+                        style: ScryblTypography.display(24, color: ScryblColors.primary),
+                      ),
+                    ),
                   ),
-                  child: Text('S', style: ScryblTypography.display(24, color: Colors.white)),
                 ),
-                const SizedBox(width: 12),
-                Text('scrybl', style: ScryblTypography.display(24)),
               ],
             ),
             const SizedBox(height: 24),
