@@ -119,6 +119,25 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
+                  if (_isLogin)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: () => Navigator.pushNamed(context, ScryblRoutes.forgotPassword),
+                          child: Text(
+                            'Lupa kata sandi?',
+                            style: ScryblTypography.body(12, weight: FontWeight.w600, color: ScryblColors.primary),
+                          ),
+                        ),
+                      ),
+                    ),
                   ScryblPrimaryButton(
                     label: _isLogin ? 'Masuk' : 'Daftar & Pilih Bahasa',
                     onPressed: _submit,

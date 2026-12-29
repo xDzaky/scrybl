@@ -3,6 +3,7 @@ import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/models/aru_pose.dart';
+import '../../core/widgets/scrybl_state_views.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
 class BookmarksScreen extends StatefulWidget {
@@ -15,7 +16,7 @@ class BookmarksScreen extends StatefulWidget {
 class _BookmarksScreenState extends State<BookmarksScreen> {
   String _filter = 'Semua';
 
-  static const _items = [
+  final List<({String category, String subject, String title, String preview, AruPose pose})> _items = [
     (
       category: 'Rumus',
       subject: 'Matematika',
@@ -69,34 +70,50 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
             }).toList(),
           ),
           const SizedBox(height: 12),
-          ...filtered.map(
-            (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: ScryblCard(
-                onTap: () => Navigator.pushNamed(
-                  context,
-                  ScryblRoutes.textLesson,
-                  arguments: {'title': item.subject, 'pose': item.pose},
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        ScryblPill(label: item.category),
-                        Text(item.subject, style: ScryblTypography.body(11, color: ScryblColors.inkMuted)),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(item.title, style: ScryblTypography.display(15)),
-                    const SizedBox(height: 4),
-                    Text(item.preview, style: ScryblTypography.body(12, color: ScryblColors.inkSecondary)),
-                  ],
+          if (filtered.isEmpty)
+            const ScryblEmptyState(
+              icon: Icons.bookmark_border_rounded,
+              title: 'Tidak Ada Bookmark',
+              description: 'Belum ada materi tersimpan di kategori ini.',
+            )
+          else
+            ...filtered.map(
+              (item) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: ScryblCard(
+                  onTap: () => Navigator.pushNamed(
+                    context,
+                    ScryblRoutes.textLesson,
+                    arguments: {'title': item.subject, 'pose': item.pose},
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          ScryblPill(label: item.category),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(item.subject, style: ScryblTypography.body(11, color: ScryblColors.inkMuted)),
+                          ),
+                          IconButton(
+                            tooltip: 'Hapus bookmark',
+                            constraints: const BoxConstraints(),
+                            padding: EdgeInsets.zero,
+                            icon: const Icon(Icons.bookmark_remove_outlined, size: 20, color: ScryblColors.inkMuted),
+                            onPressed: () => setState(() => _items.remove(item)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(item.title, style: ScryblTypography.display(15)),
+                      const SizedBox(height: 4),
+                      Text(item.preview, style: ScryblTypography.body(12, color: ScryblColors.inkSecondary)),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

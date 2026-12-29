@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -9,42 +10,63 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return ListenableBuilder(
+      listenable: ScryblAppState.instance,
+      builder: (context, _) {
+        final state = ScryblAppState.instance;
+        return Scaffold(
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Selamat datang di Scrybl,', style: ScryblTypography.body(13, color: ScryblColors.inkMuted)),
-                    const SizedBox(height: 2),
-                    Text('Siap lanjut belajar?', style: ScryblTypography.display(22)),
-                  ],
-                ),
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    IconButton(
-                      tooltip: 'Notifikasi',
-                      onPressed: () => Navigator.pushNamed(context, ScryblRoutes.notifications),
-                      icon: const Icon(Icons.notifications_none_rounded, color: ScryblColors.ink),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Halo, ${state.displayName}', style: ScryblTypography.body(13, color: ScryblColors.inkMuted)),
+                        const SizedBox(height: 2),
+                        Text('Siap lanjut belajar?', style: ScryblTypography.display(22)),
+                      ],
                     ),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(999),
-                      onTap: () => Navigator.pushNamed(context, ScryblRoutes.streak),
-                      child: const ScryblPill(
-                        label: '14 Hari Streak',
-                        background: ScryblColors.warningBg,
-                        foreground: ScryblColors.warningInk,
-                      ),
+                    Row(
+                      children: [
+                        Stack(
+                          children: [
+                            IconButton(
+                              tooltip: 'Notifikasi',
+                              onPressed: () => Navigator.pushNamed(context, ScryblRoutes.notifications),
+                              icon: const Icon(Icons.notifications_none_rounded, color: ScryblColors.ink),
+                            ),
+                            if (state.unreadNotifications > 0)
+                              Positioned(
+                                right: 10,
+                                top: 10,
+                                child: Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: const BoxDecoration(
+                                    color: ScryblColors.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () => Navigator.pushNamed(context, ScryblRoutes.streak),
+                          child: const ScryblPill(
+                            label: '14 Hari Streak',
+                            background: ScryblColors.warningBg,
+                            foreground: ScryblColors.warningInk,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
             const SizedBox(height: 16),
             // 3-Minute Daily Warmup Card
             Container(
@@ -160,6 +182,8 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+      },
     );
   }
 }

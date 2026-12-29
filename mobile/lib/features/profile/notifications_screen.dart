@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/state/scrybl_app_state.dart';
+import '../../core/widgets/scrybl_state_views.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -46,12 +48,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     ),
   ];
 
+  void _syncUnread() {
+    ScryblAppState.instance.setUnreadNotifications(_items.where((e) => e.unread).length);
+  }
+
   void _markAllRead() {
     setState(() {
       for (final item in _items) {
         item.unread = false;
       }
     });
+    _syncUnread();
   }
 
   @override
@@ -71,58 +78,67 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
         ],
       ),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: _items.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (_, i) {
-          final item = _items[i];
-          return ScryblCard(
-            onTap: () => setState(() => item.unread = false),
-            color: item.unread ? ScryblColors.primarySoft : ScryblColors.surface,
-            borderColor: item.unread ? ScryblColors.primaryBorder : ScryblColors.border,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: item.color.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: Icon(item.icon, size: 20, color: item.color),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
+      body: _items.isEmpty
+          ? const ScryblEmptyState(
+              icon: Icons.notifications_off_outlined,
+              title: 'Belum Ada Notifikasi',
+              description: 'Pengingat streak, jadwal review, dan tantangan teman akan muncul di sini.',
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: _items.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (_, i) {
+                final item = _items[i];
+                return ScryblCard(
+                  onTap: () {
+                    setState(() => item.unread = false);
+                    _syncUnread();
+                  },
+                  color: item.unread ? ScryblColors.primarySoft : ScryblColors.surface,
+                  borderColor: item.unread ? ScryblColors.primaryBorder : ScryblColors.border,
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(item.title, style: ScryblTypography.body(13, weight: FontWeight.w700, color: ScryblColors.ink)),
-                          ),
-                          if (item.unread)
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(color: ScryblColors.primary, shape: BoxShape.circle),
-                            ),
-                        ],
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: item.color.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Icon(item.icon, size: 20, color: item.color),
                       ),
-                      const SizedBox(height: 4),
-                      Text(item.body, style: ScryblTypography.body(12, color: ScryblColors.inkSecondary)),
-                      const SizedBox(height: 6),
-                      Text(item.time, style: ScryblTypography.body(11, color: ScryblColors.inkMuted)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(item.title, style: ScryblTypography.body(13, weight: FontWeight.w700, color: ScryblColors.ink)),
+                                ),
+                                if (item.unread)
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: const BoxDecoration(color: ScryblColors.primary, shape: BoxShape.circle),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(item.body, style: ScryblTypography.body(12, color: ScryblColors.inkSecondary)),
+                            const SizedBox(height: 6),
+                            Text(item.time, style: ScryblTypography.body(11, color: ScryblColors.inkMuted)),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
-                ),
-              ],
+                );
+              },
             ),
-          );
-        },
-      ),
     );
   }
 }
