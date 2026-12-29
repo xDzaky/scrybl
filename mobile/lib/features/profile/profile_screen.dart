@@ -88,11 +88,15 @@ class ProfileScreen extends StatelessWidget {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
-                                Expanded(
-                                  child: Align(
-                                    alignment: Alignment.bottomCenter,
-                                    child: FractionallySizedBox(
-                                      heightFactor: ratio,
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.bottomCenter,
+                                  child: TweenAnimationBuilder<double>(
+                                    tween: Tween(begin: 0.0, end: ratio),
+                                    duration: const Duration(milliseconds: 650),
+                                    curve: Curves.easeOutCubic,
+                                    builder: (_, val, __) => FractionallySizedBox(
+                                      heightFactor: val,
                                       child: Container(
                                         width: 18,
                                         decoration: BoxDecoration(
@@ -103,6 +107,7 @@ class ProfileScreen extends StatelessWidget {
                                     ),
                                   ),
                                 ),
+                              ),
                                 const SizedBox(height: 6),
                                 Text(label, style: ScryblTypography.body(10, color: ScryblColors.inkMuted)),
                               ],

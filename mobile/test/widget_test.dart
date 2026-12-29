@@ -13,7 +13,7 @@ void main() {
   testWidgets('ScryblApp renders splash screen', (WidgetTester tester) async {
     await tester.pumpWidget(const ScryblApp());
     expect(find.text('Belajar lebih terarah bersama Aru'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(milliseconds: 3700));
   });
 
   testWidgets('LeaderboardScreen switches Mingguan and Bulanan tabs', (WidgetTester tester) async {

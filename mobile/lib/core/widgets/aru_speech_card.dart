@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../models/aru_pose.dart';
+import 'scrybl_animations.dart';
 
 /// Komponen maskot chibi Aru + speech bubble di atas kepala.
 /// ATURAN PRODUK: Hanya gunakan di materi penjelasan berbasis TEKS,
-/// Bank Salah, Latihan Terbimbing, dan AI Mentor — JANGAN di layar Video
-/// atau saat Exam Simulator berlangsung.
+/// Bank Salah, Latihan Terbimbing, Onboarding, Splash, dan AI Mentor —
+/// JANGAN di layar Video atau saat Exam Simulator berlangsung.
 class AruSpeechCard extends StatelessWidget {
   const AruSpeechCard({
     super.key,
@@ -32,51 +33,63 @@ class AruSpeechCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (showBubble) ...[
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 220),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: bubbleBg,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: bubbleBorder),
-                boxShadow: [
-                  BoxShadow(
-                    color: ScryblColors.ink.withValues(alpha: 0.06),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
+          ScryblFadeSlide(
+            duration: const Duration(milliseconds: 280),
+            offsetY: 8,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 220),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: bubbleBg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: bubbleBorder),
+                      boxShadow: [
+                        BoxShadow(
+                          color: ScryblColors.ink.withValues(alpha: 0.06),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      bubbleText ?? pose.defaultBubbleText,
+                      textAlign: TextAlign.center,
+                      style: ScryblTypography.body(
+                        12,
+                        weight: FontWeight.w500,
+                        color: textColor,
+                        height: 1.33,
+                      ),
+                    ),
                   ),
-                ],
-              ),
-              child: Text(
-                bubbleText ?? pose.defaultBubbleText,
-                textAlign: TextAlign.center,
-                style: ScryblTypography.body(
-                  12,
-                  weight: FontWeight.w500,
-                  color: textColor,
-                  height: 1.33,
                 ),
-              ),
+                CustomPaint(
+                  size: const Size(12, 6),
+                  painter: _TailPainter(fillColor: bubbleBg, strokeColor: bubbleBorder),
+                ),
+              ],
             ),
           ),
-          CustomPaint(
-            size: const Size(12, 6),
-            painter: _TailPainter(fillColor: bubbleBg, strokeColor: bubbleBorder),
-          ),
         ],
-        Container(
-          width: avatarSize,
-          height: avatarSize,
-          decoration: BoxDecoration(
-            color: ScryblColors.surface,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Image.asset(
-            pose.assetPath,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => _AruFallbackAvatar(size: avatarSize),
+        ScryblFloat(
+          amplitude: 3.0,
+          child: Container(
+            width: avatarSize,
+            height: avatarSize,
+            decoration: BoxDecoration(
+              color: ScryblColors.surface,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Image.asset(
+              pose.assetPath,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => _AruFallbackAvatar(size: avatarSize),
+            ),
           ),
         ),
       ],

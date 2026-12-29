@@ -49,11 +49,16 @@ class _StreakScreenState extends State<StreakScreen> {
                   foreground: _protected ? ScryblColors.successInk : ScryblColors.danger,
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  '14 Hari',
-                  style: ScryblTypography.display(
-                    32,
-                    color: _protected ? ScryblColors.successInk : ScryblColors.dangerInk,
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 14),
+                  duration: const Duration(milliseconds: 750),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, val, __) => Text(
+                    '${val.round()} Hari',
+                    style: ScryblTypography.display(
+                      32,
+                      color: _protected ? ScryblColors.successInk : ScryblColors.dangerInk,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),

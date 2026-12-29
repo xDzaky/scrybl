@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../core/widgets/scrybl_animations.dart';
 import 'scrybl_colors.dart';
 
 class ScryblTheme {
@@ -20,6 +21,15 @@ class ScryblTheme {
     );
 
     return base.copyWith(
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: ScryblPageTransitionsBuilder(),
+          TargetPlatform.iOS: ScryblPageTransitionsBuilder(),
+          TargetPlatform.windows: ScryblPageTransitionsBuilder(),
+          TargetPlatform.linux: ScryblPageTransitionsBuilder(),
+          TargetPlatform.macOS: ScryblPageTransitionsBuilder(),
+        },
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: ScryblColors.surface,
         foregroundColor: ScryblColors.ink,

@@ -3,6 +3,7 @@ import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/state/scrybl_app_state.dart';
+import '../../core/widgets/scrybl_animations.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -40,17 +41,10 @@ class HomeScreen extends StatelessWidget {
                               icon: const Icon(Icons.notifications_none_rounded, color: ScryblColors.ink),
                             ),
                             if (state.unreadNotifications > 0)
-                              Positioned(
+                              const Positioned(
                                 right: 10,
                                 top: 10,
-                                child: Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: const BoxDecoration(
-                                    color: ScryblColors.primary,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
+                                child: ScryblPulseDot(color: ScryblColors.primary),
                               ),
                           ],
                         ),
@@ -130,11 +124,16 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(999),
-                    child: const LinearProgressIndicator(
-                      value: 0.65,
-                      minHeight: 8,
-                      backgroundColor: ScryblColors.divider,
-                      valueColor: AlwaysStoppedAnimation(ScryblColors.primary),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: 0.65),
+                      duration: const Duration(milliseconds: 850),
+                      curve: Curves.easeOutCubic,
+                      builder: (_, value, __) => LinearProgressIndicator(
+                        value: value,
+                        minHeight: 8,
+                        backgroundColor: ScryblColors.divider,
+                        valueColor: const AlwaysStoppedAnimation(ScryblColors.primary),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),

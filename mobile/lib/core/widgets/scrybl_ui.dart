@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import 'scrybl_animations.dart';
 
 class ScryblCard extends StatelessWidget {
   const ScryblCard({
@@ -32,12 +33,14 @@ class ScryblCard extends StatelessWidget {
       child: child,
     );
     if (onTap == null) return box;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(radius),
-        onTap: onTap,
-        child: box,
+    return ScryblPressScale(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(radius),
+          onTap: onTap,
+          child: box,
+        ),
       ),
     );
   }
@@ -91,27 +94,30 @@ class ScryblPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: Material(
-        color: outlined ? ScryblColors.surface : background,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: outlined ? BorderSide(color: borderColor, width: 1.5) : BorderSide.none,
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onPressed,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: ScryblTypography.body(
-                14,
-                weight: FontWeight.w700,
-                color: outlined ? ScryblColors.primary : foreground,
-                height: 1.2,
+    return ScryblPressScale(
+      enabled: onPressed != null,
+      child: SizedBox(
+        width: double.infinity,
+        child: Material(
+          color: outlined ? ScryblColors.surface : background,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: outlined ? BorderSide(color: borderColor, width: 1.5) : BorderSide.none,
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: onPressed,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: ScryblTypography.body(
+                  14,
+                  weight: FontWeight.w700,
+                  color: outlined ? ScryblColors.primary : foreground,
+                  height: 1.2,
+                ),
               ),
             ),
           ),
