@@ -174,6 +174,14 @@ class ScryblAppState extends ChangeNotifier {
   // Home Widget (opsional, bisa diaktifkan/dimatikan user)
   bool homeWidgetEnabled = false;
 
+  // Izin akses galeri (persisted agar dialog izin muncul saat pertama kali dipakai di semua versi Android)
+  bool galleryAccessGranted = false;
+
+  void setGalleryAccessGranted(bool value) {
+    galleryAccessGranted = value;
+    _commit();
+  }
+
   // Mapel yang sudah tuntas (untuk Sertifikat)
   Set<String> completedSubjects = {'Bahasa Indonesia'};
 
@@ -378,6 +386,7 @@ class ScryblAppState extends ChangeNotifier {
       showOnLeaderboard = prefs.getBool('showOnLeaderboard') ?? showOnLeaderboard;
       shareProgress = prefs.getBool('shareProgress') ?? shareProgress;
       selectedLanguage = prefs.getString('selectedLanguage') ?? selectedLanguage;
+      galleryAccessGranted = prefs.getBool('galleryAccessGranted') ?? galleryAccessGranted;
 
       final notesRaw = prefs.getString('paragraphNotes');
       if (notesRaw != null && notesRaw.isNotEmpty) {
@@ -458,6 +467,7 @@ class ScryblAppState extends ChangeNotifier {
       await prefs.setBool('showOnLeaderboard', showOnLeaderboard);
       await prefs.setBool('shareProgress', shareProgress);
       await prefs.setString('selectedLanguage', selectedLanguage);
+      await prefs.setBool('galleryAccessGranted', galleryAccessGranted);
 
       await prefs.setString('paragraphNotes', jsonEncode(paragraphNotes));
       await prefs.setString(

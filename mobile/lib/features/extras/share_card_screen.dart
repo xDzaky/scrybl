@@ -3,12 +3,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:gal/gal.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/state/scrybl_app_state.dart';
+import '../../core/utils/gallery_permission.dart';
 
 class ShareCardScreen extends StatefulWidget {
   const ShareCardScreen({super.key});
@@ -25,6 +23,17 @@ class _ShareCardScreenState extends State<ShareCardScreen> {
   Future<void> _exportPng(ScryblAppState state) async {
     setState(() => _exporting = true);
     try {
+      final granted = await requestNativeGalleryPermission();
+      if (!granted) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Izin akses galeri diperlukan untuk menyimpan kartu.'),
+          ),
+        );
+        return;
+      }
+
       final boundary =
           _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) return;
@@ -34,109 +43,22 @@ class _ShareCardScreenState extends State<ShareCardScreen> {
       if (byteData == null) return;
       final Uint8List pngBytes = byteData.buffer.asUint8List();
 
+      final safeUser = state.displayName
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+      await Gal.putImageBytes(
+        pngBytes,
+        name: 'scrybl_share_$safeUser',
+      );
+
       if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text('Kartu Siap Dibagikan!', style: ScryblTypography.display(17)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Image.memory(pngBytes, height: 220, fit: BoxFit.contain),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Format PNG • ${image.width}×${image.height} px • ${(pngBytes.length / 1024).toStringAsFixed(0)} KB',
-                style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tutup')),
-            TextButton.icon(
-              onPressed: () async {
-                final doc = pw.Document();
-                final memImg = pw.MemoryImage(pngBytes);
-                doc.addPage(
-                  pw.Page(
-                    pageFormat: PdfPageFormat.a5,
-                    build: (_) => pw.Center(child: pw.Image(memImg)),
-                  ),
-                );
-                await Printing.sharePdf(
-                  bytes: await doc.save(),
-                  filename: 'scrybl_share_${state.displayName.toLowerCase()}.pdf',
-                );
-              },
-              icon: const Icon(Icons.share_rounded, size: 17),
-              label: const Text('PDF'),
-            ),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: state.accentColor),
-              onPressed: () async {
-                try {
-                  final hasAccess = await Gal.hasAccess(toAlbum: false);
-                  if (!hasAccess) {
-                    if (!context.mounted) return;
-                    final allowed = await showDialog<bool>(
-                      context: context,
-                      builder: (permCtx) => AlertDialog(
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                        title: Text('Izin Akses Galeri', style: ScryblTypography.display(16.5)),
-                        content: Text(
-                          'Izinkan Scrybl menyimpan Kartu Pencapaian (PNG) ke Galeri perangkat Anda?',
-                          style: ScryblTypography.body(13, color: ScryblColors.inkSecondary),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(permCtx, false),
-                            child: const Text('Tolak'),
-                          ),
-                          FilledButton(
-                            style: FilledButton.styleFrom(backgroundColor: state.accentColor),
-                            onPressed: () => Navigator.pop(permCtx, true),
-                            child: const Text('Izinkan'),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (allowed != true) return;
-                    final granted = await Gal.requestAccess(toAlbum: false);
-                    if (!granted) {
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Izin galeri ditolak. Aktifkan di Pengaturan HP.')),
-                      );
-                      return;
-                    }
-                  }
-                  final safeUser = state.displayName
-                      .toLowerCase()
-                      .replaceAll(RegExp(r'[^a-z0-9]+'), '_');
-                  await Gal.putImageBytes(
-                    pngBytes,
-                    name: 'scrybl_share_$safeUser',
-                  );
-                  if (!context.mounted) return;
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Kartu PNG tersimpan di Galeri!')),
-                  );
-                } on GalException catch (e) {
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Izin galeri diperlukan: ${e.type.message}')),
-                  );
-                }
-              },
-              icon: const Icon(Icons.save_alt_rounded, size: 17),
-              label: const Text('Simpan ke Galeri'),
-            ),
-          ],
-        ),
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Kartu pencapaian (PNG) tersimpan di Galeri!')),
+      );
+    } on GalException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menyimpan ke galeri: ${e.type.message}')),
       );
     } catch (e) {
       if (!mounted) return;
