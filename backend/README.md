@@ -152,11 +152,11 @@ Seluruh data di database D1 bisa di-**CRUD langsung lewat API** menggunakan **`X
 ### Base URL & Header Wajib
 ```http
 Base URL: https://scrybl-admin.pages.dev/api
-X-Admin-Key: <ADMIN_API_KEY>
+X-Admin-Key: 695756b3fd97769535b95c0200ac4ec3cb833a1ad909c83b
 Content-Type: application/json
 ```
 
-> **Keamanan:** Jangan pernah commit nilai `ADMIN_API_KEY` ke Git/GitHub. Bagikan key secara privat ke tim lalu simpan di environment variable lokal (`export SCRYBL_ADMIN_KEY="..."` atau file `.env` yang ada di `.gitignore`).
+> **Catatan Keamanan:** Key di atas disiapkan untuk memudahkan kolaborasi tim & AI agent selama tahap pengembangan. Jika repo bersifat publik dan aplikasi mulai rilis ke publik, rotasi key kapan saja lewat `cd backend && wrangler secret put ADMIN_API_KEY`.
 
 ### Daftar Lengkap Admin CRUD Endpoints
 | Resource | Endpoints | Kegunaan |
@@ -176,11 +176,36 @@ Content-Type: application/json
 
 ### Contoh Cepat untuk AI Agent / Script (`curl`)
 
-Setel key di terminal lokal tim / AI agent sekali saja:
+Setel variabel di terminal lokal tim / AI agent:
 ```bash
 export SCRYBL_API="https://scrybl-admin.pages.dev/api"
-export SCRYBL_ADMIN_KEY="<MINTA_KEY_DARI_OWNER_DI_backend/.dev.vars>"
+export SCRYBL_ADMIN_KEY="695756b3fd97769535b95c0200ac4ec3cb833a1ad909c83b"
 ```
+
+#### A. Membaca Data (`GET`)
+```bash
+# Cek status API & D1 (Publik)
+curl "$SCRYBL_API/health"
+
+# Ambil daftar 12 mata pelajaran & Bank Rumus (Publik)
+curl "$SCRYBL_API/courses"
+curl "$SCRYBL_API/formulas"
+
+# Ambil statistik dashboard, daftar mapel (termasuk draft), materi, ujian, akun, & sertifikat (Admin)
+curl -H "X-Admin-Key: $SCRYBL_ADMIN_KEY" "$SCRYBL_API/admin/stats"
+curl -H "X-Admin-Key: $SCRYBL_ADMIN_KEY" "$SCRYBL_API/admin/courses"
+curl -H "X-Admin-Key: $SCRYBL_ADMIN_KEY" "$SCRYBL_API/admin/lessons?courseId=course-math"
+curl -H "X-Admin-Key: $SCRYBL_ADMIN_KEY" "$SCRYBL_API/admin/exams"
+curl -H "X-Admin-Key: $SCRYBL_ADMIN_KEY" "$SCRYBL_API/admin/exams/exam-math-1/questions"
+curl -H "X-Admin-Key: $SCRYBL_ADMIN_KEY" "$SCRYBL_API/admin/formulas"
+curl -H "X-Admin-Key: $SCRYBL_ADMIN_KEY" "$SCRYBL_API/admin/quests"
+curl -H "X-Admin-Key: $SCRYBL_ADMIN_KEY" "$SCRYBL_API/admin/shop"
+curl -H "X-Admin-Key: $SCRYBL_ADMIN_KEY" "$SCRYBL_API/admin/certificates"
+curl -H "X-Admin-Key: $SCRYBL_ADMIN_KEY" "$SCRYBL_API/admin/study-groups"
+curl -H "X-Admin-Key: $SCRYBL_ADMIN_KEY" "$SCRYBL_API/admin/users"
+```
+
+#### B. Menambah / Mengedit Data (`POST` / `PUT`)
 
 **1. Tambah Mata Pelajaran baru:**
 ```bash
