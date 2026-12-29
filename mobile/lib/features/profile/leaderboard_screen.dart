@@ -61,8 +61,14 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           appBar: AppBar(
             backgroundColor: Colors.transparent,
             foregroundColor: Colors.white,
+            iconTheme: const IconThemeData(color: Colors.white),
+            actionsIconTheme: const IconThemeData(color: Colors.white),
             elevation: 0,
-            title: const Text('Liga Cobalt • Peringkat'),
+            titleTextStyle: ScryblTypography.display(17, color: Colors.white),
+            title: const Text(
+              'Liga Cobalt • Peringkat',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
           body: Column(
             children: [

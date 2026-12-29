@@ -69,8 +69,10 @@ class MasteryPathScreen extends StatelessWidget {
     final xp = (progress * 1720).round();
 
     final nodes = _buildNodesForSubject(subjectTitle);
-    const rowHeight = 118.0;
-    const nodeRadius = 31.0;
+    const nodeSize = 54.0;
+    const nodeCenterX = nodeSize / 2;
+    const rowHeight = 96.0;
+    const cardLeftOffset = nodeSize + 16.0;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FC),
@@ -91,24 +93,17 @@ class MasteryPathScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
         children: [
-          // Header card bergradien halus sesuai warna mapel
+          // Header card warna solid (tanpa gradien) sesuai warna mapel
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  accent,
-                  Color.lerp(accent, ScryblColors.indigo, 0.55) ?? ScryblColors.indigo,
-                ],
-              ),
+              color: accent,
               borderRadius: BorderRadius.circular(22),
               boxShadow: [
                 BoxShadow(
-                  color: accent.withValues(alpha: 0.24),
-                  blurRadius: 16,
-                  offset: const Offset(0, 8),
+                  color: accent.withValues(alpha: 0.22),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
@@ -162,7 +157,7 @@ class MasteryPathScreen extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         '${(progress * 25).round()} dari 25 pelajaran selesai',
-                        style: ScryblTypography.body(12, color: Colors.white.withValues(alpha: 0.88)),
+                        style: ScryblTypography.body(12, color: Colors.white.withValues(alpha: 0.90)),
                       ),
                       const SizedBox(height: 10),
                       ClipRRect(
@@ -180,81 +175,61 @@ class MasteryPathScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 22),
-          // Curved S-Path yang mengalir mulus — teks & kartu TIDAK PERNAH menutupi garis
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              final leftNodeX = 48.0;
-              final rightNodeX = width - 48.0;
-
-              final centers = <Offset>[
-                for (var i = 0; i < nodes.length; i++)
-                  Offset(i.isEven ? leftNodeX : rightNodeX, 42.0 + i * rowHeight),
-              ];
-
-              final totalHeight = (nodes.length - 1) * rowHeight + 92;
-
-              return SizedBox(
-                height: totalHeight,
-                child: Stack(
-                  children: [
-                    // Kurva Bézier S halus di belakang node
-                    Positioned.fill(
-                      child: CustomPaint(
-                        painter: _SmoothCurvePathPainter(
-                          points: centers,
-                          statuses: nodes.map((n) => n.status).toList(),
-                        ),
-                      ),
+          const SizedBox(height: 20),
+          // Timeline vertikal lurus & rapi — garis sejajar node, kartu tersusun seragam tanpa tabrakan
+          SizedBox(
+            height: (nodes.length - 1) * rowHeight + 80,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _VerticalTimelinePainter(
+                      count: nodes.length,
+                      centerX: nodeCenterX,
+                      startY: 38.0,
+                      rowHeight: rowHeight,
+                      statuses: nodes.map((n) => n.status).toList(),
                     ),
-                    // Setiap baris menempatkan kartu info di SISI KOSONG (berlawanan dengan garis/node)
-                    for (var i = 0; i < nodes.length; i++) ...[
-                      // Node ikon bundar/squircle di titik kurva
-                      Positioned(
-                        left: centers[i].dx - nodeRadius,
-                        top: centers[i].dy - nodeRadius,
-                        child: _LevelOrbNode(
-                          node: nodes[i],
-                          index: i + 1,
-                          onTap: () => _openNode(context, nodes[i], subjectTitle, pose),
-                        ),
-                      ),
-                      // Kartu judul & status di sisi yang bersih, jauh dari kurva
-                      Positioned(
-                        top: centers[i].dy - 36,
-                        left: i.isEven ? centers[i].dx + nodeRadius + 16 : 0,
-                        right: i.isEven ? 0 : (width - centers[i].dx) + nodeRadius + 16,
-                        child: _NodeInfoCard(
-                          node: nodes[i],
-                          alignEnd: !i.isEven,
-                          onTap: () => _openNode(context, nodes[i], subjectTitle, pose),
-                        ),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
-              );
-            },
+                for (var i = 0; i < nodes.length; i++) ...[
+                  Positioned(
+                    left: 0,
+                    top: 38.0 + i * rowHeight - (nodeSize / 2),
+                    child: _LevelOrbNode(
+                      node: nodes[i],
+                      index: i + 1,
+                      size: nodeSize,
+                      onTap: () => _openNode(context, nodes[i], subjectTitle, pose),
+                    ),
+                  ),
+                  Positioned(
+                    top: 38.0 + i * rowHeight - 36,
+                    left: cardLeftOffset,
+                    right: 0,
+                    child: _NodeInfoCard(
+                      node: nodes[i],
+                      onTap: () => _openNode(context, nodes[i], subjectTitle, pose),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 10),
           // Final Boss Card yang elegan & jelas di bagian bawah
           GestureDetector(
             onTap: () => Navigator.pushNamed(context, ScryblRoutes.examSimulator),
             child: Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [ScryblColors.ink, Color(0xFF312E81)],
-                ),
+                color: ScryblColors.ink,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: const Color(0xFF6366F1).withValues(alpha: 0.45)),
+                border: Border.all(color: const Color(0xFF6366F1).withValues(alpha: 0.40)),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF312E81).withValues(alpha: 0.28),
-                    blurRadius: 18,
+                    color: ScryblColors.ink.withValues(alpha: 0.20),
+                    blurRadius: 16,
                     offset: const Offset(0, 8),
                   ),
                 ],
@@ -262,21 +237,19 @@ class MasteryPathScreen extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    width: 58,
-                    height: 58,
+                    width: 56,
+                    height: 56,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFDE68A), Color(0xFFF59E0B)],
-                      ),
-                      borderRadius: BorderRadius.circular(18),
+                      color: const Color(0xFFF59E0B),
+                      borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
-                          blurRadius: 12,
+                          color: const Color(0xFFF59E0B).withValues(alpha: 0.32),
+                          blurRadius: 10,
                         ),
                       ],
                     ),
-                    child: const Icon(Icons.emoji_events_rounded, size: 30, color: Color(0xFF78350F)),
+                    child: const Icon(Icons.emoji_events_rounded, size: 28, color: Color(0xFF78350F)),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -343,106 +316,100 @@ class _PathNode {
   final String duration;
 }
 
-class _SmoothCurvePathPainter extends CustomPainter {
-  _SmoothCurvePathPainter({required this.points, required this.statuses});
+class _VerticalTimelinePainter extends CustomPainter {
+  _VerticalTimelinePainter({
+    required this.count,
+    required this.centerX,
+    required this.startY,
+    required this.rowHeight,
+    required this.statuses,
+  });
 
-  final List<Offset> points;
+  final int count;
+  final double centerX;
+  final double startY;
+  final double rowHeight;
   final List<MasteryStatus> statuses;
 
   @override
   void paint(Canvas canvas, Size size) {
-    for (var i = 0; i < points.length - 1; i++) {
-      final p0 = points[i];
-      final p1 = points[i + 1];
-      final midY = (p0.dy + p1.dy) / 2;
-
-      final path = Path()
-        ..moveTo(p0.dx, p0.dy)
-        ..cubicTo(p0.dx, midY, p1.dx, midY, p1.dx, p1.dy);
-
+    for (var i = 0; i < count - 1; i++) {
+      final y0 = startY + i * rowHeight;
+      final y1 = startY + (i + 1) * rowHeight;
       final isDone = statuses[i] == MasteryStatus.mastered;
       final isReview = statuses[i] == MasteryStatus.reviewNeeded;
 
       if (isDone || isReview) {
         final paint = Paint()
-          ..strokeWidth = 5.0
+          ..strokeWidth = 4.0
           ..strokeCap = StrokeCap.round
-          ..style = PaintingStyle.stroke
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: isDone
-                ? const [ScryblColors.success, Color(0xFF0EA5E9)]
-                : const [ScryblColors.warning, ScryblColors.primary],
-          ).createShader(Rect.fromPoints(p0, p1));
-        canvas.drawPath(path, paint);
+          ..color = isDone ? ScryblColors.success : ScryblColors.warning;
+        canvas.drawLine(Offset(centerX, y0), Offset(centerX, y1), paint);
       } else {
-        // Garis putus-putus lembut untuk level yang belum selesai
         final dashPaint = Paint()
-          ..strokeWidth = 3.5
+          ..strokeWidth = 3.0
           ..strokeCap = StrokeCap.round
-          ..style = PaintingStyle.stroke
           ..color = const Color(0xFFCBD5E1);
-        for (final metric in path.computeMetrics()) {
-          double dist = 0;
-          const dashLen = 8.0;
-          const gapLen = 8.0;
-          while (dist < metric.length) {
-            final end = (dist + dashLen).clamp(0.0, metric.length);
-            canvas.drawPath(metric.extractPath(dist, end), dashPaint);
-            dist += dashLen + gapLen;
-          }
+        double y = y0;
+        const dashLen = 6.0;
+        const gapLen = 7.0;
+        while (y < y1) {
+          final end = (y + dashLen).clamp(y0, y1);
+          canvas.drawLine(Offset(centerX, y), Offset(centerX, end), dashPaint);
+          y += dashLen + gapLen;
         }
       }
     }
   }
 
   @override
-  bool shouldRepaint(covariant _SmoothCurvePathPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _VerticalTimelinePainter oldDelegate) => false;
 }
 
 class _LevelOrbNode extends StatelessWidget {
   const _LevelOrbNode({
     required this.node,
     required this.index,
+    required this.size,
     required this.onTap,
   });
 
   final _PathNode node;
   final int index;
+  final double size;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final (List<Color> grad, Color lipColor, Widget symbol, bool hasHalo) = switch (node.status) {
+    final (Color bgColor, Color lipColor, Widget symbol, bool hasHalo) = switch (node.status) {
       MasteryStatus.mastered => (
-          const [Color(0xFF22C55E), Color(0xFF16A34A)],
+          ScryblColors.success,
           const Color(0xFF15803D),
-          const Icon(Icons.check_rounded, size: 28, color: Colors.white),
+          const Icon(Icons.check_rounded, size: 25, color: Colors.white),
           false,
         ),
       MasteryStatus.reviewNeeded => (
-          const [Color(0xFFFBBF24), Color(0xFFF59E0B)],
+          ScryblColors.warning,
           const Color(0xFFD97706),
-          const Icon(Icons.schedule_rounded, size: 26, color: Colors.white),
+          const Icon(Icons.schedule_rounded, size: 23, color: Colors.white),
           false,
         ),
       MasteryStatus.active => (
-          const [ScryblColors.primary, ScryblColors.indigo],
+          ScryblColors.primary,
           const Color(0xFF1E3A8A),
           Icon(
             node.isVideoLesson ? Icons.play_arrow_rounded : Icons.menu_book_rounded,
-            size: 28,
+            size: 25,
             color: Colors.white,
           ),
           true,
         ),
       MasteryStatus.locked => (
-          const [Color(0xFFF1F5F9), Color(0xFFE2E8F0)],
+          const Color(0xFFE2E8F0),
           const Color(0xFFCBD5E1),
           Text(
             '$index',
-            style: ScryblTypography.display(18, color: const Color(0xFF64748B)),
+            style: ScryblTypography.display(16, color: const Color(0xFF64748B)),
           ),
           false,
         ),
@@ -451,30 +418,26 @@ class _LevelOrbNode extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 62,
-        height: 62,
+        width: size,
+        height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: grad,
-          ),
+          color: bgColor,
           border: Border.all(
-            color: hasHalo ? Colors.white : lipColor.withValues(alpha: 0.4),
-            width: hasHalo ? 3 : 1.5,
+            color: hasHalo ? Colors.white : lipColor.withValues(alpha: 0.35),
+            width: hasHalo ? 2.5 : 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: lipColor.withValues(alpha: 0.35),
+              color: lipColor.withValues(alpha: 0.32),
               blurRadius: 0,
-              offset: const Offset(0, 4),
+              offset: const Offset(0, 3),
             ),
             if (hasHalo)
               BoxShadow(
-                color: ScryblColors.primary.withValues(alpha: 0.32),
-                blurRadius: 16,
-                spreadRadius: 3,
+                color: ScryblColors.primary.withValues(alpha: 0.28),
+                blurRadius: 14,
+                spreadRadius: 2,
               ),
           ],
         ),
@@ -488,12 +451,10 @@ class _LevelOrbNode extends StatelessWidget {
 class _NodeInfoCard extends StatelessWidget {
   const _NodeInfoCard({
     required this.node,
-    required this.alignEnd,
     required this.onTap,
   });
 
   final _PathNode node;
-  final bool alignEnd;
   final VoidCallback onTap;
 
   @override
@@ -506,13 +467,15 @@ class _NodeInfoCard extends StatelessWidget {
     };
 
     final isActive = node.status == MasteryStatus.active;
+    final isLocked = node.status == MasteryStatus.locked;
 
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        height: 72,
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
         decoration: BoxDecoration(
-          color: node.status == MasteryStatus.locked ? const Color(0xFFF8FAFC) : Colors.white,
+          color: isLocked ? const Color(0xFFF8FAFC) : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isActive ? ScryblColors.primaryBorder : const Color(0xFFE6EBF3),
@@ -521,65 +484,58 @@ class _NodeInfoCard extends StatelessWidget {
           boxShadow: [
             BoxShadow(
               color: ScryblColors.ink.withValues(alpha: isActive ? 0.06 : 0.03),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
-        child: Column(
-          crossAxisAlignment: alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Text(
-              node.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: alignEnd ? TextAlign.right : TextAlign.left,
-              style: ScryblTypography.body(
-                13.5,
-                weight: FontWeight.w700,
-                color: node.status == MasteryStatus.locked ? ScryblColors.inkMuted : ScryblColors.ink,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (!alignEnd) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: pillBg,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      node.subtitle,
-                      style: ScryblTypography.body(10.5, weight: FontWeight.w700, color: pillFg),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    node.duration,
-                    style: ScryblTypography.body(10.5, color: ScryblColors.inkMuted),
-                  ),
-                ] else ...[
-                  Text(
-                    node.duration,
-                    style: ScryblTypography.body(10.5, color: ScryblColors.inkMuted),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: pillBg,
-                      borderRadius: BorderRadius.circular(999),
+                    node.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ScryblTypography.body(
+                      13.5,
+                      weight: FontWeight.w700,
+                      color: isLocked ? ScryblColors.inkMuted : ScryblColors.ink,
                     ),
-                    child: Text(
-                      node.subtitle,
-                      style: ScryblTypography.body(10.5, weight: FontWeight.w700, color: pillFg),
-                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                        decoration: BoxDecoration(
+                          color: pillBg,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          node.subtitle,
+                          style: ScryblTypography.body(10.5, weight: FontWeight.w700, color: pillFg),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        node.duration,
+                        style: ScryblTypography.body(11, color: ScryblColors.inkMuted),
+                      ),
+                    ],
                   ),
                 ],
-              ],
+              ),
+            ),
+            Icon(
+              isLocked
+                  ? Icons.lock_outline_rounded
+                  : (node.isVideoLesson ? Icons.play_circle_outline_rounded : Icons.chevron_right_rounded),
+              size: 20,
+              color: isActive ? ScryblColors.primary : ScryblColors.inkMuted,
             ),
           ],
         ),

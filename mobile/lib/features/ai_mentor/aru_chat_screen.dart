@@ -6,17 +6,19 @@ import '../../core/models/aru_pose.dart';
 import '../../core/widgets/scrybl_animations.dart';
 
 class _ChatThread {
-  const _ChatThread({
+  _ChatThread({
     required this.id,
     required this.title,
     required this.subtitle,
     required this.messages,
+    this.isPinned = false,
   });
 
   final String id;
-  final String title;
+  String title;
   final String subtitle;
   final List<(bool isUser, String text)> messages;
+  bool isPinned;
 }
 
 class AruChatScreen extends StatefulWidget {
@@ -29,6 +31,7 @@ class AruChatScreen extends StatefulWidget {
 class _AruChatScreenState extends State<AruChatScreen> {
   final _input = TextEditingController();
   late List<(bool isUser, String text)> _messages;
+  late List<_ChatThread> _history;
   String _activeThreadId = 'new';
   bool _typing = false;
   Timer? _replyTimer;
@@ -39,48 +42,47 @@ class _AruChatScreenState extends State<AruChatScreen> {
     'Beda fakta & opini?',
   ];
 
-  static const _history = [
-    _ChatThread(
-      id: 't1',
-      title: 'Diskriminan Persamaan Kuadrat',
-      subtitle: 'Matematika • Hari ini',
-      messages: [
-        (true, 'Apa bedanya D > 0 dan D = 0 di persamaan kuadrat?'),
-        (
-          false,
-          'Jika D > 0, persamaan punya dua akar real berbeda. Kalau D = 0, kedua akarnya sama (kembar).',
-        ),
-      ],
-    ),
-    _ChatThread(
-      id: 't2',
-      title: 'Hukum Newton II',
-      subtitle: 'Sains • Kemarin',
-      messages: [
-        (true, 'Kenapa gram harus diubah ke kg dulu?'),
-        (
-          false,
-          'Karena satuan standar SI untuk gaya (Newton) memakai kg · m/s². Kalau massanya masih gram, hasilnya meleset 1.000×.',
-        ),
-      ],
-    ),
-    _ChatThread(
-      id: 't3',
-      title: 'Ide Pokok Teks Argumentasi',
-      subtitle: 'Bahasa Indonesia • 3 hari lalu',
-      messages: [
-        (true, 'Cara cepat membedakan fakta dan opini?'),
-        (
-          false,
-          'Cek apakah kalimatnya berisi data terukur/terbukti (fakta) atau mengandung penilaian subjektif seperti "menurut saya" atau "sangat baik" (opini).',
-        ),
-      ],
-    ),
-  ];
-
   @override
   void initState() {
     super.initState();
+    _history = [
+      _ChatThread(
+        id: 't1',
+        title: 'Diskriminan Persamaan Kuadrat',
+        subtitle: 'Matematika • Hari ini',
+        messages: const [
+          (true, 'Apa bedanya D > 0 dan D = 0 di persamaan kuadrat?'),
+          (
+            false,
+            'Jika D > 0, persamaan punya dua akar real berbeda. Kalau D = 0, kedua akarnya sama (kembar).',
+          ),
+        ],
+      ),
+      _ChatThread(
+        id: 't2',
+        title: 'Hukum Newton II',
+        subtitle: 'Sains • Kemarin',
+        messages: const [
+          (true, 'Kenapa gram harus diubah ke kg dulu?'),
+          (
+            false,
+            'Karena satuan standar SI untuk gaya (Newton) memakai kg · m/s². Kalau massanya masih gram, hasilnya meleset 1.000×.',
+          ),
+        ],
+      ),
+      _ChatThread(
+        id: 't3',
+        title: 'Ide Pokok Teks Argumentasi',
+        subtitle: 'Bahasa Indonesia • 3 hari lalu',
+        messages: const [
+          (true, 'Cara cepat membedakan fakta dan opini?'),
+          (
+            false,
+            'Cek apakah kalimatnya berisi data terukur/terbukti (fakta) atau mengandung penilaian subjektif seperti "menurut saya" atau "sangat baik" (opini).',
+          ),
+        ],
+      ),
+    ];
     _messages = [
       (false, 'Halo! Ada rumus atau materi teks yang masih bikin bingung?'),
     ];
@@ -113,6 +115,162 @@ class _AruChatScreenState extends State<AruChatScreen> {
     Navigator.of(context).pop();
   }
 
+  Future<void> _showThreadMenu(BuildContext itemContext, _ChatThread thread) async {
+    final renderBox = itemContext.findRenderObject() as RenderBox?;
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (renderBox == null || overlay == null) return;
+
+    final offset = renderBox.localToGlobal(Offset.zero, ancestor: overlay);
+    final size = renderBox.size;
+    final position = RelativeRect.fromRect(
+      Rect.fromLTWH(offset.dx + 24, offset.dy + size.height - 6, size.width, 1),
+      Offset.zero & overlay.size,
+    );
+
+    final action = await showMenu<String>(
+      context: context,
+      position: position,
+      color: ScryblColors.surface,
+      elevation: 10,
+      shadowColor: ScryblColors.ink.withValues(alpha: 0.16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFFE6EBF3)),
+      ),
+      items: [
+        PopupMenuItem<String>(
+          value: 'pin',
+          child: Row(
+            children: [
+              Icon(
+                thread.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                size: 18,
+                color: thread.isPinned ? ScryblColors.primary : ScryblColors.ink,
+              ),
+              const SizedBox(width: 12),
+              Text(
+                thread.isPinned ? 'Lepas Sematan' : 'Sematkan',
+                style: ScryblTypography.body(13.5, weight: FontWeight.w600, color: ScryblColors.ink),
+              ),
+            ],
+          ),
+        ),
+        PopupMenuItem<String>(
+          value: 'rename',
+          child: Row(
+            children: [
+              const Icon(Icons.edit_outlined, size: 18, color: ScryblColors.ink),
+              const SizedBox(width: 12),
+              Text(
+                'Ganti Nama',
+                style: ScryblTypography.body(13.5, weight: FontWeight.w600, color: ScryblColors.ink),
+              ),
+            ],
+          ),
+        ),
+        const PopupMenuDivider(height: 8),
+        PopupMenuItem<String>(
+          value: 'delete',
+          child: Row(
+            children: [
+              const Icon(Icons.delete_outline_rounded, size: 18, color: ScryblColors.danger),
+              const SizedBox(width: 12),
+              Text(
+                'Delete',
+                style: ScryblTypography.body(13.5, weight: FontWeight.w600, color: ScryblColors.danger),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    if (!mounted || action == null) return;
+
+    if (action == 'pin') {
+      setState(() => thread.isPinned = !thread.isPinned);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            thread.isPinned ? '"${thread.title}" disematkan.' : 'Sematan dilepas.',
+          ),
+        ),
+      );
+    } else if (action == 'rename') {
+      await _renameThread(thread);
+    } else if (action == 'delete') {
+      _deleteThread(thread);
+    }
+  }
+
+  Future<void> _renameThread(_ChatThread thread) async {
+    final ctrl = TextEditingController(text: thread.title);
+    final newTitle = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ScryblColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Ganti Nama Obrolan', style: ScryblTypography.display(17)),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          style: ScryblTypography.body(14, color: ScryblColors.ink),
+          decoration: InputDecoration(
+            hintText: 'Masukkan judul baru',
+            filled: true,
+            fillColor: const Color(0xFFF6F8FC),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: ScryblColors.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: ScryblColors.primary, width: 1.5),
+            ),
+          ),
+          onSubmitted: (val) => Navigator.of(ctx).pop(val.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
+            style: FilledButton.styleFrom(
+              backgroundColor: ScryblColors.primary,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+
+    if (!mounted || newTitle == null || newTitle.isEmpty) return;
+    setState(() => thread.title = newTitle);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Nama obrolan diubah menjadi "$newTitle".')),
+    );
+  }
+
+  void _deleteThread(_ChatThread thread) {
+    setState(() {
+      _history.removeWhere((t) => t.id == thread.id);
+      if (_activeThreadId == thread.id) {
+        _activeThreadId = 'new';
+        _typing = false;
+        _messages = [
+          (false, 'Halo! Ada rumus atau materi teks yang masih bikin bingung?'),
+        ];
+      }
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Obrolan "${thread.title}" dihapus.')),
+    );
+  }
+
   void _send([String? preset]) {
     final txt = (preset ?? _input.text).trim();
     if (txt.isEmpty) return;
@@ -134,9 +292,42 @@ class _AruChatScreenState extends State<AruChatScreen> {
     });
   }
 
+  Widget _buildThreadTile(_ChatThread t) {
+    final active = _activeThreadId == t.id;
+    return Builder(
+      builder: (itemCtx) => ListTile(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        tileColor: active ? ScryblColors.primarySoft : null,
+        leading: Icon(
+          t.isPinned ? Icons.push_pin_rounded : Icons.chat_bubble_outline_rounded,
+          size: 18,
+          color: (active || t.isPinned) ? ScryblColors.primary : ScryblColors.inkMuted,
+        ),
+        title: Text(
+          t.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: ScryblTypography.body(
+            13,
+            weight: active ? FontWeight.w700 : FontWeight.w600,
+            color: active ? ScryblColors.primary : ScryblColors.ink,
+          ),
+        ),
+        subtitle: Text(
+          t.subtitle,
+          style: ScryblTypography.body(11, color: ScryblColors.inkMuted),
+        ),
+        onTap: () => _loadThread(t),
+        onLongPress: () => _showThreadMenu(itemCtx, t),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final showSuggestions = _messages.length <= 1;
+    final pinnedThreads = _history.where((t) => t.isPinned).toList();
+    final recentThreads = _history.where((t) => !t.isPinned).toList();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FC),
@@ -212,47 +403,55 @@ class _AruChatScreenState extends State<AruChatScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  'TERBARU',
-                  style: ScryblTypography.body(11, weight: FontWeight.w700, color: ScryblColors.inkMuted),
-                ),
-              ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 14),
               Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  itemCount: _history.length,
-                  itemBuilder: (_, i) {
-                    final t = _history[i];
-                    final active = _activeThreadId == t.id;
-                    return ListTile(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      tileColor: active ? ScryblColors.primarySoft : null,
-                      leading: Icon(
-                        Icons.chat_bubble_outline_rounded,
-                        size: 18,
-                        color: active ? ScryblColors.primary : ScryblColors.inkMuted,
-                      ),
-                      title: Text(
-                        t.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ScryblTypography.body(
-                          13,
-                          weight: active ? FontWeight.w700 : FontWeight.w600,
-                          color: active ? ScryblColors.primary : ScryblColors.ink,
+                child: _history.isEmpty
+                    ? Center(
+                        child: Text(
+                          'Belum ada riwayat obrolan.',
+                          style: ScryblTypography.body(12.5, color: ScryblColors.inkMuted),
                         ),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        children: [
+                          if (pinnedThreads.isNotEmpty) ...[
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
+                              child: Text(
+                                'DISEMATKAN',
+                                style: ScryblTypography.body(
+                                  10.5,
+                                  weight: FontWeight.w700,
+                                  color: ScryblColors.primary,
+                                ),
+                              ),
+                            ),
+                            ...pinnedThreads.map(_buildThreadTile),
+                            const SizedBox(height: 10),
+                          ],
+                          if (recentThreads.isNotEmpty) ...[
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
+                              child: Text(
+                                'TERBARU',
+                                style: ScryblTypography.body(
+                                  10.5,
+                                  weight: FontWeight.w700,
+                                  color: ScryblColors.inkMuted,
+                                ),
+                              ),
+                            ),
+                            ...recentThreads.map(_buildThreadTile),
+                          ],
+                        ],
                       ),
-                      subtitle: Text(
-                        t.subtitle,
-                        style: ScryblTypography.body(11, color: ScryblColors.inkMuted),
-                      ),
-                      onTap: () => _loadThread(t),
-                    );
-                  },
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                child: Text(
+                  'Tahan tekan obrolan untuk menyematkan, mengganti nama, atau menghapus.',
+                  style: ScryblTypography.body(11, color: ScryblColors.inkMuted),
                 ),
               ),
             ],
