@@ -169,7 +169,7 @@ export function Modal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="rh-card max-h-[90vh] w-full max-w-xl overflow-y-auto p-6">
+      <div className="rh-card max-h-[90dvh] w-full max-w-xl overflow-y-auto p-4 sm:p-6">
         <div className="mb-5 flex items-start justify-between gap-4 border-b border-border-subtle pb-4">
           <div>
             <h3 id="rh-modal-title" className="text-lg font-semibold text-ink">

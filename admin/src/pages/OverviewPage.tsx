@@ -79,7 +79,7 @@ export function OverviewPage({ adminName, stats, onNavigate, onBroadcast }: Over
       {/* Header (Rhombus Welcome Pattern) */}
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="mb-1.5 text-3xl leading-tight font-bold text-ink">Hi {adminName}</h2>
+          <h2 className="mb-1.5 text-2xl leading-tight font-bold text-ink sm:text-3xl">Hi {adminName}</h2>
           <p className="text-sm text-ink-muted">
             Ringkasan operasional &amp; kurikulum Scrybl dari Cloudflare D1 secara real-time.
           </p>
@@ -220,23 +220,25 @@ export function OverviewPage({ adminName, stats, onNavigate, onBroadcast }: Over
             </button>
           </div>
 
-          <div className="mt-4 mb-5 flex h-44 items-end justify-between gap-2 px-1">
-            {stats.courseBreakdown.map((c) => {
-              const h = Math.max(12, Math.round((c.lessonCount / maxLessons) * 100));
-              return (
-                <div key={c.id} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
-                  <span className="text-[11px] font-medium text-ink-muted">{c.lessonCount}</span>
-                  <div
-                    className="w-3 rounded-xs bg-primary transition-colors hover:bg-primary-dark"
-                    style={{ height: `${h}%` }}
-                    title={`${c.title}: ${c.lessonCount} materi`}
-                  />
-                  <span className="max-w-full truncate text-[10px] text-ink-muted" title={c.title}>
-                    {c.title.split(' ')[0]}
-                  </span>
-                </div>
-              );
-            })}
+          <div className="mt-4 mb-5 overflow-x-auto pb-1">
+            <div className="flex h-44 min-w-[360px] items-end justify-between gap-1.5 px-1">
+              {stats.courseBreakdown.map((c) => {
+                const h = Math.max(12, Math.round((c.lessonCount / maxLessons) * 100));
+                return (
+                  <div key={c.id} className="flex h-full min-w-[26px] flex-1 flex-col items-center justify-end gap-1.5">
+                    <span className="text-[11px] font-medium text-ink-muted">{c.lessonCount}</span>
+                    <div
+                      className="w-2.5 rounded-xs bg-primary transition-colors hover:bg-primary-dark sm:w-3"
+                      style={{ height: `${h}%` }}
+                      title={`${c.title}: ${c.lessonCount} materi`}
+                    />
+                    <span className="max-w-[42px] truncate text-[10px] text-ink-muted" title={c.title}>
+                      {c.title.split(' ')[0]}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           <div className="mt-auto grid grid-cols-3 gap-3 border-t border-border-subtle pt-4 text-xs">

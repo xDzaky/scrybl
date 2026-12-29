@@ -127,7 +127,7 @@ export function AppLayout({
   );
 
   return (
-    <div className="flex min-h-dvh bg-subtle text-ink">
+    <div className="flex min-h-dvh overflow-x-hidden bg-subtle text-ink">
       {/* Desktop Sticky Sidebar */}
       <aside className="hidden w-[250px] shrink-0 border-r border-border-default bg-surface lg:sticky lg:top-0 lg:block lg:h-dvh">
         {sidebarContent}
@@ -141,7 +141,7 @@ export function AppLayout({
             onClick={() => setDrawerOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-50 h-full w-[260px] bg-surface shadow-xl">
+          <aside className="relative z-50 h-full w-[min(280px,85vw)] bg-surface shadow-xl">
             {sidebarContent}
           </aside>
         </div>
@@ -150,7 +150,7 @@ export function AppLayout({
       {/* Main Column */}
       <div className="flex min-w-0 grow flex-col">
         {/* Sticky Topbar (72px Rhombus) */}
-        <header className="sticky top-0 z-20 flex h-[72px] items-center gap-4 border-b border-border-default bg-surface px-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-20 flex h-[64px] items-center gap-3 border-b border-border-default bg-surface px-4 sm:h-[72px] sm:gap-4 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
@@ -159,6 +159,10 @@ export function AppLayout({
           >
             <Menu className="size-5" />
           </button>
+
+          <div className="flex items-center lg:hidden">
+            <RhombusLogo size={24} subtitle />
+          </div>
 
           <div className="relative hidden w-full max-w-[300px] md:block">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
@@ -172,7 +176,7 @@ export function AppLayout({
             />
           </div>
 
-          <div className="ml-auto flex items-center gap-3 sm:gap-4">
+          <div className="ml-auto flex items-center gap-2 sm:gap-4">
             <button
               type="button"
               onClick={() => onSelectNav('activity')}
@@ -186,8 +190,8 @@ export function AppLayout({
               )}
             </button>
 
-            <div className="flex items-center gap-2.5 border-l border-border-subtle pl-3 sm:pl-4">
-              <div className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">
+            <div className="flex items-center gap-2 border-l border-border-subtle pl-2.5 sm:gap-2.5 sm:pl-4">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">
                 {initialsOf(session.adminName)}
               </div>
               <div className="hidden leading-tight sm:block">
@@ -199,7 +203,7 @@ export function AppLayout({
               <button
                 type="button"
                 onClick={onSignOut}
-                className="ml-1 rounded-lg p-2 text-ink-muted hover:bg-secondary-lighter hover:text-secondary-darker"
+                className="ml-0.5 rounded-lg p-2 text-ink-muted hover:bg-secondary-lighter hover:text-secondary-darker"
                 title="Keluar"
                 aria-label="Keluar dari Admin Dashboard"
               >
@@ -209,8 +213,23 @@ export function AppLayout({
           </div>
         </header>
 
+        {/* Mobile Search Bar (< md) */}
+        <div className="border-b border-border-subtle bg-surface px-4 py-2.5 md:hidden">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Cari mapel, materi, user..."
+              aria-label="Pencarian cepat"
+              className="rh-input rh-input-subtle !min-h-[36px] !py-1.5 !pl-9"
+            />
+          </div>
+        </div>
+
         {/* Page Content */}
-        <main className="mx-auto w-full max-w-[1440px] grow px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-[1440px] grow px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
           {children}
         </main>
       </div>

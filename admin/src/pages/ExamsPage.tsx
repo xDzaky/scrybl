@@ -196,7 +196,7 @@ export function ExamsPage({ client, searchQuery }: { client: Client; searchQuery
       ) : (
         <div className="grid gap-4 lg:grid-cols-12">
           {/* Left: Exam List */}
-          <div className="space-y-2.5 lg:col-span-5">
+          <div className="min-w-0 space-y-2.5 lg:col-span-5">
             {exams.length === 0 ? (
               <div className="rh-card p-6">
                 <EmptyState title="Belum ada paket ujian" description="Buat paket ujian pertama untuk Exam Simulator." />
@@ -256,7 +256,7 @@ export function ExamsPage({ client, searchQuery }: { client: Client; searchQuery
           </div>
 
           {/* Right: Questions of Selected Exam */}
-          <div className="rh-card p-6 lg:col-span-7">
+          <div className="rh-card min-w-0 p-4 sm:p-6 lg:col-span-7">
             {!activeExam ? (
               <EmptyState title="Pilih Paket Ujian" description="Klik salah satu paket ujian di kiri untuk mengelola butir soalnya." />
             ) : (
