@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/extras_repository.dart';
 import '../../core/state/scrybl_app_state.dart';
 
 class StudyGroupScreen extends StatefulWidget {
@@ -12,6 +13,57 @@ class StudyGroupScreen extends StatefulWidget {
 
 class _StudyGroupScreenState extends State<StudyGroupScreen> {
   final _codeCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRemoteGroups();
+  }
+
+  Future<void> _loadRemoteGroups() async {
+    if (!ScryblAppState.instance.isAuthenticated) return;
+    try {
+      final res = await ExtrasRepository.instance.getStudyGroups();
+      final raw = res['groups'];
+      if (!mounted || raw is! List || raw.isEmpty) return;
+      final loaded = <StudyGroup>[];
+      for (final g in raw) {
+        if (g is! Map) continue;
+        final gm = Map<String, dynamic>.from(g);
+        final rawMembers = gm['members'];
+        final members = <StudyGroupMember>[];
+        if (rawMembers is List) {
+          for (final m in rawMembers) {
+            if (m is! Map) continue;
+            final mm = Map<String, dynamic>.from(m);
+            members.add(
+              StudyGroupMember(
+                name: mm['name']?.toString() ?? 'Anggota',
+                initials: mm['initials']?.toString() ?? 'AG',
+                xp: (mm['xp'] as num?)?.toInt() ?? 0,
+                progress: (mm['progress'] as num?)?.toDouble() ?? 0.5,
+                isMe: mm['isMe'] == true,
+              ),
+            );
+          }
+        }
+        loaded.add(
+          StudyGroup(
+            code: gm['code']?.toString() ?? 'GRP',
+            name: gm['name']?.toString() ?? 'Grup Belajar',
+            subject: gm['subject']?.toString() ?? 'Semua Mapel',
+            members: members,
+          ),
+        );
+      }
+      if (loaded.isNotEmpty) {
+        ScryblAppState.instance.joinedGroups = loaded;
+        setState(() {});
+      }
+    } catch (_) {
+      // Tetap gunakan daftar grup lokal bila offline.
+    }
+  }
 
   @override
   void dispose() {

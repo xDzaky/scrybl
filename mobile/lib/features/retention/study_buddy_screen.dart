@@ -3,11 +3,36 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/retention_repository.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
-class StudyBuddyScreen extends StatelessWidget {
+class StudyBuddyScreen extends StatefulWidget {
   const StudyBuddyScreen({super.key});
+
+  @override
+  State<StudyBuddyScreen> createState() => _StudyBuddyScreenState();
+}
+
+class _StudyBuddyScreenState extends State<StudyBuddyScreen> {
+  RemoteChallengeItem? _latestChallenge;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadChallenges();
+  }
+
+  Future<void> _loadChallenges() async {
+    if (!ScryblAppState.instance.isAuthenticated) return;
+    try {
+      final list = await RetentionRepository.instance.getStudyBuddyChallenges();
+      if (!mounted || list.isEmpty) return;
+      setState(() => _latestChallenge = list.first);
+    } catch (_) {
+      // Tetap tampilkan arena lokal saat offline.
+    }
+  }
 
   static const _rooms = [
     (
@@ -84,6 +109,14 @@ class StudyBuddyScreen extends StatelessWidget {
             ScryblPrimaryButton(
               label: 'Mulai Pertandingan Sekarang →',
               onPressed: () {
+                if (ScryblAppState.instance.isAuthenticated) {
+                  RetentionRepository.instance
+                      .createStudyBuddyChallenge(
+                        opponentName: _latestChallenge?.opponentName ?? 'Rafi',
+                        topic: title,
+                      )
+                      .catchError((_) => <String, dynamic>{});
+                }
                 Navigator.pop(ctx);
                 Navigator.pushNamed(context, ScryblRoutes.guidedSolver);
               },

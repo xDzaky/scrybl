@@ -1,10 +1,20 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/extras_repository.dart';
 import '../../core/state/scrybl_app_state.dart';
 
-class XpShopScreen extends StatelessWidget {
+class XpShopScreen extends StatefulWidget {
   const XpShopScreen({super.key});
+
+  @override
+  State<XpShopScreen> createState() => _XpShopScreenState();
+}
+
+class _XpShopScreenState extends State<XpShopScreen> {
+  final Map<String, String> _themeIds = {};
+  final Map<String, String> _frameIds = {};
+  String _freezeItemId = 'freeze';
 
   static const _themes = [
     (name: 'Cobalt', cost: 0, color: Color(0xFF1D4ED8), desc: 'Biru klasik khas Scrybl'),
@@ -21,6 +31,76 @@ class XpShopScreen extends StatelessWidget {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _loadRemoteShop();
+  }
+
+  Future<void> _loadRemoteShop() async {
+    if (!ScryblAppState.instance.isAuthenticated) return;
+    try {
+      final res = await ExtrasRepository.instance.getShop();
+      if (!mounted) return;
+      final state = ScryblAppState.instance;
+      if (res['xpBalance'] is num) state.totalXp = (res['xpBalance'] as num).toInt();
+      if (res['streakFreezeCount'] is num) {
+        state.streakFreezeCount = (res['streakFreezeCount'] as num).toInt();
+      }
+      if (res['selectedAccentTheme'] is String) {
+        state.selectedAccentTheme = res['selectedAccentTheme'] as String;
+      }
+      if (res['unlockedThemes'] is List) {
+        state.unlockedThemes =
+            (res['unlockedThemes'] as List).map((e) => e.toString()).toSet();
+      }
+      if (res['selectedAvatarFrame'] is String) {
+        state.selectedAvatarFrame = res['selectedAvatarFrame'] as String;
+      }
+      if (res['unlockedFrames'] is List) {
+        state.unlockedFrames =
+            (res['unlockedFrames'] as List).map((e) => e.toString()).toSet();
+      }
+      final rawItems = res['items'];
+      if (rawItems is List) {
+        for (final raw in rawItems) {
+          if (raw is! Map) continue;
+          final m = Map<String, dynamic>.from(raw);
+          final id = m['id']?.toString() ?? '';
+          final type = m['itemType']?.toString() ?? '';
+          final name = m['name']?.toString() ?? '';
+          if (id.isEmpty) continue;
+          if (type == 'theme') {
+            _themeIds[name] = id;
+          } else if (type == 'frame') {
+            _frameIds[name] = id;
+          } else if (type == 'freeze') {
+            _freezeItemId = id;
+          }
+        }
+      }
+      setState(() {});
+    } catch (_) {
+      // Tetap aman di mode offline/guest.
+    }
+  }
+
+  void _syncPurchaseOrEquip({
+    required bool alreadyUnlocked,
+    required String? itemId,
+    String? accentTheme,
+    String? avatarFrame,
+  }) {
+    if (!ScryblAppState.instance.isAuthenticated) return;
+    if (!alreadyUnlocked && itemId != null && itemId.isNotEmpty) {
+      ExtrasRepository.instance.purchaseShopItem(itemId).catchError((_) => <String, dynamic>{});
+    } else {
+      ExtrasRepository.instance
+          .equipShopItem(accentTheme: accentTheme, avatarFrame: avatarFrame)
+          .catchError((_) {});
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: ScryblAppState.instance,
@@ -33,7 +113,6 @@ class XpShopScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
             children: [
-              // Saldo XP
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
@@ -129,7 +208,12 @@ class XpShopScreen extends StatelessWidget {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                       onPressed: () {
-                        final ok = state.buyStreakFreeze(cost: 200);
+                        final ok = state.buyStreakFreeze(cost: 200, syncRemote: false);
+                        if (ok && state.isAuthenticated) {
+                          ExtrasRepository.instance
+                              .purchaseShopItem(_freezeItemId)
+                              .catchError((_) => <String, dynamic>{});
+                        }
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(ok
@@ -201,7 +285,15 @@ class XpShopScreen extends StatelessWidget {
                             onPressed: equipped
                                 ? null
                                 : () {
-                                    final ok = state.buyOrEquipTheme(t.name, t.cost);
+                                    final wasUnlocked = state.unlockedThemes.contains(t.name);
+                                    final ok = state.buyOrEquipTheme(t.name, t.cost, syncRemote: false);
+                                    if (ok) {
+                                      _syncPurchaseOrEquip(
+                                        alreadyUnlocked: wasUnlocked,
+                                        itemId: _themeIds[t.name],
+                                        accentTheme: t.name,
+                                      );
+                                    }
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(ok
@@ -285,7 +377,15 @@ class XpShopScreen extends StatelessWidget {
                             onPressed: equipped
                                 ? null
                                 : () {
-                                    final ok = state.buyOrEquipFrame(f.name, f.cost);
+                                    final wasUnlocked = state.unlockedFrames.contains(f.name);
+                                    final ok = state.buyOrEquipFrame(f.name, f.cost, syncRemote: false);
+                                    if (ok) {
+                                      _syncPurchaseOrEquip(
+                                        alreadyUnlocked: wasUnlocked,
+                                        itemId: _frameIds[f.name],
+                                        avatarFrame: f.name,
+                                      );
+                                    }
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(ok

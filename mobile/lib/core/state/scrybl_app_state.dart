@@ -657,22 +657,22 @@ class ScryblAppState extends ChangeNotifier {
     }
   }
 
-  bool buyStreakFreeze({int cost = 200}) {
+  bool buyStreakFreeze({int cost = 200, bool syncRemote = true}) {
     if (totalXp < cost) return false;
     totalXp -= cost;
     streakFreezeCount += 1;
     _commit();
-    if (isAuthenticated) {
+    if (syncRemote && isAuthenticated) {
       unawaited(_safeCall(() => ExtrasRepository.instance.purchaseShopItem('freeze')));
     }
     return true;
   }
 
-  bool buyOrEquipTheme(String name, int cost) {
+  bool buyOrEquipTheme(String name, int cost, {bool syncRemote = true}) {
     if (unlockedThemes.contains(name)) {
       selectedAccentTheme = name;
       _commit();
-      if (isAuthenticated) {
+      if (syncRemote && isAuthenticated) {
         unawaited(_safeCall(() => ExtrasRepository.instance.equipShopItem(accentTheme: name)));
       }
       return true;
@@ -682,17 +682,17 @@ class ScryblAppState extends ChangeNotifier {
     unlockedThemes.add(name);
     selectedAccentTheme = name;
     _commit();
-    if (isAuthenticated) {
+    if (syncRemote && isAuthenticated) {
       unawaited(_safeCall(() => ExtrasRepository.instance.equipShopItem(accentTheme: name)));
     }
     return true;
   }
 
-  bool buyOrEquipFrame(String name, int cost) {
+  bool buyOrEquipFrame(String name, int cost, {bool syncRemote = true}) {
     if (unlockedFrames.contains(name)) {
       selectedAvatarFrame = name;
       _commit();
-      if (isAuthenticated) {
+      if (syncRemote && isAuthenticated) {
         unawaited(_safeCall(() => ExtrasRepository.instance.equipShopItem(avatarFrame: name)));
       }
       return true;
@@ -702,7 +702,7 @@ class ScryblAppState extends ChangeNotifier {
     unlockedFrames.add(name);
     selectedAvatarFrame = name;
     _commit();
-    if (isAuthenticated) {
+    if (syncRemote && isAuthenticated) {
       unawaited(_safeCall(() => ExtrasRepository.instance.equipShopItem(avatarFrame: name)));
     }
     return true;

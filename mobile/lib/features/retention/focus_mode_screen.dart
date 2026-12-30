@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/retention_repository.dart';
+import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
 class FocusModeScreen extends StatefulWidget {
@@ -24,6 +26,20 @@ class _FocusModeScreenState extends State<FocusModeScreen> {
     super.dispose();
   }
 
+  void _onFocusCompleted() {
+    if (!_isFocus) return;
+    ScryblAppState.instance.addXp(25);
+    if (ScryblAppState.instance.isAuthenticated) {
+      RetentionRepository.instance
+          .logFocusSession(durationMinutes: 25, breakMinutes: 5, completed: true)
+          .catchError((_) => <String, dynamic>{});
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Sesi fokus selesai! +25 XP ditambahkan.')),
+    );
+  }
+
   void _toggleTimer() {
     if (_running) {
       _timer?.cancel();
@@ -35,6 +51,7 @@ class _FocusModeScreenState extends State<FocusModeScreen> {
       if (_secondsLeft <= 0) {
         _timer?.cancel();
         setState(() => _running = false);
+        _onFocusCompleted();
         return;
       }
       setState(() => _secondsLeft--);

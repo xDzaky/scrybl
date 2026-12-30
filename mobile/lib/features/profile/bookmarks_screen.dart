@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/retention_repository.dart';
 import '../../core/models/aru_pose.dart';
+import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_state_views.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
@@ -16,8 +18,9 @@ class BookmarksScreen extends StatefulWidget {
 class _BookmarksScreenState extends State<BookmarksScreen> {
   String _filter = 'Semua';
 
-  final List<({String category, String subject, String title, String preview, AruPose pose})> _items = [
+  final List<({String id, String category, String subject, String title, String preview, AruPose pose})> _items = [
     (
+      id: '',
       category: 'Rumus',
       subject: 'Matematika',
       title: 'Rumus Diskriminan Persamaan Kuadrat',
@@ -25,6 +28,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       pose: AruPose.math,
     ),
     (
+      id: '',
       category: 'Materi Teks',
       subject: 'Sains',
       title: 'Hukum Newton II (Gaya & Percepatan)',
@@ -32,6 +36,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       pose: AruPose.science,
     ),
     (
+      id: '',
       category: 'Materi Teks',
       subject: 'Bahasa & Literasi',
       title: 'Membedakan Fakta & Opini',
@@ -39,6 +44,42 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       pose: AruPose.language,
     ),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRemoteBookmarks();
+  }
+
+  AruPose _poseFromString(String raw) {
+    return AruPose.values.where((p) => p.name == raw).firstOrNull ?? AruPose.defaultPose;
+  }
+
+  Future<void> _loadRemoteBookmarks() async {
+    if (!ScryblAppState.instance.isAuthenticated) return;
+    try {
+      final remote = await RetentionRepository.instance.getBookmarks();
+      if (!mounted || remote.isEmpty) return;
+      setState(() {
+        _items
+          ..clear()
+          ..addAll(
+            remote.map(
+              (b) => (
+                id: b.id,
+                category: b.category,
+                subject: b.subject,
+                title: b.title,
+                preview: b.preview,
+                pose: _poseFromString(b.aruPose),
+              ),
+            ),
+          );
+      });
+    } catch (_) {
+      // Tetap gunakan daftar bookmark lokal saat offline.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +142,12 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                             constraints: const BoxConstraints(),
                             padding: EdgeInsets.zero,
                             icon: const Icon(Icons.bookmark_remove_outlined, size: 20, color: ScryblColors.inkMuted),
-                            onPressed: () => setState(() => _items.remove(item)),
+                            onPressed: () {
+                              setState(() => _items.remove(item));
+                              if (ScryblAppState.instance.isAuthenticated && item.id.isNotEmpty) {
+                                RetentionRepository.instance.deleteBookmark(item.id).catchError((_) {});
+                              }
+                            },
                           ),
                         ],
                       ),

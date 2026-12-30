@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/retention_repository.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_state_views.dart';
 
@@ -51,6 +52,54 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     ),
   ];
 
+  @override
+  void initState() {
+    super.initState();
+    _loadRemoteNotifications();
+  }
+
+  Future<void> _loadRemoteNotifications() async {
+    if (!ScryblAppState.instance.isAuthenticated) return;
+    try {
+      final remote = await RetentionRepository.instance.getNotifications();
+      if (!mounted || remote.isEmpty) return;
+      final loaded = remote.map((n) {
+        final isStreak = n.type == 'streak';
+        final isChallenge = n.type == 'challenge';
+        final isSuccess = n.type == 'reward' || n.type == 'success';
+        return _NotifItem(
+          group: 'Hari Ini',
+          title: n.title,
+          body: n.body,
+          time: n.createdAt.length >= 10 ? n.createdAt.substring(0, 10) : 'Baru saja',
+          icon: isStreak
+              ? Icons.local_fire_department_rounded
+              : isChallenge
+                  ? Icons.groups_rounded
+                  : isSuccess
+                      ? Icons.check_circle_rounded
+                      : Icons.notifications_rounded,
+          color: isStreak
+              ? const Color(0xFFEA580C)
+              : isChallenge
+                  ? ScryblColors.indigo
+                  : isSuccess
+                      ? ScryblColors.success
+                      : ScryblColors.primary,
+          unread: !n.isRead,
+        );
+      }).toList();
+      setState(() {
+        _items
+          ..clear()
+          ..addAll(loaded);
+      });
+      _syncUnread();
+    } catch (_) {
+      // Tetap gunakan notifikasi lokal saat offline.
+    }
+  }
+
   void _syncUnread() {
     ScryblAppState.instance.setUnreadNotifications(_items.where((e) => e.unread).length);
   }
@@ -62,6 +111,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       }
     });
     _syncUnread();
+    if (ScryblAppState.instance.isAuthenticated) {
+      RetentionRepository.instance.markAllNotificationsRead().catchError((_) {});
+    }
   }
 
   @override
