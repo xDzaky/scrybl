@@ -13,7 +13,7 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  final List<_NotifItem> _items = [
+  static final List<_NotifItem> _demoItems = [
     _NotifItem(
       group: 'Hari Ini',
       title: 'Streak 14 Hari Terancam!',
@@ -52,17 +52,25 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     ),
   ];
 
+  final List<_NotifItem> _items = [];
+  bool _loading = false;
+
   @override
   void initState() {
     super.initState();
-    _loadRemoteNotifications();
+    if (ScryblAppState.instance.isAuthenticated) {
+      _loading = true;
+      _loadRemoteNotifications();
+    } else {
+      _items.addAll(_demoItems);
+    }
   }
 
   Future<void> _loadRemoteNotifications() async {
     if (!ScryblAppState.instance.isAuthenticated) return;
     try {
       final remote = await RetentionRepository.instance.getNotifications();
-      if (!mounted || remote.isEmpty) return;
+      if (!mounted) return;
       final loaded = remote.map((n) {
         final isStreak = n.type == 'streak';
         final isChallenge = n.type == 'challenge';
@@ -90,13 +98,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         );
       }).toList();
       setState(() {
+        _loading = false;
         _items
           ..clear()
           ..addAll(loaded);
       });
       _syncUnread();
     } catch (_) {
-      // Tetap gunakan notifikasi lokal saat offline.
+      if (!mounted) return;
+      setState(() => _loading = false);
     }
   }
 
@@ -156,13 +166,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
         ],
       ),
-      body: _items.isEmpty
-          ? const ScryblEmptyState(
-              icon: Icons.notifications_off_outlined,
-              title: 'Belum Ada Notifikasi',
-              description: 'Pengingat streak, jadwal review, dan tantangan teman akan muncul di sini.',
-            )
-          : ListView(
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _items.isEmpty
+              ? const ScryblEmptyState(
+                  icon: Icons.notifications_off_outlined,
+                  title: 'Belum Ada Notifikasi',
+                  description: 'Pengingat streak, jadwal review, dan tantangan teman akan muncul di sini.',
+                )
+              : ListView(
               children: [
                 if (todayItems.isNotEmpty) ...[
                   const _SectionHeader(label: 'Hari Ini'),

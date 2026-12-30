@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
@@ -59,7 +60,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  void _finish() {
+  Future<void> _finish() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('hasSeenOnboarding', true);
+    } catch (_) {}
+    if (!mounted) return;
     Navigator.pushReplacementNamed(context, ScryblRoutes.auth);
   }
 
@@ -83,7 +89,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     style: ScryblTypography.display(22, weight: FontWeight.w800, color: ScryblColors.primary),
                   ),
                   TextButton(
-                    onPressed: () => Navigator.pushReplacementNamed(context, ScryblRoutes.home),
+                    onPressed: _finish,
                     style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     ),

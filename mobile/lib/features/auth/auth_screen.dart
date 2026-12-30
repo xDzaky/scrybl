@@ -63,8 +63,10 @@ class _AuthScreenState extends State<AuthScreen> {
               displayName: displayName,
             );
 
+      state.resetForAuthenticatedSession();
       state.applyAuthUser(session.user);
       await state.syncFromBackend();
+      state.setMainTabIndex(0);
       if (!mounted) return;
 
       if (_isLogin && state.twoFactor) {
@@ -343,7 +345,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           const SizedBox(height: 6),
                           _PremiumTextField(
                             controller: _nameCtrl,
-                            hint: 'Contoh: Dzaky',
+                            hint: 'Contoh: Nama Lengkapmu',
                             icon: Icons.person_outline_rounded,
                           ),
                           const SizedBox(height: 14),
@@ -378,7 +380,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         const SizedBox(height: 6),
                         _PremiumTextField(
                           controller: _passCtrl,
-                          hint: 'Minimal 8 karakter',
+                          hint: 'Minimal 6 karakter',
                           icon: Icons.lock_outline_rounded,
                           obscureText: _obscure,
                           suffix: IconButton(
@@ -455,7 +457,10 @@ class _AuthScreenState extends State<AuthScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
-                    onPressed: () => Navigator.pushReplacementNamed(context, ScryblRoutes.home),
+                    onPressed: () {
+                      ScryblAppState.instance.resetDemo();
+                      Navigator.pushReplacementNamed(context, ScryblRoutes.home);
+                    },
                     icon: const Icon(Icons.explore_outlined, size: 18),
                     label: const Text('Lanjut sebagai Tamu (Mode Demo)'),
                     style: OutlinedButton.styleFrom(

@@ -4,6 +4,7 @@ import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/practice_repository.dart';
 import '../../core/state/scrybl_app_state.dart';
+import '../../core/widgets/scrybl_state_views.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
 /// Riwayat & detail sesi ujian. Bersih tanpa Dazi sesuai aturan mode ujian Scrybl.
@@ -39,24 +40,32 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen> {
     ),
   ];
 
-  String _avgText = '85,3 / 100';
-  int _sessionCount = 3;
-  List<({String title, String date, int score, String duration, String weakTopic})> _sessions =
-      List.of(_fallbackSessions);
+  String _avgText = '0 / 100';
+  int _sessionCount = 0;
+  bool _loading = false;
+  List<({String title, String date, int score, String duration, String weakTopic})> _sessions = [];
 
   @override
   void initState() {
     super.initState();
-    _loadHistory();
+    if (ScryblAppState.instance.isAuthenticated) {
+      _loading = true;
+      _loadHistory();
+    } else {
+      _avgText = '85,3 / 100';
+      _sessionCount = _fallbackSessions.length;
+      _sessions = List.of(_fallbackSessions);
+    }
   }
 
   Future<void> _loadHistory() async {
     if (!ScryblAppState.instance.isAuthenticated) return;
     try {
       final res = await PracticeRepository.instance.getExamHistory();
-      if (!mounted || res.sessions.isEmpty) return;
+      if (!mounted) return;
       setState(() {
-        _avgText = '${res.averageScore} / 100';
+        _loading = false;
+        _avgText = res.totalSessions == 0 ? '0 / 100' : '${res.averageScore} / 100';
         _sessionCount = res.totalSessions;
         _sessions = res.sessions
             .map(
@@ -71,7 +80,8 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen> {
             .toList();
       });
     } catch (_) {
-      // Tetap tampilkan riwayat lokal saat offline.
+      if (!mounted) return;
+      setState(() => _loading = false);
     }
   }
 
@@ -100,37 +110,49 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          ..._sessions.map((s) {
-            final isHigh = s.score >= 85;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: ScryblCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        ScryblPill(
-                          label: '${s.score} Poin',
-                          background: isHigh ? ScryblColors.successBg : ScryblColors.warningBg,
-                          foreground: isHigh ? ScryblColors.successInk : ScryblColors.warningInk,
-                        ),
-                        Text('${s.date} • ${s.duration}', style: ScryblTypography.body(11, color: ScryblColors.inkMuted)),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(s.title, style: ScryblTypography.display(14)),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Fokus ulang: ${s.weakTopic}',
-                      style: ScryblTypography.body(12, color: ScryblColors.inkSecondary),
-                    ),
-                  ],
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_sessions.isEmpty)
+            const ScryblEmptyState(
+              icon: Icons.history_edu_outlined,
+              title: 'Belum Ada Riwayat Ujian',
+              description: 'Mulai simulasi ujian pertamamu untuk memantau perkembangan skor.',
+            )
+          else
+            ..._sessions.map((s) {
+              final isHigh = s.score >= 85;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: ScryblCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          ScryblPill(
+                            label: '${s.score} Poin',
+                            background: isHigh ? ScryblColors.successBg : ScryblColors.warningBg,
+                            foreground: isHigh ? ScryblColors.successInk : ScryblColors.warningInk,
+                          ),
+                          Text('${s.date} • ${s.duration}', style: ScryblTypography.body(11, color: ScryblColors.inkMuted)),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(s.title, style: ScryblTypography.display(14)),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Fokus ulang: ${s.weakTopic}',
+                        style: ScryblTypography.body(12, color: ScryblColors.inkSecondary),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            );
-          }),
+              );
+            }),
           const SizedBox(height: 6),
           ScryblPrimaryButton(
             label: 'Mulai Simulasi Ujian Baru',

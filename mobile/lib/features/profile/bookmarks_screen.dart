@@ -18,7 +18,7 @@ class BookmarksScreen extends StatefulWidget {
 class _BookmarksScreenState extends State<BookmarksScreen> {
   String _filter = 'Semua';
 
-  final List<({String id, String category, String subject, String title, String preview, AruPose pose})> _items = [
+  static const List<({String id, String category, String subject, String title, String preview, AruPose pose})> _demoItems = [
     (
       id: '',
       category: 'Rumus',
@@ -45,10 +45,16 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     ),
   ];
 
+  final List<({String id, String category, String subject, String title, String preview, AruPose pose})> _items = [];
+
   @override
   void initState() {
     super.initState();
-    _loadRemoteBookmarks();
+    if (ScryblAppState.instance.isAuthenticated) {
+      _loadRemoteBookmarks();
+    } else {
+      _items.addAll(_demoItems);
+    }
   }
 
   AruPose _poseFromString(String raw) {
@@ -59,7 +65,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     if (!ScryblAppState.instance.isAuthenticated) return;
     try {
       final remote = await RetentionRepository.instance.getBookmarks();
-      if (!mounted || remote.isEmpty) return;
+      if (!mounted) return;
       setState(() {
         _items
           ..clear()
@@ -77,7 +83,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
           );
       });
     } catch (_) {
-      // Tetap gunakan daftar bookmark lokal saat offline.
+      // Tetap kosong saat gagal memuat dari server untuk akun real.
     }
   }
 

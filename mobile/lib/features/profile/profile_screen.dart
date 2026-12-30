@@ -10,20 +10,30 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const weekly = [
-      ('Sen', 0.65, '38m'),
-      ('Sel', 0.85, '52m'),
-      ('Rab', 0.45, '26m'),
-      ('Kam', 0.96, '64m'),
-      ('Jum', 0.72, '44m'),
-      ('Sab', 0.25, '15m'),
-      ('Min', 0.60, '36m'),
-    ];
-
     return ListenableBuilder(
       listenable: ScryblAppState.instance,
       builder: (context, _) {
         final state = ScryblAppState.instance;
+        final hasActivity = state.totalXp > 0 || state.xpToday > 0 || state.streakDays > 0;
+        final weekly = hasActivity
+            ? const [
+                ('Sen', 0.65, '38m'),
+                ('Sel', 0.85, '52m'),
+                ('Rab', 0.45, '26m'),
+                ('Kam', 0.96, '64m'),
+                ('Jum', 0.72, '44m'),
+                ('Sab', 0.25, '15m'),
+                ('Min', 0.60, '36m'),
+              ]
+            : const [
+                ('Sen', 0.04, '0m'),
+                ('Sel', 0.04, '0m'),
+                ('Rab', 0.04, '0m'),
+                ('Kam', 0.04, '0m'),
+                ('Jum', 0.04, '0m'),
+                ('Sab', 0.04, '0m'),
+                ('Min', 0.04, '0m'),
+              ];
         return Scaffold(
           appBar: AppBar(title: const Text('Profil & Pengaturan')),
           body: ListView(
@@ -50,7 +60,7 @@ class ProfileScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(state.displayName, style: ScryblTypography.display(18)),
-                          Text('Liga Cobalt • 1.240 XP', style: ScryblTypography.body(12, color: ScryblColors.inkMuted)),
+                          Text('Liga Cobalt • ${state.totalXp} XP', style: ScryblTypography.body(12, color: ScryblColors.inkMuted)),
                           Text(
                             state.studyGoal,
                             maxLines: 1,
@@ -73,7 +83,7 @@ class ProfileScreen extends StatelessWidget {
                           const Icon(Icons.local_fire_department_rounded, size: 14, color: Color(0xFFEA580C)),
                           const SizedBox(width: 3),
                           Text(
-                            '14 Hari',
+                            '${state.streakDays} Hari',
                             style: ScryblTypography.body(11, weight: FontWeight.w800, color: const Color(0xFF9A3412)),
                           ),
                         ],
@@ -123,7 +133,7 @@ class ProfileScreen extends StatelessWidget {
                               const Icon(Icons.trending_up_rounded, size: 13, color: ScryblColors.successInk),
                               const SizedBox(width: 3),
                               Text(
-                                '+18%',
+                                hasActivity ? '+18%' : '0%',
                                 style: ScryblTypography.body(11, weight: FontWeight.w700, color: ScryblColors.successInk),
                               ),
                             ],
@@ -136,11 +146,11 @@ class ProfileScreen extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: _InsightChip(label: 'Total Minggu Ini', value: '4j 35m', color: ScryblColors.primary),
+                          child: _InsightChip(label: 'Total Minggu Ini', value: hasActivity ? '4j 35m' : '0m', color: ScryblColors.primary),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: _InsightChip(label: 'Hari Terbaik', value: 'Kam • 64m', color: ScryblColors.indigo),
+                          child: _InsightChip(label: 'Hari Terbaik', value: hasActivity ? 'Kam • 64m' : '-', color: ScryblColors.indigo),
                         ),
                       ],
                     ),
@@ -152,8 +162,8 @@ class ProfileScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: weekly.map((d) {
                           final (label, ratio, duration) = d;
-                          final isPeak = label == 'Kam';
-                          final isStrong = ratio > 0.7;
+                          final isPeak = hasActivity && label == 'Kam';
+                          final isStrong = hasActivity && ratio > 0.7;
                           return Expanded(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.end,
@@ -228,14 +238,16 @@ class ProfileScreen extends StatelessWidget {
                     _MenuTile(
                       icon: Icons.emoji_events_outlined,
                       title: 'Leaderboard Liga Cobalt',
-                      subtitle: 'Peringkat #3 minggu ini',
+                      subtitle: hasActivity ? 'Lihat peringkat minggu ini' : 'Belum ada peringkat',
                       onTap: () => Navigator.pushNamed(context, ScryblRoutes.leaderboard),
                     ),
                     const Divider(height: 1, color: ScryblColors.border),
                     _MenuTile(
                       icon: Icons.history_edu_outlined,
                       title: 'Riwayat Ujian',
-                      subtitle: 'Rata-rata 85,3 / 100',
+                      subtitle: state.accuracyPercent > 0
+                          ? 'Akurasi saat ini ${state.accuracyPercent}%'
+                          : 'Belum ada ujian selesai',
                       onTap: () => Navigator.pushNamed(context, ScryblRoutes.examHistory),
                     ),
                     const Divider(height: 1, color: ScryblColors.border),
@@ -342,7 +354,9 @@ class ProfileScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(14),
-                    onTap: () {
+                    onTap: () async {
+                      await state.logout();
+                      if (!context.mounted) return;
                       Navigator.of(context).pushNamedAndRemoveUntil(
                         ScryblRoutes.auth,
                         (_) => false,

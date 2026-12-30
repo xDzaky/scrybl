@@ -181,7 +181,9 @@ class _StudyBuddyScreenState extends State<StudyBuddyScreen> {
                           ),
                         ),
                         Text(
-                          'Fungsi Kuadrat • 5 Soal',
+                          _latestChallenge != null
+                              ? '${_latestChallenge!.topic} • 5 Soal'
+                              : (state.isAuthenticated ? 'Belum ada duel aktif' : 'Fungsi Kuadrat • 5 Soal'),
                           style: ScryblTypography.body(11.5, color: const Color(0xFFDBEAFE)),
                         ),
                       ],
@@ -194,7 +196,9 @@ class _StudyBuddyScreenState extends State<StudyBuddyScreen> {
                           name: state.displayName,
                           initials: state.initials,
                           avatarBytes: state.avatarBytes,
-                          score: '4 / 5',
+                          score: _latestChallenge != null
+                              ? '${_latestChallenge!.challengerScore} / 5'
+                              : (state.isAuthenticated ? '0 / 5' : '4 / 5'),
                           accent: const Color(0xFF60A5FA),
                         ),
                         Container(
@@ -208,11 +212,13 @@ class _StudyBuddyScreenState extends State<StudyBuddyScreen> {
                             style: ScryblTypography.display(16, color: const Color(0xFF78350F)),
                           ),
                         ),
-                        const _ArenaPlayer(
-                          name: 'Rafi',
-                          initials: 'RF',
-                          score: '3 / 5',
-                          accent: Color(0xFFA5B4FC),
+                        _ArenaPlayer(
+                          name: _latestChallenge?.opponentName ?? (state.isAuthenticated ? 'Teman' : 'Rafi'),
+                          initials: (_latestChallenge?.opponentName ?? (state.isAuthenticated ? 'TM' : 'RF')).substring(0, 2).toUpperCase(),
+                          score: _latestChallenge != null
+                              ? '${_latestChallenge!.opponentScore} / 5'
+                              : (state.isAuthenticated ? '0 / 5' : '3 / 5'),
+                          accent: const Color(0xFFA5B4FC),
                         ),
                       ],
                     ),
@@ -220,19 +226,34 @@ class _StudyBuddyScreenState extends State<StudyBuddyScreen> {
                     // Live score comparison bar
                     ClipRRect(
                       borderRadius: BorderRadius.circular(999),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Expanded(flex: 4, child: SizedBox(height: 7, child: ColoredBox(color: Color(0xFF38BDF8)))),
-                          Expanded(flex: 3, child: SizedBox(height: 7, child: ColoredBox(color: Color(0xFF818CF8)))),
+                          Expanded(
+                            flex: _latestChallenge != null
+                                ? (_latestChallenge!.challengerScore == 0 ? 1 : _latestChallenge!.challengerScore)
+                                : (state.isAuthenticated ? 1 : 4),
+                            child: const SizedBox(height: 7, child: ColoredBox(color: Color(0xFF38BDF8))),
+                          ),
+                          Expanded(
+                            flex: _latestChallenge != null
+                                ? (_latestChallenge!.opponentScore == 0 ? 1 : _latestChallenge!.opponentScore)
+                                : (state.isAuthenticated ? 1 : 3),
+                            child: const SizedBox(height: 7, child: ColoredBox(color: Color(0xFF818CF8))),
+                          ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 16),
                     ScryblPrimaryButton(
-                      label: 'Tantang Ulang (+40 XP)',
+                      label: state.isAuthenticated && _latestChallenge == null
+                          ? 'Mulai Duel Pertama (+40 XP)'
+                          : 'Tantang Ulang (+40 XP)',
                       background: Colors.white,
                       foreground: ScryblColors.primary,
-                      onPressed: () => _openQuickMatch(context, 'Duel Ulang vs Rafi'),
+                      onPressed: () => _openQuickMatch(
+                        context,
+                        _latestChallenge != null ? 'Duel Ulang vs ${_latestChallenge!.opponentName}' : 'Quick Quiz 1v1',
+                      ),
                     ),
                   ],
                 ),

@@ -13,14 +13,13 @@ class _ChatThread {
     required this.title,
     required this.subtitle,
     required this.messages,
-    this.isPinned = false,
   });
 
   final String id;
   String title;
   final String subtitle;
   final List<(bool isUser, String text)> messages;
-  bool isPinned;
+  bool isPinned = false;
 }
 
 class AruChatScreen extends StatefulWidget {

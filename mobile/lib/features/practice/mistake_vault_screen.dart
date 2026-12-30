@@ -7,6 +7,7 @@ import '../../core/models/aru_pose.dart';
 import '../../core/models/learning_models.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/aru_speech_card.dart';
+import '../../core/widgets/scrybl_state_views.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
 class MistakeVaultScreen extends StatefulWidget {
@@ -20,21 +21,29 @@ class MistakeVaultScreen extends StatefulWidget {
 
 class _MistakeVaultScreenState extends State<MistakeVaultScreen> {
   int _filterIndex = 0;
-  List<MistakeItem> _items = List.of(ScryblMockData.mistakes);
+  late List<MistakeItem> _items;
+  bool _loading = false;
   final Map<String, String> _remoteIdsByQuestion = {};
 
   @override
   void initState() {
     super.initState();
-    _loadRemoteMistakes();
+    if (ScryblAppState.instance.isAuthenticated) {
+      _items = [];
+      _loading = true;
+      _loadRemoteMistakes();
+    } else {
+      _items = List.of(ScryblMockData.mistakes);
+    }
   }
 
   Future<void> _loadRemoteMistakes() async {
     if (!ScryblAppState.instance.isAuthenticated) return;
     try {
       final remote = await PracticeRepository.instance.getMistakes();
-      if (!mounted || remote.isEmpty) return;
+      if (!mounted) return;
       setState(() {
+        _loading = false;
         _remoteIdsByQuestion.clear();
         _items = remote.map((m) {
           _remoteIdsByQuestion[m.questionPreview] = m.id;
@@ -51,7 +60,8 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen> {
         }).toList();
       });
     } catch (_) {
-      // Fallback ke data lokal ScryblMockData saat offline.
+      if (!mounted) return;
+      setState(() => _loading = false);
     }
   }
 
@@ -131,20 +141,23 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const ScryblCard(
+          ScryblCard(
             color: ScryblColors.hintBg,
             borderColor: ScryblColors.hintBorder,
             child: Row(
               children: [
-                AruSpeechCard(pose: AruPose.defaultPose, showBubble: false, avatarSize: 54),
-                SizedBox(width: 12),
+                const AruSpeechCard(pose: AruPose.defaultPose, showBubble: false, avatarSize: 54),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('3 Soal Siap Dibedah', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: ScryblColors.hintInk)),
-                      SizedBox(height: 2),
                       Text(
+                        all.isEmpty ? 'Belum Ada Soal Salah' : '${all.length} Soal Siap Dibedah',
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: ScryblColors.hintInk),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
                         'Jadwal spaced repetition aktif agar kesalahan tidak terulang.',
                         style: TextStyle(fontSize: 12, color: ScryblColors.indigo),
                       ),
@@ -163,40 +176,52 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          ...items.map(
-            (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: ScryblCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        ScryblPill(
-                          label: item.reviewLabel,
-                          background: item.isDueToday ? ScryblColors.dangerBg : ScryblColors.warningBg,
-                          foreground: item.isDueToday ? ScryblColors.danger : ScryblColors.warningInk,
-                        ),
-                        Text(item.subject, style: ScryblTypography.body(12, color: ScryblColors.inkMuted)),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(item.chapter, style: ScryblTypography.display(15)),
-                    const SizedBox(height: 6),
-                    Text(item.questionPreview, style: ScryblTypography.body(13)),
-                    const SizedBox(height: 6),
-                    Text('Jawabanmu sebelumnya: ${item.userAnswer}', style: ScryblTypography.body(12, color: ScryblColors.inkMuted)),
-                    const SizedBox(height: 10),
-                    ScryblPrimaryButton(
-                      label: 'Bedah Bareng Dazi →',
-                      onPressed: () => _explainWithAru(item),
-                    ),
-                  ],
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (items.isEmpty)
+            const ScryblEmptyState(
+              icon: Icons.check_circle_outline_rounded,
+              title: 'Bank Salah Masih Kosong',
+              description: 'Selesaikan latihan atau simulasi ujian untuk melihat soal yang perlu diulas.',
+            )
+          else
+            ...items.map(
+              (item) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: ScryblCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          ScryblPill(
+                            label: item.reviewLabel,
+                            background: item.isDueToday ? ScryblColors.dangerBg : ScryblColors.warningBg,
+                            foreground: item.isDueToday ? ScryblColors.danger : ScryblColors.warningInk,
+                          ),
+                          Text(item.subject, style: ScryblTypography.body(12, color: ScryblColors.inkMuted)),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(item.chapter, style: ScryblTypography.display(15)),
+                      const SizedBox(height: 6),
+                      Text(item.questionPreview, style: ScryblTypography.body(13)),
+                      const SizedBox(height: 6),
+                      Text('Jawabanmu sebelumnya: ${item.userAnswer}', style: ScryblTypography.body(12, color: ScryblColors.inkMuted)),
+                      const SizedBox(height: 10),
+                      ScryblPrimaryButton(
+                        label: 'Bedah Bareng Dazi →',
+                        onPressed: () => _explainWithAru(item),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

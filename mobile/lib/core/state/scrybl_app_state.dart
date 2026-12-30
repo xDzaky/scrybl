@@ -1084,7 +1084,7 @@ class ScryblAppState extends ChangeNotifier {
           grouped.putIfAbsent(day, () => []).add(StudyPlanItem.fromJson(m));
         }
       }
-      if (grouped.isNotEmpty) studyPlans = grouped;
+      studyPlans = grouped;
     }
     if (data['weeklyQuests'] is List) {
       final quests = <WeeklyQuestItem>[];
@@ -1104,7 +1104,7 @@ class ScryblAppState extends ChangeNotifier {
           );
         }
       }
-      if (quests.isNotEmpty) weeklyQuests = quests;
+      weeklyQuests = quests;
     }
     _commit();
   }
@@ -1166,11 +1166,55 @@ class ScryblAppState extends ChangeNotifier {
     }
   }
 
+  /// Membersihkan seluruh state lokal/demo sebelum menerapkan sesi akun real baru
+  /// agar pengguna yang baru mendaftar atau login tidak mewarisi progres demo.
+  void resetForAuthenticatedSession() {
+    mainTabIndex = 0;
+    role = 'student';
+    username = '';
+    school = '';
+    phone = '';
+    studyGoal = 'Belum diatur';
+    avatarBytes = null;
+    favoriteSubjects = [];
+    totalXp = 0;
+    xpToday = 0;
+    dailyCompleted = 0;
+    dailyTarget = 5;
+    accuracyPercent = 0;
+    streakDays = 0;
+    streakFreezeCount = 0;
+    selectedAccentTheme = 'Cobalt';
+    unlockedThemes = {'Cobalt'};
+    selectedAvatarFrame = 'Polos';
+    unlockedFrames = {'Polos'};
+    masteredNodesBySubject = {};
+    completedSubjects = {};
+    paragraphNotes = {};
+    unreadNotifications = 0;
+    weeklyQuests = [];
+    studyPlans = {};
+    joinedGroups = [];
+    offlinePacks = [];
+    cacheSizeMb = 0.0;
+    activeSessions = [
+      ActiveDeviceSession(
+        id: 'curr',
+        deviceName: 'Perangkat Ini',
+        location: 'Lokasi saat ini',
+        lastActive: 'Aktif sekarang',
+        isCurrent: true,
+      ),
+    ];
+    _commit();
+  }
+
   Future<void> logout() async {
     userId = null;
     role = 'student';
+    mainTabIndex = 0;
     await AuthRepository.instance.logout();
-    _commit();
+    resetDemo();
   }
 
   void removeOfflinePack(String id) {

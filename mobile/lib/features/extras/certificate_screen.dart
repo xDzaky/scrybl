@@ -40,12 +40,15 @@ class CertificateScreen extends StatefulWidget {
 
 class _CertificateScreenState extends State<CertificateScreen> {
   final _certKey = GlobalKey();
-  int _selectedIdx = 2; // Default Bahasa Indonesia (sudah tuntas)
+  int _selectedIdx = 0;
   bool _exporting = false;
 
   @override
   void initState() {
     super.initState();
+    if (!ScryblAppState.instance.isAuthenticated) {
+      _selectedIdx = 2;
+    }
     _syncCertificates();
   }
 
@@ -53,8 +56,10 @@ class _CertificateScreenState extends State<CertificateScreen> {
     if (!ScryblAppState.instance.isAuthenticated) return;
     try {
       final res = await ExtrasRepository.instance.getCertificates();
-      if (!mounted || res.completedSubjects.isEmpty) return;
-      ScryblAppState.instance.completedSubjects.addAll(res.completedSubjects);
+      if (!mounted) return;
+      ScryblAppState.instance.completedSubjects
+        ..clear()
+        ..addAll(res.completedSubjects);
       setState(() {});
     } catch (_) {
       // Tetap gunakan status sertifikat lokal saat offline.

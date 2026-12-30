@@ -3,6 +3,7 @@ import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/models/aru_pose.dart';
+import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
 class _CourseItem {
@@ -157,11 +158,15 @@ class CoursesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Daftar Mata Pelajaran')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-        children: [
+    return ListenableBuilder(
+      listenable: ScryblAppState.instance,
+      builder: (context, _) {
+        final state = ScryblAppState.instance;
+        return Scaffold(
+          appBar: AppBar(title: const Text('Daftar Mata Pelajaran')),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+            children: [
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -212,7 +217,8 @@ class CoursesScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           ..._courses.map((c) {
-            final pct = (c.progress * 100).round();
+            final progress = state.subjectProgress(c.title);
+            final pct = (progress * 100).round();
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: ScryblCard(
@@ -224,7 +230,7 @@ class CoursesScreen extends StatelessWidget {
                     arguments: {
                       'title': c.title,
                       'pose': c.pose,
-                      'progress': c.progress,
+                      'progress': progress,
                       'accent': c.iconColor,
                     },
                   );
@@ -288,7 +294,7 @@ class CoursesScreen extends StatelessWidget {
                           ClipRRect(
                             borderRadius: BorderRadius.circular(999),
                             child: LinearProgressIndicator(
-                              value: c.progress,
+                              value: progress,
                               minHeight: 7,
                               backgroundColor: const Color(0xFFEFF2F7),
                               valueColor: AlwaysStoppedAnimation(c.iconColor),
@@ -306,6 +312,8 @@ class CoursesScreen extends StatelessWidget {
           }),
         ],
       ),
+        );
+      },
     );
   }
 }

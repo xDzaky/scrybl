@@ -43,15 +43,17 @@ class _StreakScreenState extends State<StreakScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final activeHits = _streakDays.clamp(0, 6);
     final days = [
-      ('Sen', true),
-      ('Sel', true),
-      ('Rab', true),
-      ('Kam', true),
-      ('Jum', true),
-      ('Sab', _protected ? true : false),
+      ('Sen', activeHits >= 1 ? true : null),
+      ('Sel', activeHits >= 2 ? true : null),
+      ('Rab', activeHits >= 3 ? true : null),
+      ('Kam', activeHits >= 4 ? true : null),
+      ('Jum', activeHits >= 5 ? true : null),
+      ('Sab', _protected ? true : (activeHits >= 6 ? true : (_streakDays > 0 ? false : null))),
       ('Min', null),
     ];
+    final hasStreak = _streakDays > 0;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FC),
@@ -71,12 +73,18 @@ class _StreakScreenState extends State<StreakScreen> {
                 end: Alignment.bottomRight,
                 colors: _protected
                     ? const [Color(0xFF059669), Color(0xFF10B981)]
-                    : const [Color(0xFFEA580C), Color(0xFFF97316)],
+                    : hasStreak
+                        ? const [Color(0xFFEA580C), Color(0xFFF97316)]
+                        : const [Color(0xFF334155), Color(0xFF475569)],
               ),
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
-                  color: (_protected ? const Color(0xFF059669) : const Color(0xFFEA580C))
+                  color: (_protected
+                          ? const Color(0xFF059669)
+                          : hasStreak
+                              ? const Color(0xFFEA580C)
+                              : const Color(0xFF334155))
                       .withValues(alpha: 0.30),
                   blurRadius: 20,
                   offset: const Offset(0, 8),
@@ -92,7 +100,11 @@ class _StreakScreenState extends State<StreakScreen> {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    _protected ? 'Dilindungi Streak Freeze' : 'Terancam Putus • Pulihkan Hari Ini',
+                    _protected
+                        ? 'Dilindungi Streak Freeze'
+                        : hasStreak
+                            ? 'Terancam Putus • Pulihkan Hari Ini'
+                            : 'Mulai Streak Pertamamu',
                     style: ScryblTypography.body(11.5, weight: FontWeight.w700, color: Colors.white),
                   ),
                 ),
@@ -128,7 +140,9 @@ class _StreakScreenState extends State<StreakScreen> {
                 Text(
                   _protected
                       ? 'Streak kamu aman! Jangan lupa review singkat hari ini.'
-                      : 'Kamu melewatkan hari kemarin. Selesaikan misi agar tidak ulang dari 0.',
+                      : hasStreak
+                          ? 'Kamu melewatkan hari kemarin. Selesaikan misi agar tidak ulang dari 0.'
+                          : 'Selesaikan 1 sesi belajar hari ini untuk menyalakan streak pertamamu.',
                   textAlign: TextAlign.center,
                   style: ScryblTypography.body(12.5, color: Colors.white.withValues(alpha: 0.92)),
                 ),
@@ -147,7 +161,7 @@ class _StreakScreenState extends State<StreakScreen> {
                   children: [
                     Text('7 Hari Terakhir', style: ScryblTypography.display(15)),
                     Text(
-                      '${_protected ? 6 : 5}/6 tercapai',
+                      '${_protected ? (activeHits < 6 ? activeHits + 1 : 6) : activeHits}/6 tercapai',
                       style: ScryblTypography.body(12, weight: FontWeight.w600, color: ScryblColors.primary),
                     ),
                   ],
@@ -271,31 +285,42 @@ class _StreakScreenState extends State<StreakScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Misi Pemulihan', style: TextStyle(fontWeight: FontWeight.w800, color: ScryblColors.hintInk)),
-                    ScryblPill(label: '2 / 5 Soal', background: Color(0xFFE0E7FF), foreground: ScryblColors.indigo),
+                    Text(
+                      hasStreak ? 'Misi Pemulihan' : 'Misi Harian Pertama',
+                      style: const TextStyle(fontWeight: FontWeight.w800, color: ScryblColors.hintInk),
+                    ),
+                    ScryblPill(
+                      label: '${ScryblAppState.instance.dailyCompleted} / ${ScryblAppState.instance.dailyTarget} Soal',
+                      background: const Color(0xFFE0E7FF),
+                      foreground: ScryblColors.indigo,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(999),
-                  child: const LinearProgressIndicator(
-                    value: 0.4,
+                  child: LinearProgressIndicator(
+                    value: (ScryblAppState.instance.dailyCompleted /
+                            (ScryblAppState.instance.dailyTarget == 0 ? 1 : ScryblAppState.instance.dailyTarget))
+                        .clamp(0.0, 1.0),
                     minHeight: 8,
                     backgroundColor: Colors.white,
-                    valueColor: AlwaysStoppedAnimation(ScryblColors.indigo),
+                    valueColor: const AlwaysStoppedAnimation(ScryblColors.indigo),
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Selesaikan 3 soal review lagi untuk menyelamatkan streak 14 hari.',
+                  hasStreak
+                      ? 'Selesaikan ${(ScryblAppState.instance.dailyTarget - ScryblAppState.instance.dailyCompleted).clamp(0, ScryblAppState.instance.dailyTarget)} soal review lagi untuk menyelamatkan streak $_streakDays hari.'
+                      : 'Selesaikan sesi pertamamu hari ini untuk menyalakan streak.',
                   style: ScryblTypography.body(12, color: ScryblColors.hintInk),
                 ),
                 const SizedBox(height: 12),
                 ScryblPrimaryButton(
-                  label: 'Lanjut Misi Pemulihan →',
+                  label: hasStreak ? 'Lanjut Misi Pemulihan →' : 'Mulai Latihan Pertama →',
                   onPressed: () => Navigator.pushNamed(context, ScryblRoutes.guidedSolver),
                 ),
               ],

@@ -1,9 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/state/scrybl_app_state.dart';
+import '../auth/auth_screen.dart';
 import '../onboarding/onboarding_screen.dart';
+import '../shell/main_shell.dart';
 
 /// Splash Screen resmi Scrybl — logo scrybl menyatu mulus (tanpa kotak)
 /// dengan animasi halo/ripple lembut dan progress bar cobalt-indigo.
@@ -71,12 +75,26 @@ class _SplashScreenState extends State<SplashScreen>
     _introCtrl.forward();
     _progressCtrl.forward();
 
-    _navTimer = Timer(const Duration(milliseconds: 3200), () {
+    _navTimer = Timer(const Duration(milliseconds: 3200), () async {
+      if (!mounted) return;
+      final state = ScryblAppState.instance;
+      Widget target;
+      if (state.isAuthenticated) {
+        unawaited(state.syncFromBackend());
+        target = const MainShell();
+      } else {
+        bool seenOnboarding = false;
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          seenOnboarding = prefs.getBool('hasSeenOnboarding') ?? false;
+        } catch (_) {}
+        target = seenOnboarding ? const AuthScreen() : const OnboardingScreen();
+      }
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         PageRouteBuilder<void>(
           transitionDuration: const Duration(milliseconds: 450),
-          pageBuilder: (_, __, ___) => const OnboardingScreen(),
+          pageBuilder: (_, __, ___) => target,
           transitionsBuilder: (_, animation, __, child) {
             return FadeTransition(opacity: animation, child: child);
           },

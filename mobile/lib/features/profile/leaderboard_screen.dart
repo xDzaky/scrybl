@@ -14,6 +14,7 @@ class LeaderboardScreen extends StatefulWidget {
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
   bool _weekly = true;
+  bool _loading = false;
   List<({String name, String initials, int xp, int streak, bool isMe})>? _remoteWeekly;
   List<({String name, String initials, int xp, int streak, bool isMe})>? _remoteMonthly;
 
@@ -38,6 +39,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   @override
   void initState() {
     super.initState();
+    if (ScryblAppState.instance.isAuthenticated) {
+      _loading = true;
+    }
     _loadLeaderboard(weekly: true);
     _loadLeaderboard(weekly: false);
   }
@@ -47,7 +51,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       final res = await RetentionRepository.instance.getLeaderboard(
         period: weekly ? 'weekly' : 'monthly',
       );
-      if (!mounted || res.ranks.length < 3) return;
+      if (!mounted) return;
       final myId = ScryblAppState.instance.userId;
       final mapped = res.ranks
           .map(
@@ -61,6 +65,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           )
           .toList();
       setState(() {
+        _loading = false;
         if (weekly) {
           _remoteWeekly = mapped;
         } else {
@@ -68,7 +73,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         }
       });
     } catch (_) {
-      // Tetap gunakan fallback lokal bila offline.
+      if (!mounted) return;
+      setState(() => _loading = false);
     }
   }
 
@@ -78,9 +84,62 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       listenable: ScryblAppState.instance,
       builder: (context, _) {
         final state = ScryblAppState.instance;
-        final ranks = _weekly
-            ? (_remoteWeekly ?? _weeklyRanks)
-            : (_remoteMonthly ?? _monthlyRanks);
+        final isAuth = state.isAuthenticated;
+        final rawRemote = _weekly ? _remoteWeekly : _remoteMonthly;
+        if (isAuth && _loading && rawRemote == null) {
+          return Scaffold(
+            backgroundColor: ScryblColors.primary,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              title: const Text('Liga Cobalt • Peringkat', style: TextStyle(color: Colors.white)),
+            ),
+            body: const Center(child: CircularProgressIndicator(color: Colors.white)),
+          );
+        }
+
+        final ranks = isAuth
+            ? (rawRemote ?? const <({String name, String initials, int xp, int streak, bool isMe})>[])
+            : (rawRemote != null && rawRemote.length >= 3
+                ? rawRemote
+                : (_weekly ? _weeklyRanks : _monthlyRanks));
+
+        if (ranks.length < 3) {
+          return Scaffold(
+            backgroundColor: ScryblColors.surface,
+            appBar: AppBar(title: const Text('Liga Cobalt • Peringkat')),
+            body: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (ranks.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 48),
+                    child: Center(
+                      child: Text(
+                        'Belum ada data peringkat minggu ini.\nKumpulkan XP untuk masuk Liga Cobalt!',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  )
+                else
+                  ...List.generate(ranks.length, (i) {
+                    final r = ranks[i];
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: r.isMe ? ScryblColors.primary : ScryblColors.ink,
+                        child: Text('#${i + 1}', style: const TextStyle(color: Colors.white, fontSize: 12)),
+                      ),
+                      title: Text(r.isMe ? '${state.displayName} (Kamu)' : r.name),
+                      subtitle: Text('${r.streak} hari streak'),
+                      trailing: Text('${r.xp} XP', style: ScryblTypography.body(13, weight: FontWeight.w800, color: ScryblColors.primary)),
+                    );
+                  }),
+              ],
+            ),
+          );
+        }
+
         final top1 = ranks[0];
         final top2 = ranks[1];
         final top3 = ranks[2];

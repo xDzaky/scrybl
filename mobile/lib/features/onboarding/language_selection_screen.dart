@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
 class LanguageSelectionScreen extends StatefulWidget {
@@ -24,6 +25,16 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
     (code: 'fr', name: 'Français', region: 'France', colors: [Color(0xFF1D4ED8), Color(0xFFFFFFFF), Color(0xFFDC2626)]),
     (code: 'de', name: 'Deutsch', region: 'Germany', colors: [Color(0xFF0F172A), Color(0xFFDC2626), Color(0xFFF59E0B)]),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    final current = ScryblAppState.instance.selectedLanguage;
+    final match = _languages.where((l) => l.name == current).firstOrNull;
+    if (match != null) {
+      _selected = match.code;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,9 +84,15 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
           ScryblPrimaryButton(
             label: widget.fromSettings ? 'Simpan Perubahan' : 'Lanjut ke Beranda →',
             onPressed: () {
+              final chosen = _languages.firstWhere(
+                (l) => l.code == _selected,
+                orElse: () => _languages.first,
+              );
+              ScryblAppState.instance.setLanguage(chosen.name);
               if (widget.fromSettings) {
                 Navigator.pop(context);
               } else {
+                ScryblAppState.instance.setMainTabIndex(0);
                 Navigator.pushReplacementNamed(context, ScryblRoutes.home);
               }
             },
@@ -127,10 +144,28 @@ class _FlagSwatch extends StatelessWidget {
           ),
         );
       case 'kr':
-        flag = const ColoredBox(
+        flag = ColoredBox(
           color: Colors.white,
-          child: Center(
-            child: CircleAvatar(radius: 7, backgroundColor: Color(0xFFCD2E3A)),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(top: 3, left: 4, child: Transform.rotate(angle: -0.65, child: const SizedBox(width: 6, height: 1.5, child: ColoredBox(color: Color(0xFF0F172A))))),
+              Positioned(top: 3, right: 4, child: Transform.rotate(angle: 0.65, child: const SizedBox(width: 6, height: 1.5, child: ColoredBox(color: Color(0xFF0F172A))))),
+              Positioned(bottom: 3, left: 4, child: Transform.rotate(angle: 0.65, child: const SizedBox(width: 6, height: 1.5, child: ColoredBox(color: Color(0xFF0F172A))))),
+              Positioned(bottom: 3, right: 4, child: Transform.rotate(angle: -0.65, child: const SizedBox(width: 6, height: 1.5, child: ColoredBox(color: Color(0xFF0F172A))))),
+              const ClipOval(
+                child: SizedBox(
+                  width: 12,
+                  height: 12,
+                  child: Column(
+                    children: [
+                      Expanded(child: ColoredBox(color: Color(0xFFCD2E3A), child: SizedBox.expand())),
+                      Expanded(child: ColoredBox(color: Color(0xFF0047A0), child: SizedBox.expand())),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         );
       default:
