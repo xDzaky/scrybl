@@ -14,7 +14,7 @@ class MasteryPathScreen extends StatelessWidget {
       'Matematika': const [
         _NodeTemplate('Aljabar Dasar', false, '15 mnt'),
         _NodeTemplate('Persamaan Kuadrat', false, '20 mnt'),
-        _NodeTemplate('Fungsi Kuadrat', true, '18 mnt'),
+        _NodeTemplate('Fungsi Kuadrat', true, '2 mnt'),
         _NodeTemplate('Geometri Analitik', false, '22 mnt'),
         _NodeTemplate('Kalkulus Dasar', false, '25 mnt'),
       ],
