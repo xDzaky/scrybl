@@ -568,7 +568,7 @@ extrasRoutes.get('/certificates', requireAuth, async (c) => {
 // ─── Hydration Cepat untuk Flutter (1 Request) ───────────────────
 extrasRoutes.get('/sync/state', requireAuth, async (c) => {
   const { sub } = c.get('user');
-  const [user, settings, notes, plans, quests] = await Promise.all([
+  const [user, settings, notes, plans, quests, unread] = await Promise.all([
     c.env.DB.prepare(
       `SELECT id, email, display_name, username, school, phone, avatar_url, study_goal, favorite_subjects_json,
               xp_total, xp_today, xp_weekly, xp_monthly, daily_completed, daily_target, accuracy_percent,
@@ -594,6 +594,11 @@ extrasRoutes.get('/sync/state', requireAuth, async (c) => {
     )
       .bind(sub)
       .all<Record<string, unknown>>(),
+    c.env.DB.prepare(
+      'SELECT COUNT(*) as count FROM notifications WHERE user_id = ? AND is_read = 0'
+    )
+      .bind(sub)
+      .first<{ count: number }>(),
   ]);
 
   if (!user) return c.json({ error: 'NotFound', message: 'User tidak ditemukan.' }, 404);
@@ -626,6 +631,7 @@ extrasRoutes.get('/sync/state', requireAuth, async (c) => {
       selectedAvatarFrame: user.selected_avatar_frame,
       unlockedFrames: JSON.parse(String(user.unlocked_frames_json || '["Polos"]')),
       completedSubjects: JSON.parse(String(user.completed_subjects_json || '[]')),
+      unreadNotifications: unread?.count ?? 0,
     },
     settings: {
       dailyReminder: Boolean(settings?.daily_reminder ?? 1),

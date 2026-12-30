@@ -311,8 +311,22 @@ retentionRoutes.get('/notifications', requireAuth, async (c) => {
   });
 });
 
+retentionRoutes.post('/notifications/:id/read', requireAuth, async (c) => {
+  const { sub } = c.get('user');
+  const id = c.req.param('id');
+  await c.env.DB.prepare('UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?')
+    .bind(id, sub)
+    .run();
+  const unread = await c.env.DB.prepare(
+    'SELECT COUNT(*) as count FROM notifications WHERE user_id = ? AND is_read = 0'
+  )
+    .bind(sub)
+    .first<{ count: number }>();
+  return c.json({ ok: true, id, unreadNotifications: unread?.count ?? 0 });
+});
+
 retentionRoutes.post('/notifications/read-all', requireAuth, async (c) => {
   const { sub } = c.get('user');
   await c.env.DB.prepare('UPDATE notifications SET is_read = 1 WHERE user_id = ?').bind(sub).run();
-  return c.json({ ok: true });
+  return c.json({ ok: true, unreadNotifications: 0 });
 });

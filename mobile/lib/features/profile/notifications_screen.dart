@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/retention_repository.dart';
@@ -13,57 +14,88 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  static final List<_NotifItem> _demoItems = [
-    _NotifItem(
-      group: 'Hari Ini',
-      title: 'Streak 14 Hari Terancam!',
-      body: 'Selesaikan 3 soal Daily Warmup malam ini agar streak tetap hidup.',
-      time: '12 mnt lalu',
-      icon: Icons.local_fire_department_rounded,
-      color: const Color(0xFFEA580C),
-      unread: true,
-    ),
-    _NotifItem(
-      group: 'Hari Ini',
-      title: '3 Soal di Bank Salah Siap Diulang',
-      body: 'Persamaan Kuadrat dan Hukum Newton II sudah masuk jadwal review.',
-      time: '2 jam lalu',
-      icon: Icons.bookmark_rounded,
-      color: ScryblColors.primary,
-      unread: true,
-    ),
-    _NotifItem(
-      group: 'Minggu Ini',
-      title: 'Tantangan 1v1 dari Rafi',
-      body: 'Rafi menantangmu di kuis cepat Fungsi Kuadrat (5 soal).',
-      time: 'Kemarin',
-      icon: Icons.groups_rounded,
-      color: ScryblColors.indigo,
-      unread: false,
-    ),
-    _NotifItem(
-      group: 'Minggu Ini',
-      title: 'Target Mingguan Tercapai',
-      body: 'Kamu sudah menyelesaikan 18 pelajaran minggu ini. +50 XP bonus!',
-      time: '2 hari lalu',
-      icon: Icons.check_circle_rounded,
-      color: ScryblColors.success,
-      unread: false,
-    ),
-  ];
+  static const String _localReadKey = 'scrybl_read_notification_ids';
+
+  static List<_NotifItem> _buildDemoItems(Set<String> readIds) => [
+        _NotifItem(
+          id: 'demo-1',
+          group: 'Hari Ini',
+          title: 'Streak 14 Hari Terancam!',
+          body: 'Selesaikan 3 soal Daily Warmup malam ini agar streak tetap hidup.',
+          time: '12 mnt lalu',
+          icon: Icons.local_fire_department_rounded,
+          color: const Color(0xFFEA580C),
+          unread: !readIds.contains('demo-1'),
+        ),
+        _NotifItem(
+          id: 'demo-2',
+          group: 'Hari Ini',
+          title: '3 Soal di Bank Salah Siap Diulang',
+          body: 'Persamaan Kuadrat dan Hukum Newton II sudah masuk jadwal review.',
+          time: '2 jam lalu',
+          icon: Icons.bookmark_rounded,
+          color: ScryblColors.primary,
+          unread: !readIds.contains('demo-2'),
+        ),
+        _NotifItem(
+          id: 'demo-3',
+          group: 'Minggu Ini',
+          title: 'Tantangan 1v1 dari Rafi',
+          body: 'Rafi menantangmu di kuis cepat Fungsi Kuadrat (5 soal).',
+          time: 'Kemarin',
+          icon: Icons.groups_rounded,
+          color: ScryblColors.indigo,
+          unread: false,
+        ),
+        _NotifItem(
+          id: 'demo-4',
+          group: 'Minggu Ini',
+          title: 'Target Mingguan Tercapai',
+          body: 'Kamu sudah menyelesaikan 18 pelajaran minggu ini. +50 XP bonus!',
+          time: '2 hari lalu',
+          icon: Icons.check_circle_rounded,
+          color: ScryblColors.success,
+          unread: false,
+        ),
+      ];
 
   final List<_NotifItem> _items = [];
+  final Set<String> _localReadIds = <String>{};
   bool _loading = false;
 
   @override
   void initState() {
     super.initState();
+    _loading = true;
+    _initNotifications();
+  }
+
+  Future<void> _initNotifications() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getStringList(_localReadKey);
+      if (saved != null) _localReadIds.addAll(saved);
+    } catch (_) {}
+
     if (ScryblAppState.instance.isAuthenticated) {
-      _loading = true;
-      _loadRemoteNotifications();
+      await _loadRemoteNotifications();
     } else {
-      _items.addAll(_demoItems);
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _items
+          ..clear()
+          ..addAll(_buildDemoItems(_localReadIds));
+      });
+      _syncUnread();
     }
+  }
+
+  Future<void> _persistLocalReadIds() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_localReadKey, _localReadIds.toList());
+    } catch (_) {}
   }
 
   Future<void> _loadRemoteNotifications() async {
@@ -76,6 +108,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         final isChallenge = n.type == 'challenge';
         final isSuccess = n.type == 'reward' || n.type == 'success';
         return _NotifItem(
+          id: n.id,
           group: 'Hari Ini',
           title: n.title,
           body: n.body,
@@ -94,7 +127,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   : isSuccess
                       ? ScryblColors.success
                       : ScryblColors.primary,
-          unread: !n.isRead,
+          unread: !n.isRead && !_localReadIds.contains(n.id),
         );
       }).toList();
       setState(() {
@@ -118,9 +151,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() {
       for (final item in _items) {
         item.unread = false;
+        _localReadIds.add(item.id);
       }
     });
     _syncUnread();
+    _persistLocalReadIds();
     if (ScryblAppState.instance.isAuthenticated) {
       RetentionRepository.instance.markAllNotificationsRead().catchError((_) {});
     }
@@ -216,8 +251,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               : ScryblColors.surface,
           child: InkWell(
             onTap: () {
+              if (!item.unread) return;
               setState(() => item.unread = false);
+              _localReadIds.add(item.id);
               _syncUnread();
+              _persistLocalReadIds();
+              if (ScryblAppState.instance.isAuthenticated) {
+                RetentionRepository.instance.markNotificationRead(item.id).catchError((_) {});
+              }
             },
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -308,6 +349,7 @@ class _SectionHeader extends StatelessWidget {
 
 class _NotifItem {
   _NotifItem({
+    required this.id,
     required this.group,
     required this.title,
     required this.body,
@@ -317,6 +359,7 @@ class _NotifItem {
     required this.unread,
   });
 
+  final String id;
   final String group;
   final String title;
   final String body;

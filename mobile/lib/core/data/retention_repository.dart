@@ -310,6 +310,11 @@ class RetentionRepository {
         .toList();
   }
 
+  Future<void> markNotificationRead(String id) async {
+    if (id.isEmpty) return;
+    await _api.post('/notifications/$id/read');
+  }
+
   Future<void> markAllNotificationsRead() async {
     await _api.post('/notifications/read-all');
   }
