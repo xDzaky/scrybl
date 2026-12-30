@@ -167,26 +167,40 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _items.isEmpty
-              ? const ScryblEmptyState(
-                  icon: Icons.notifications_off_outlined,
-                  title: 'Belum Ada Notifikasi',
-                  description: 'Pengingat streak, jadwal review, dan tantangan teman akan muncul di sini.',
-                )
-              : ListView(
-              children: [
-                if (todayItems.isNotEmpty) ...[
-                  const _SectionHeader(label: 'Hari Ini'),
-                  ..._buildGroup(todayItems),
-                ],
-                if (weekItems.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  const _SectionHeader(label: 'Minggu Ini'),
-                  ..._buildGroup(weekItems),
-                ],
-                const SizedBox(height: 24),
-              ],
+          ? const ScryblShimmerList(itemCount: 5)
+          : RefreshIndicator(
+              onRefresh: () async {
+                if (ScryblAppState.instance.isAuthenticated) {
+                  await _loadRemoteNotifications();
+                }
+              },
+              child: _items.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: const [
+                        SizedBox(height: 80),
+                        ScryblEmptyState(
+                          icon: Icons.notifications_off_outlined,
+                          title: 'Belum Ada Notifikasi',
+                          description: 'Pengingat streak, jadwal review, dan tantangan teman akan muncul di sini.',
+                        ),
+                      ],
+                    )
+                  : ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        if (todayItems.isNotEmpty) ...[
+                          const _SectionHeader(label: 'Hari Ini'),
+                          ..._buildGroup(todayItems),
+                        ],
+                        if (weekItems.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          const _SectionHeader(label: 'Minggu Ini'),
+                          ..._buildGroup(weekItems),
+                        ],
+                        const SizedBox(height: 24),
+                      ],
+                    ),
             ),
     );
   }

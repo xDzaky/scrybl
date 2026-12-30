@@ -3,6 +3,7 @@ import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/extras_repository.dart';
 import '../../core/state/scrybl_app_state.dart';
+import '../../core/widgets/scrybl_state_views.dart';
 
 class StudyGroupScreen extends StatefulWidget {
   const StudyGroupScreen({super.key});
@@ -13,19 +14,29 @@ class StudyGroupScreen extends StatefulWidget {
 
 class _StudyGroupScreenState extends State<StudyGroupScreen> {
   final _codeCtrl = TextEditingController();
+  bool _loading = false;
 
   @override
   void initState() {
     super.initState();
+    if (ScryblAppState.instance.isAuthenticated) {
+      _loading = true;
+    }
     _loadRemoteGroups();
   }
 
   Future<void> _loadRemoteGroups() async {
-    if (!ScryblAppState.instance.isAuthenticated) return;
+    if (!ScryblAppState.instance.isAuthenticated) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
     try {
       final res = await ExtrasRepository.instance.getStudyGroups();
       final raw = res['groups'];
-      if (!mounted || raw is! List || raw.isEmpty) return;
+      if (!mounted || raw is! List) {
+        if (mounted) setState(() => _loading = false);
+        return;
+      }
       final loaded = <StudyGroup>[];
       for (final g in raw) {
         if (g is! Map) continue;
@@ -56,12 +67,11 @@ class _StudyGroupScreenState extends State<StudyGroupScreen> {
           ),
         );
       }
-      if (loaded.isNotEmpty) {
-        ScryblAppState.instance.joinedGroups = loaded;
-        setState(() {});
-      }
+      ScryblAppState.instance.joinedGroups = loaded;
+      if (mounted) setState(() => _loading = false);
     } catch (_) {
       // Tetap gunakan daftar grup lokal bila offline.
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -160,76 +170,92 @@ class _StudyGroupScreenState extends State<StudyGroupScreen> {
               ),
             ],
           ),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-            children: [
-              // Join via kode kelas
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFE6EBF3)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Gabung via Kode Kelas', style: ScryblTypography.display(15)),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Coba kode demo: SCRYBL atau IPA12',
-                      style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _codeCtrl,
-                            textCapitalization: TextCapitalization.characters,
-                            decoration: InputDecoration(
-                              hintText: 'Kode kelas...',
-                              filled: true,
-                              fillColor: const Color(0xFFF6F8FC),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 12,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          body: RefreshIndicator(
+            onRefresh: _loadRemoteGroups,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+              children: [
+                // Join via kode kelas
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0xFFE6EBF3)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Gabung via Kode Kelas', style: ScryblTypography.display(15)),
+                      const SizedBox(height: 4),
+                      Text(
+                        state.isAuthenticated
+                            ? 'Masukkan kode kelas dari teman atau gurumu'
+                            : 'Coba kode demo: SCRYBL atau IPA12',
+                        style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _codeCtrl,
+                              textCapitalization: TextCapitalization.characters,
+                              decoration: InputDecoration(
+                                hintText: 'Kode kelas...',
+                                filled: true,
+                                fillColor: const Color(0xFFF6F8FC),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 12,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          height: 46,
-                          child: FilledButton(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: ScryblColors.primary,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            height: 46,
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: ScryblColors.primary,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
+                              onPressed: () => _join(state),
+                              child: const Text('Gabung'),
                             ),
-                            onPressed: () => _join(state),
-                            child: const Text('Gabung'),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              Text('Kelas Saya (${state.joinedGroups.length})',
-                  style: ScryblTypography.display(16)),
-              const SizedBox(height: 10),
-              for (final group in state.joinedGroups) ...[
+                const SizedBox(height: 18),
+                Text('Kelas Saya (${state.joinedGroups.length})',
+                    style: ScryblTypography.display(16)),
+                const SizedBox(height: 10),
+                if (_loading)
+                  const ScryblShimmerList(itemCount: 3)
+                else if (state.joinedGroups.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 28),
+                    child: ScryblEmptyState(
+                      icon: Icons.groups_2_outlined,
+                      title: 'Belum Ada Grup Belajar',
+                      description: 'Gabung memakai kode kelas atau buat grup baru di tombol pojok kanan atas.',
+                    ),
+                  ),
+                for (final group in state.joinedGroups) ...[
                 Container(
                   margin: const EdgeInsets.only(bottom: 14),
                   padding: const EdgeInsets.all(16),
@@ -360,6 +386,7 @@ class _StudyGroupScreenState extends State<StudyGroupScreen> {
                 ),
               ],
             ],
+          ),
           ),
         );
       },

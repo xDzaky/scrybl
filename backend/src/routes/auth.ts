@@ -48,7 +48,7 @@ authRoutes.post('/auth/register', async (c) => {
       crypto.randomUUID(),
       userId,
       'Selamat datang di Scrybl!',
-      'Aru siap menemani materi teksmu. Yuk mulai 3-Min Daily Warmup hari ini.',
+      'Dazi siap menemani materi teksmu. Yuk mulai 3-Min Daily Warmup hari ini.',
       'welcome'
     ),
   ]);

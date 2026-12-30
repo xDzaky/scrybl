@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_animations.dart';
+import '../../core/widgets/scrybl_state_views.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -15,13 +17,31 @@ class HomeScreen extends StatelessWidget {
       listenable: ScryblAppState.instance,
       builder: (context, _) {
         final state = ScryblAppState.instance;
+        final isNewUser = state.totalXp == 0 && state.dailyCompleted == 0 && state.streakDays == 0;
         return Scaffold(
           backgroundColor: const Color(0xFFF4F7FC),
           body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 26),
-              children: [
-                // Header: Avatar + Sapaan + Notifikasi + Streak Pill
+            child: RefreshIndicator(
+              onRefresh: () async {
+                if (state.isAuthenticated) {
+                  await state.syncFromBackend();
+                }
+              },
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 26),
+                children: [
+                  if (state.lastSyncError != null) ...[
+                    ScryblOfflineBanner(
+                      message: ScryblStrings.tr(
+                        'Mode offline • Menampilkan data lokal',
+                        'Offline mode • Showing local data',
+                      ),
+                      onRetry: () => state.syncFromBackend(),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  // Header: Avatar + Sapaan + Notifikasi + Streak Pill
                 Row(
                   children: [
                     GestureDetector(
@@ -83,13 +103,13 @@ class HomeScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Halo, ${state.displayName}',
+                            ScryblStrings.tr('Halo, ${state.displayName}', 'Hello, ${state.displayName}'),
                             style: ScryblTypography.body(12.5, color: ScryblColors.inkMuted),
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 1),
                           Text(
-                            'Siap lanjut belajar?',
+                            ScryblStrings.tr('Siap lanjut belajar?', 'Ready to learn?'),
                             style: ScryblTypography.display(19.5, color: ScryblColors.ink),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -346,13 +366,29 @@ class HomeScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 14),
                               Text(
-                                '3 Soal Cepat dari Bab\n"Review Needed"',
+                                isNewUser
+                                    ? ScryblStrings.tr(
+                                        'Mulai 3 Soal Pemanasan\nuntuk Bangun Streak!',
+                                        'Start 3 Warmup Questions\nto Build Your Streak!',
+                                      )
+                                    : ScryblStrings.tr(
+                                        '3 Soal Cepat dari Bab\n"Review Needed"',
+                                        '3 Quick Questions from\n"Review Needed"',
+                                      ),
                                 style: ScryblTypography.display(20, color: Colors.white)
                                     .copyWith(height: 1.22),
                               ),
                               const SizedBox(height: 7),
                               Text(
-                                'Menjaga streak tetap aktif sebelum tidur.',
+                                isNewUser
+                                    ? ScryblStrings.tr(
+                                        'Kenali levelmu dan raih XP pertamamu hari ini.',
+                                        'Find your level and earn your first XP today.',
+                                      )
+                                    : ScryblStrings.tr(
+                                        'Menjaga streak tetap aktif sebelum tidur.',
+                                        'Keep your streak alive before bed.',
+                                      ),
                                 style: ScryblTypography.body(
                                   12.5,
                                   color: Colors.white.withValues(alpha: 0.86),
@@ -409,11 +445,14 @@ class HomeScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Lanjutkan Materi', style: ScryblTypography.display(16.5)),
+                    Text(
+                      ScryblStrings.tr('Lanjutkan Materi', 'Continue Learning'),
+                      style: ScryblTypography.display(16.5),
+                    ),
                     GestureDetector(
                       onTap: () => state.setMainTabIndex(1),
                       child: Text(
-                        'Lihat semua',
+                        ScryblStrings.tr('Lihat semua', 'See all'),
                         style: ScryblTypography.body(
                           12.5,
                           weight: FontWeight.w700,
@@ -425,7 +464,10 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 GestureDetector(
-                  onTap: () => Navigator.pushNamed(context, ScryblRoutes.textLesson),
+                  onTap: () {
+                    state.setLastOpenedLesson(state.lastOpenedSubject, state.lastOpenedTopic);
+                    Navigator.pushNamed(context, ScryblRoutes.textLesson);
+                  },
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
@@ -452,7 +494,9 @@ class HomeScreen extends StatelessWidget {
                           ),
                           alignment: Alignment.center,
                           child: Text(
-                            'x²',
+                            state.lastOpenedSubject.toLowerCase().contains('matematika')
+                                ? 'x²'
+                                : state.lastOpenedSubject.substring(0, 2).toUpperCase(),
                             style: ScryblTypography.display(20, color: state.accentColor),
                           ),
                         ),
@@ -465,7 +509,7 @@ class HomeScreen extends StatelessWidget {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      'Persamaan Kuadrat',
+                                      state.lastOpenedTopic,
                                       style: ScryblTypography.body(
                                         14,
                                         weight: FontWeight.w700,
@@ -480,7 +524,7 @@ class HomeScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                'Matematika • Tap-to-Explain & Feynman',
+                                '${state.lastOpenedSubject} • Tap-to-Explain & Feynman',
                                 style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -493,7 +537,7 @@ class HomeScreen extends StatelessWidget {
                                       child: TweenAnimationBuilder<double>(
                                         tween: Tween(
                                           begin: 0,
-                                          end: state.subjectProgress('Matematika'),
+                                          end: state.subjectProgress(state.lastOpenedSubject),
                                         ),
                                         duration: const Duration(milliseconds: 850),
                                         curve: Curves.easeOutCubic,
@@ -509,7 +553,7 @@ class HomeScreen extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 10),
                                   Text(
-                                    '${(state.subjectProgress('Matematika') * 100).round()}%',
+                                    '${(state.subjectProgress(state.lastOpenedSubject) * 100).round()}%',
                                     style: ScryblTypography.body(
                                       11.5,
                                       weight: FontWeight.w700,
@@ -649,6 +693,7 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
             ),
           ),
         );

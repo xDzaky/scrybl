@@ -202,6 +202,11 @@ class ScryblAppState extends ChangeNotifier {
   // Catatan per paragraf (Inline Comment di Text Lesson)
   Map<String, String> paragraphNotes = {};
 
+  // Materi terakhir dibuka & durasi belajar harian (YYYY-MM-DD -> menit)
+  String lastOpenedSubject = 'Matematika';
+  String lastOpenedTopic = 'Persamaan Kuadrat';
+  Map<String, int> dailyStudyMinutes = {};
+
   // Pengaturan Belajar & Aplikasi (real-time)
   bool dailyReminder = true;
   int reminderHour = 19;
@@ -421,6 +426,14 @@ class ScryblAppState extends ChangeNotifier {
         });
       }
 
+      final minsRaw = prefs.getString('dailyStudyMinutes');
+      if (minsRaw != null && minsRaw.isNotEmpty) {
+        final decoded = jsonDecode(minsRaw) as Map<String, dynamic>;
+        dailyStudyMinutes = decoded.map((k, v) => MapEntry(k, (v as num).toInt()));
+      }
+      lastOpenedSubject = prefs.getString('lastOpenedSubject') ?? lastOpenedSubject;
+      lastOpenedTopic = prefs.getString('lastOpenedTopic') ?? lastOpenedTopic;
+
       final plansRaw = prefs.getString('studyPlans');
       if (plansRaw != null && plansRaw.isNotEmpty) {
         final decoded = jsonDecode(plansRaw) as Map<String, dynamic>;
@@ -497,6 +510,9 @@ class ScryblAppState extends ChangeNotifier {
         'masteredNodesBySubject',
         jsonEncode(masteredNodesBySubject.map((k, v) => MapEntry(k, v.toList()))),
       );
+      await prefs.setString('dailyStudyMinutes', jsonEncode(dailyStudyMinutes));
+      await prefs.setString('lastOpenedSubject', lastOpenedSubject);
+      await prefs.setString('lastOpenedTopic', lastOpenedTopic);
       await prefs.setString(
         'studyPlans',
         jsonEncode(studyPlans.map((k, v) => MapEntry(k, v.map((e) => e.toJson()).toList()))),
@@ -540,6 +556,7 @@ class ScryblAppState extends ChangeNotifier {
       totalXp += 50;
       xpToday += 50;
       dailyCompleted = (dailyCompleted + 1).clamp(0, dailyTarget);
+      recordStudyMinutes(10, commit: false);
       if (subject.contains('Sains')) {
         advanceQuest('q1');
       }
@@ -554,6 +571,45 @@ class ScryblAppState extends ChangeNotifier {
       unawaited(_safeCompleteLesson(remoteLessonId));
     }
     return unlockedCert;
+  }
+
+  String _dateKey(DateTime dt) {
+    final y = dt.year.toString().padLeft(4, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  /// Menyimpan materi terakhir yang dibuka user agar kartu "Lanjutkan Materi" dinamis.
+  void setLastOpenedLesson(String subject, String topic) {
+    if (lastOpenedSubject == subject && lastOpenedTopic == topic) return;
+    lastOpenedSubject = subject;
+    lastOpenedTopic = topic;
+    _commit();
+  }
+
+  /// Mencatat durasi belajar harian (menit) untuk grafik Learning Insights 7 hari terakhir.
+  void recordStudyMinutes(int minutes, {bool commit = true}) {
+    if (minutes <= 0) return;
+    final key = _dateKey(DateTime.now());
+    dailyStudyMinutes[key] = (dailyStudyMinutes[key] ?? 0) + minutes;
+    if (commit) _commit();
+  }
+
+  /// Mengembalikan daftar 7 hari terakhir (lama -> hari ini) berisi (label, menit, isToday).
+  List<({String label, int minutes, bool isToday})> last7DaysMinutes() {
+    const dayLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return List.generate(7, (i) {
+      final dt = today.subtract(Duration(days: 6 - i));
+      final key = _dateKey(dt);
+      return (
+        label: dayLabels[dt.weekday - 1],
+        minutes: dailyStudyMinutes[key] ?? 0,
+        isToday: i == 6,
+      );
+    });
   }
 
   Future<void> _safeCompleteLesson(String lessonId) async {
@@ -1191,6 +1247,9 @@ class ScryblAppState extends ChangeNotifier {
     masteredNodesBySubject = {};
     completedSubjects = {};
     paragraphNotes = {};
+    dailyStudyMinutes = {};
+    lastOpenedSubject = 'Matematika';
+    lastOpenedTopic = 'Persamaan Kuadrat';
     unreadNotifications = 0;
     weeklyQuests = [];
     studyPlans = {};

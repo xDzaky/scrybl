@@ -89,33 +89,33 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Riwayat Ujian')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          ScryblCard(
-            color: ScryblColors.primarySoft,
-            borderColor: ScryblColors.primaryBorder,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Rata-rata Skor', style: ScryblTypography.body(12, color: ScryblColors.inkSecondary)),
-                    Text(_avgText, style: ScryblTypography.display(22, color: ScryblColors.primary)),
-                  ],
-                ),
-                ScryblPill(label: '$_sessionCount Sesi Selesai'),
-              ],
+      body: RefreshIndicator(
+        onRefresh: _loadHistory,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          children: [
+            ScryblCard(
+              color: ScryblColors.primarySoft,
+              borderColor: ScryblColors.primaryBorder,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Rata-rata Skor', style: ScryblTypography.body(12, color: ScryblColors.inkSecondary)),
+                      Text(_avgText, style: ScryblTypography.display(22, color: ScryblColors.primary)),
+                    ],
+                  ),
+                  ScryblPill(label: '$_sessionCount Sesi Selesai'),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 14),
-          if (_loading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 32),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_sessions.isEmpty)
+            const SizedBox(height: 14),
+            if (_loading)
+              const ScryblShimmerList(itemCount: 3, itemHeight: 102)
+            else if (_sessions.isEmpty)
             const ScryblEmptyState(
               icon: Icons.history_edu_outlined,
               title: 'Belum Ada Riwayat Ujian',
@@ -159,6 +159,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen> {
             onPressed: () => Navigator.pushNamed(context, ScryblRoutes.examSimulator),
           ),
         ],
+      ),
       ),
     );
   }

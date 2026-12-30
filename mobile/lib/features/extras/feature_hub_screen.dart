@@ -84,7 +84,7 @@ class FeatureHubScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              _SectionLabel('ALAT BELAJAR'),
+              const _SectionLabel('ALAT BELAJAR'),
               _MenuCard(
                 items: [
                   _HubItem(
@@ -115,7 +115,7 @@ class FeatureHubScreen extends StatelessWidget {
               ),
               const SizedBox(height: 18),
 
-              _SectionLabel('KOMUNITAS & TANTANGAN'),
+              const _SectionLabel('KOMUNITAS & TANTANGAN'),
               _MenuCard(
                 items: [
                   _HubItem(
@@ -150,7 +150,7 @@ class FeatureHubScreen extends StatelessWidget {
               ),
               const SizedBox(height: 18),
 
-              _SectionLabel('PENCAPAIAN & BERBAGI'),
+              const _SectionLabel('PENCAPAIAN & BERBAGI'),
               _MenuCard(
                 items: [
                   _HubItem(
@@ -174,7 +174,7 @@ class FeatureHubScreen extends StatelessWidget {
               ),
               const SizedBox(height: 18),
 
-              _SectionLabel('LAYAR UTAMA HP'),
+              const _SectionLabel('LAYAR UTAMA HP'),
               _MenuCard(
                 items: [
                   _HubItem(

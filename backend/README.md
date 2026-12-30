@@ -152,7 +152,7 @@ Seluruh data di database D1 bisa di-**CRUD langsung lewat API** menggunakan **`X
 ### Base URL & Header Wajib
 ```http
 Base URL: https://scrybl-admin.pages.dev/api
-X-Admin-Key: 695756b3fd97769535b95c0200ac4ec3cb833a1ad909c83b
+X-Admin-Key: <ADMIN_API_KEY_DARI_WRANGLER_SECRET>
 Content-Type: application/json
 ```
 
@@ -179,7 +179,7 @@ Content-Type: application/json
 Setel variabel di terminal lokal tim / AI agent:
 ```bash
 export SCRYBL_API="https://scrybl-admin.pages.dev/api"
-export SCRYBL_ADMIN_KEY="695756b3fd97769535b95c0200ac4ec3cb833a1ad909c83b"
+export SCRYBL_ADMIN_KEY="<ADMIN_API_KEY_DARI_WRANGLER_SECRET>"
 ```
 
 #### A. Membaca Data (`GET`)

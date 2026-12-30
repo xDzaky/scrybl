@@ -138,55 +138,55 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen> {
         automaticallyImplyLeading: widget.showBack,
         title: const Text('Bank Salah Otomatis'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          ScryblCard(
-            color: ScryblColors.hintBg,
-            borderColor: ScryblColors.hintBorder,
-            child: Row(
-              children: [
-                const AruSpeechCard(pose: AruPose.defaultPose, showBubble: false, avatarSize: 54),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        all.isEmpty ? 'Belum Ada Soal Salah' : '${all.length} Soal Siap Dibedah',
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: ScryblColors.hintInk),
-                      ),
-                      const SizedBox(height: 2),
-                      const Text(
-                        'Jadwal spaced repetition aktif agar kesalahan tidak terulang.',
-                        style: TextStyle(fontSize: 12, color: ScryblColors.indigo),
-                      ),
-                    ],
+      body: RefreshIndicator(
+        onRefresh: _loadRemoteMistakes,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          children: [
+            ScryblCard(
+              color: ScryblColors.hintBg,
+              borderColor: ScryblColors.hintBorder,
+              child: Row(
+                children: [
+                  const AruSpeechCard(pose: AruPose.defaultPose, showBubble: false, avatarSize: 54),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          all.isEmpty ? 'Belum Ada Soal Salah' : '${all.length} Soal Siap Dibedah',
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: ScryblColors.hintInk),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Jadwal spaced repetition aktif agar kesalahan tidak terulang.',
+                          style: TextStyle(fontSize: 12, color: ScryblColors.indigo),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                _FilterChipButton(label: 'Semua (${all.length})', selected: _filterIndex == 0, onTap: () => setState(() => _filterIndex = 0)),
+                const SizedBox(width: 8),
+                _FilterChipButton(label: 'Review Hari Ini', selected: _filterIndex == 1, onTap: () => setState(() => _filterIndex = 1)),
               ],
             ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              _FilterChipButton(label: 'Semua (${all.length})', selected: _filterIndex == 0, onTap: () => setState(() => _filterIndex = 0)),
-              const SizedBox(width: 8),
-              _FilterChipButton(label: 'Review Hari Ini', selected: _filterIndex == 1, onTap: () => setState(() => _filterIndex = 1)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (_loading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 32),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (items.isEmpty)
-            const ScryblEmptyState(
-              icon: Icons.check_circle_outline_rounded,
-              title: 'Bank Salah Masih Kosong',
-              description: 'Selesaikan latihan atau simulasi ujian untuk melihat soal yang perlu diulas.',
-            )
+            const SizedBox(height: 12),
+            if (_loading)
+              const ScryblShimmerList(itemCount: 3, itemHeight: 118)
+            else if (items.isEmpty)
+              const ScryblEmptyState(
+                icon: Icons.check_circle_outline_rounded,
+                title: 'Bank Salah Masih Kosong',
+                description: 'Selesaikan latihan atau simulasi ujian untuk melihat soal yang perlu diulas.',
+              )
           else
             ...items.map(
               (item) => Padding(
@@ -223,6 +223,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen> {
               ),
             ),
         ],
+      ),
       ),
     );
   }

@@ -18,40 +18,40 @@ class MainShell extends StatelessWidget {
     ProfileScreen(),
   ];
 
-  static const _navItems = [
-    ScryblNavItem(
-      icon: Icons.home_outlined,
-      activeIcon: Icons.home_rounded,
-      label: 'Home',
-    ),
-    ScryblNavItem(
-      icon: Icons.menu_book_outlined,
-      activeIcon: Icons.menu_book_rounded,
-      label: 'Learn',
-    ),
-    ScryblNavItem(
-      icon: Icons.auto_awesome_outlined,
-      activeIcon: Icons.auto_awesome_rounded,
-      label: 'AI Dazi',
-    ),
-    ScryblNavItem(
-      icon: Icons.bookmark_border_rounded,
-      activeIcon: Icons.bookmark_rounded,
-      label: 'Vault',
-    ),
-    ScryblNavItem(
-      icon: Icons.person_outline_rounded,
-      activeIcon: Icons.person_rounded,
-      label: 'Profile',
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: ScryblAppState.instance,
       builder: (context, _) {
         final index = ScryblAppState.instance.mainTabIndex;
+        final isEn = ScryblAppState.instance.selectedLanguage.toLowerCase().contains('english');
+        final navItems = [
+          ScryblNavItem(
+            icon: Icons.home_outlined,
+            activeIcon: Icons.home_rounded,
+            label: isEn ? 'Home' : 'Beranda',
+          ),
+          ScryblNavItem(
+            icon: Icons.menu_book_outlined,
+            activeIcon: Icons.menu_book_rounded,
+            label: isEn ? 'Learn' : 'Belajar',
+          ),
+          const ScryblNavItem(
+            icon: Icons.auto_awesome_outlined,
+            activeIcon: Icons.auto_awesome_rounded,
+            label: 'AI Dazi',
+          ),
+          ScryblNavItem(
+            icon: Icons.bookmark_border_rounded,
+            activeIcon: Icons.bookmark_rounded,
+            label: isEn ? 'Vault' : 'Bank Salah',
+          ),
+          ScryblNavItem(
+            icon: Icons.person_outline_rounded,
+            activeIcon: Icons.person_rounded,
+            label: isEn ? 'Profile' : 'Profil',
+          ),
+        ];
         return Scaffold(
           body: AnimatedSwitcher(
             duration: const Duration(milliseconds: 220),
@@ -73,7 +73,7 @@ class MainShell extends StatelessWidget {
           ),
           bottomNavigationBar: ScryblNotchedNavBar(
             currentIndex: index,
-            items: _navItems,
+            items: navItems,
             onTap: (i) => ScryblAppState.instance.setMainTabIndex(i),
           ),
         );

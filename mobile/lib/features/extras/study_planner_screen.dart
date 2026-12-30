@@ -54,7 +54,7 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
               Text('Tambah Jadwal ($_selectedDay)', style: ScryblTypography.display(17)),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: pickedSubject,
+                initialValue: pickedSubject,
                 items: _subjects
                     .map((s) => DropdownMenuItem(value: s, child: Text(s)))
                     .toList(),

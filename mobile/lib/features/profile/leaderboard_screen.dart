@@ -4,6 +4,7 @@ import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/retention_repository.dart';
 import '../../core/state/scrybl_app_state.dart';
+import '../../core/widgets/scrybl_state_views.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
@@ -88,14 +89,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         final rawRemote = _weekly ? _remoteWeekly : _remoteMonthly;
         if (isAuth && _loading && rawRemote == null) {
           return Scaffold(
-            backgroundColor: ScryblColors.primary,
+            backgroundColor: ScryblColors.surface,
             appBar: AppBar(
-              backgroundColor: Colors.transparent,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              title: const Text('Liga Cobalt • Peringkat', style: TextStyle(color: Colors.white)),
+              title: const Text('Liga Cobalt • Peringkat'),
             ),
-            body: const Center(child: CircularProgressIndicator(color: Colors.white)),
+            body: const ScryblShimmerList(itemCount: 6),
           );
         }
 
@@ -276,9 +274,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                     color: ScryblColors.surface,
                     borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
                   ),
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-                    children: [
+                  child: RefreshIndicator(
+                    onRefresh: () => _loadLeaderboard(weekly: _weekly),
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                      children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -360,6 +361,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                         );
                       }),
                     ],
+                  ),
                   ),
                 ),
               ),

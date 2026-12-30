@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
+import '../../core/widgets/scrybl_state_views.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -14,222 +16,251 @@ class ProfileScreen extends StatelessWidget {
       listenable: ScryblAppState.instance,
       builder: (context, _) {
         final state = ScryblAppState.instance;
-        final hasActivity = state.totalXp > 0 || state.xpToday > 0 || state.streakDays > 0;
-        final weekly = hasActivity
-            ? const [
-                ('Sen', 0.65, '38m'),
-                ('Sel', 0.85, '52m'),
-                ('Rab', 0.45, '26m'),
-                ('Kam', 0.96, '64m'),
-                ('Jum', 0.72, '44m'),
-                ('Sab', 0.25, '15m'),
-                ('Min', 0.60, '36m'),
-              ]
-            : const [
-                ('Sen', 0.04, '0m'),
-                ('Sel', 0.04, '0m'),
-                ('Rab', 0.04, '0m'),
-                ('Kam', 0.04, '0m'),
-                ('Jum', 0.04, '0m'),
-                ('Sab', 0.04, '0m'),
-                ('Min', 0.04, '0m'),
-              ];
+        final days = state.last7DaysMinutes();
+        final totalMinutes = days.fold<int>(0, (sum, d) => sum + d.minutes);
+        final maxMinutes = days.fold<int>(0, (m, d) => d.minutes > m ? d.minutes : m);
+        final hasActivity = totalMinutes > 0 || state.totalXp > 0 || state.xpToday > 0 || state.streakDays > 0;
+        final bestDay = totalMinutes > 0
+            ? days.reduce((a, b) => a.minutes >= b.minutes ? a : b)
+            : null;
+        String formatTotal(int mins) {
+          if (mins <= 0) return '0m';
+          final h = mins ~/ 60;
+          final m = mins % 60;
+          if (h == 0) return '${m}m';
+          return '${h}j ${m}m';
+        }
+        final weekly = days.map((d) {
+          final ratio = maxMinutes > 0 ? (d.minutes / maxMinutes).clamp(0.06, 1.0) : 0.04;
+          return (
+            label: d.label,
+            ratio: ratio,
+            duration: '${d.minutes}m',
+            isPeak: bestDay != null && d.label == bestDay.label && d.minutes > 0 && d.minutes == maxMinutes,
+            isStrong: maxMinutes > 0 && (d.minutes / maxMinutes) > 0.7,
+          );
+        }).toList();
         return Scaffold(
-          appBar: AppBar(title: const Text('Profil & Pengaturan')),
-          body: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              ScryblCard(
-                onTap: () => Navigator.pushNamed(context, ScryblRoutes.editProfile),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 30,
-                      backgroundColor: ScryblColors.primary,
-                      backgroundImage: state.avatarBytes != null ? MemoryImage(state.avatarBytes!) : null,
-                      child: state.avatarBytes == null
-                          ? Text(
-                              state.initials,
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 19),
-                            )
-                          : null,
+          appBar: AppBar(title: Text(ScryblStrings.tr('Profil & Pengaturan', 'Profile & Settings'))),
+          body: RefreshIndicator(
+            onRefresh: () async {
+              if (state.isAuthenticated) {
+                await state.syncFromBackend();
+              }
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (state.lastSyncError != null) ...[
+                  ScryblOfflineBanner(
+                    message: ScryblStrings.tr(
+                      'Mode offline • Menampilkan data lokal',
+                      'Offline mode • Showing local data',
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(state.displayName, style: ScryblTypography.display(18)),
-                          Text('Liga Cobalt • ${state.totalXp} XP', style: ScryblTypography.body(12, color: ScryblColors.inkMuted)),
-                          Text(
-                            state.studyGoal,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: ScryblTypography.body(11, color: ScryblColors.inkSecondary),
-                          ),
-                        ],
+                    onRetry: () => state.syncFromBackend(),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                ScryblCard(
+                  onTap: () => Navigator.pushNamed(context, ScryblRoutes.editProfile),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 30,
+                        backgroundColor: ScryblColors.primary,
+                        backgroundImage: state.avatarBytes != null ? MemoryImage(state.avatarBytes!) : null,
+                        child: state.avatarBytes == null
+                            ? Text(
+                                state.initials,
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 19),
+                              )
+                            : null,
                       ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(colors: [Color(0xFFFFF7ED), Color(0xFFFEF3C7)]),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: const Color(0xFFFDBA74)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.local_fire_department_rounded, size: 14, color: Color(0xFFEA580C)),
-                          const SizedBox(width: 3),
-                          Text(
-                            '${state.streakDays} Hari',
-                            style: ScryblTypography.body(11, weight: FontWeight.w800, color: const Color(0xFF9A3412)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              // Upgraded Learning Insights Card
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFE6EBF3)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: ScryblColors.ink.withValues(alpha: 0.04),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Learning Insights', style: ScryblTypography.display(15.5)),
-                            Text('Aktivitas belajar 7 hari terakhir', style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted)),
+                            Text(state.displayName, style: ScryblTypography.display(18)),
+                            Text('Liga Cobalt • ${state.totalXp} XP', style: ScryblTypography.body(12, color: ScryblColors.inkMuted)),
+                            Text(
+                              state.studyGoal,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: ScryblTypography.body(11, color: ScryblColors.inkSecondary),
+                            ),
                           ],
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: ScryblColors.successBg,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(colors: [Color(0xFFFFF7ED), Color(0xFFFEF3C7)]),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: const Color(0xFFFDBA74)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.local_fire_department_rounded, size: 14, color: Color(0xFFEA580C)),
+                            const SizedBox(width: 3),
+                            Text(
+                              ScryblStrings.tr('${state.streakDays} Hari', '${state.streakDays} Days'),
+                              style: ScryblTypography.body(11, weight: FontWeight.w800, color: const Color(0xFF9A3412)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                // Upgraded Learning Insights Card (real dailyStudyMinutes)
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFE6EBF3)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: ScryblColors.ink.withValues(alpha: 0.04),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(Icons.trending_up_rounded, size: 13, color: ScryblColors.successInk),
-                              const SizedBox(width: 3),
+                              Text('Learning Insights', style: ScryblTypography.display(15.5)),
                               Text(
-                                hasActivity ? '+18%' : '0%',
-                                style: ScryblTypography.body(11, weight: FontWeight.w700, color: ScryblColors.successInk),
+                                ScryblStrings.tr('Aktivitas belajar 7 hari terakhir', 'Last 7 days study activity'),
+                                style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
                               ),
                             ],
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    // Summary chips row
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _InsightChip(label: 'Total Minggu Ini', value: hasActivity ? '4j 35m' : '0m', color: ScryblColors.primary),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _InsightChip(label: 'Hari Terbaik', value: hasActivity ? 'Kam • 64m' : '-', color: ScryblColors.indigo),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    // Gradient bar chart dengan label durasi di atas bar
-                    SizedBox(
-                      height: 126,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: weekly.map((d) {
-                          final (label, ratio, duration) = d;
-                          final isPeak = hasActivity && label == 'Kam';
-                          final isStrong = hasActivity && ratio > 0.7;
-                          return Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.end,
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: ScryblColors.successBg,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
+                                const Icon(Icons.trending_up_rounded, size: 13, color: ScryblColors.successInk),
+                                const SizedBox(width: 3),
                                 Text(
-                                  duration,
-                                  style: ScryblTypography.body(
-                                    9.5,
-                                    weight: isPeak ? FontWeight.w800 : FontWeight.w500,
-                                    color: isPeak ? ScryblColors.primary : ScryblColors.inkMuted,
-                                  ),
+                                  totalMinutes > 0 ? '${days.where((d) => d.minutes > 0).length}/7 hr' : '0/7 hr',
+                                  style: ScryblTypography.body(11, weight: FontWeight.w700, color: ScryblColors.successInk),
                                 ),
-                                const SizedBox(height: 4),
-                                Expanded(
-                                  child: Align(
-                                    alignment: Alignment.bottomCenter,
-                                    child: TweenAnimationBuilder<double>(
-                                      tween: Tween(begin: 0.0, end: ratio),
-                                      duration: const Duration(milliseconds: 700),
-                                      curve: Curves.easeOutCubic,
-                                      builder: (_, val, __) => FractionallySizedBox(
-                                        heightFactor: val,
-                                        child: Container(
-                                          width: 22,
-                                          decoration: BoxDecoration(
-                                            gradient: LinearGradient(
-                                              begin: Alignment.bottomCenter,
-                                              end: Alignment.topCenter,
-                                              colors: isPeak
-                                                  ? const [ScryblColors.primary, ScryblColors.indigo]
-                                                  : isStrong
-                                                      ? const [Color(0xFF3B82F6), Color(0xFF60A5FA)]
-                                                      : const [Color(0xFFDBEAFE), Color(0xFFBFDBFE)],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      // Summary chips row
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _InsightChip(
+                              label: ScryblStrings.tr('Total Minggu Ini', 'This Week'),
+                              value: formatTotal(totalMinutes),
+                              color: ScryblColors.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _InsightChip(
+                              label: ScryblStrings.tr('Hari Terbaik', 'Best Day'),
+                              value: bestDay != null ? '${bestDay.label} • ${bestDay.minutes}m' : '-',
+                              color: ScryblColors.indigo,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      // Gradient bar chart dengan label durasi real di atas bar
+                      SizedBox(
+                        height: 126,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: weekly.map((d) {
+                            return Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    d.duration,
+                                    style: ScryblTypography.body(
+                                      9.5,
+                                      weight: d.isPeak ? FontWeight.w800 : FontWeight.w500,
+                                      color: d.isPeak ? ScryblColors.primary : ScryblColors.inkMuted,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Expanded(
+                                    child: Align(
+                                      alignment: Alignment.bottomCenter,
+                                      child: TweenAnimationBuilder<double>(
+                                        tween: Tween(begin: 0.0, end: d.ratio),
+                                        duration: const Duration(milliseconds: 700),
+                                        curve: Curves.easeOutCubic,
+                                        builder: (_, val, __) => FractionallySizedBox(
+                                          heightFactor: val,
+                                          child: Container(
+                                            width: 22,
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                begin: Alignment.bottomCenter,
+                                                end: Alignment.topCenter,
+                                                colors: d.isPeak
+                                                    ? const [ScryblColors.primary, ScryblColors.indigo]
+                                                    : d.isStrong
+                                                        ? const [Color(0xFF3B82F6), Color(0xFF60A5FA)]
+                                                        : const [Color(0xFFDBEAFE), Color(0xFFBFDBFE)],
+                                              ),
+                                              borderRadius: BorderRadius.circular(8),
                                             ),
-                                            borderRadius: BorderRadius.circular(8),
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: isPeak ? ScryblColors.primarySoft : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text(
-                                    label,
-                                    style: ScryblTypography.body(
-                                      10.5,
-                                      weight: isPeak ? FontWeight.w800 : FontWeight.w500,
-                                      color: isPeak ? ScryblColors.primary : ScryblColors.inkMuted,
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: d.isPeak ? ScryblColors.primarySoft : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      d.label,
+                                      style: ScryblTypography.body(
+                                        10.5,
+                                        weight: d.isPeak ? FontWeight.w800 : FontWeight.w500,
+                                        color: d.isPeak ? ScryblColors.primary : ScryblColors.inkMuted,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
               const SizedBox(height: 14),
               ScryblCard(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -387,6 +418,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
             ],
+          ),
           ),
         );
       },

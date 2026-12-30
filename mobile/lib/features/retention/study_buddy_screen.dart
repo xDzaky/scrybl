@@ -263,11 +263,18 @@ class _StudyBuddyScreenState extends State<StudyBuddyScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('Room Kuis & Fokus Live', style: ScryblTypography.display(16)),
-                  const ScryblPill(
-                    label: '10 Online',
-                    background: ScryblColors.successBg,
-                    foreground: ScryblColors.successInk,
-                  ),
+                  if (!state.isAuthenticated)
+                    const ScryblPill(
+                      label: '10 Online',
+                      background: ScryblColors.successBg,
+                      foreground: ScryblColors.successInk,
+                    )
+                  else
+                    const ScryblPill(
+                      label: 'Latihan Solo',
+                      background: ScryblColors.primarySoft,
+                      foreground: ScryblColors.primary,
+                    ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -305,16 +312,23 @@ class _StudyBuddyScreenState extends State<StudyBuddyScreen> {
                                 style: ScryblTypography.body(10, weight: FontWeight.w800, color: r.color),
                               ),
                             ),
-                            Row(
-                              children: [
-                                Icon(Icons.timer_outlined, size: 14, color: r.color),
-                                const SizedBox(width: 4),
-                                Text(
-                                  r.timer,
-                                  style: ScryblTypography.body(12, weight: FontWeight.w700, color: r.color),
-                                ),
-                              ],
-                            ),
+                            if (!state.isAuthenticated) ...[
+                              Row(
+                                children: [
+                                  Icon(Icons.timer_outlined, size: 14, color: r.color),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    r.timer,
+                                    style: ScryblTypography.body(12, weight: FontWeight.w700, color: r.color),
+                                  ),
+                                ],
+                              ),
+                            ] else ...[
+                              Text(
+                                'Siap mulai',
+                                style: ScryblTypography.body(11.5, weight: FontWeight.w600, color: ScryblColors.inkMuted),
+                              ),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 10),
@@ -324,39 +338,64 @@ class _StudyBuddyScreenState extends State<StudyBuddyScreen> {
                         const SizedBox(height: 12),
                         Row(
                           children: [
-                            ...List.generate(r.avatars.length, (i) {
-                              final init = r.avatars[i];
-                              final isMe = init == 'KM';
-                              return Padding(
-                                padding: const EdgeInsets.only(right: 6),
-                                child: CircleAvatar(
-                                  radius: 15,
-                                  backgroundColor: i == 0
-                                      ? r.color
-                                      : i == 1
-                                          ? ScryblColors.indigo
-                                          : const Color(0xFF0EA5E9),
-                                  backgroundImage: isMe && state.avatarBytes != null
-                                      ? MemoryImage(state.avatarBytes!)
-                                      : null,
-                                  child: !(isMe && state.avatarBytes != null)
-                                      ? Text(
-                                          isMe ? state.initials : init,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                              );
-                            }),
-                            const SizedBox(width: 4),
-                            Text(
-                              '+${r.online == 4 ? 0 : 1} slot tersisa',
-                              style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
-                            ),
+                            if (!state.isAuthenticated) ...[
+                              ...List.generate(r.avatars.length, (i) {
+                                final init = r.avatars[i];
+                                final isMe = init == 'KM';
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: CircleAvatar(
+                                    radius: 15,
+                                    backgroundColor: i == 0
+                                        ? r.color
+                                        : i == 1
+                                            ? ScryblColors.indigo
+                                            : const Color(0xFF0EA5E9),
+                                    backgroundImage: isMe && state.avatarBytes != null
+                                        ? MemoryImage(state.avatarBytes!)
+                                        : null,
+                                    child: !(isMe && state.avatarBytes != null)
+                                        ? Text(
+                                            isMe ? state.initials : init,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                );
+                              }),
+                              const SizedBox(width: 4),
+                              Text(
+                                '+${r.online == 4 ? 0 : 1} slot tersisa',
+                                style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
+                              ),
+                            ] else ...[
+                              CircleAvatar(
+                                radius: 15,
+                                backgroundColor: r.color,
+                                backgroundImage: state.avatarBytes != null
+                                    ? MemoryImage(state.avatarBytes!)
+                                    : null,
+                                child: state.avatarBytes == null
+                                    ? Text(
+                                        state.initials,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      )
+                                    : null,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                r.isQuiz ? 'Mode latihan cepat' : 'Fokus mandiri',
+                                style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
+                              ),
+                            ],
                             const Spacer(),
                             ElevatedButton(
                               onPressed: () {
@@ -373,7 +412,7 @@ class _StudyBuddyScreenState extends State<StudyBuddyScreen> {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 elevation: 0,
                               ),
-                              child: Text(r.isQuiz ? 'Gabung Duel' : 'Gabung'),
+                              child: Text(r.isQuiz ? (state.isAuthenticated ? 'Mulai' : 'Gabung Duel') : 'Mulai Fokus'),
                             ),
                           ],
                         ),
