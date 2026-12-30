@@ -1,0 +1,191 @@
+@import 'tailwindcss';
+
+/*
+ * Scrybl Admin — Rhombus Design System Tokens (Single Source of Truth)
+ * Light-first minimalist enterprise dashboard adapted from Rhombus v1.0.0
+ */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Rhombus Brand Palette */
+  --color-primary-lighter: #efecf4;
+  --color-primary-light: #a08cc2;
+  --color-primary: #775da6;
+  --color-primary-dark: #634c8d;
+  --color-primary-darker: #3d2f57;
+
+  --color-secondary-lighter: #feeeed;
+  --color-secondary-light: #ffb1b7;
+  --color-secondary: #f9837c;
+  --color-secondary-dark: #e86b64;
+  --color-secondary-darker: #8f3a35;
+
+  --color-info-lighter: #eaf5f7;
+  --color-info-light: #a3d1d8;
+  --color-info: #70b6c1;
+  --color-info-dark: #579ea9;
+  --color-info-darker: #2d5d65;
+
+  --color-warning-lighter: #fdf7e5;
+  --color-warning-light: #f8de95;
+  --color-warning: #f3cc5c;
+  --color-warning-dark: #dcb33f;
+  --color-warning-darker: #7d6419;
+
+  /* Surfaces */
+  --color-surface: #ffffff;
+  --color-subtle: #f9f9f9;
+  --color-muted-bg: #f3f3f3;
+  --color-highlight: #ebebeb;
+
+  /* Text */
+  --color-ink-subtle: #b9b9b9;
+  --color-ink-muted: #898989;
+  --color-ink: #202020;
+
+  /* Borders */
+  --color-border-subtle: #ececec;
+  --color-border-muted: #e3e3e3;
+  --color-border-default: #dcdcdc;
+  --color-border-highlight: #c7c7c7;
+
+  /* Radii & Shadows */
+  --shadow-card: 0 1px 4px 0 rgb(0 0 0 / 0.06);
+  --shadow-dropdown: 0 4px 16px 0 rgb(0 0 0 / 0.1);
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--color-ink);
+  background-color: var(--color-subtle);
+  margin: 0;
+}
+
+/* Rhombus Card */
+.rh-card {
+  background-color: var(--color-surface);
+  border-radius: 8px;
+  box-shadow: var(--shadow-card);
+}
+
+/* Rhombus Buttons */
+.rh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 8px;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rh-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.rh-btn-primary {
+  background-color: var(--color-primary);
+  color: #ffffff;
+  border: 1px solid var(--color-primary);
+}
+.rh-btn-primary:hover:not(:disabled) {
+  background-color: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+}
+.rh-btn-outline {
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-border-default);
+}
+.rh-btn-outline:hover:not(:disabled) {
+  background-color: var(--color-subtle);
+}
+.rh-btn-danger {
+  background-color: var(--color-secondary-lighter);
+  color: var(--color-secondary-darker);
+  border: 1px solid var(--color-secondary-light);
+}
+.rh-btn-danger:hover:not(:disabled) {
+  background-color: var(--color-secondary);
+  color: #ffffff;
+}
+
+/* Rhombus Inputs */
+.rh-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+  color: var(--color-ink);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.rh-input::placeholder {
+  color: var(--color-ink-muted);
+}
+.rh-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgb(119 93 166 / 0.14);
+}
+.rh-input-subtle {
+  background-color: var(--color-subtle);
+  border-color: transparent;
+}
+.rh-input-subtle:focus {
+  background-color: var(--color-surface);
+  border-color: var(--color-primary);
+}
+
+/* Rhombus Table: borderless cells, header divider only, odd rows striped #f9f9f9 */
+.rh-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.rh-table thead th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--color-ink-muted);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-border-default);
+  white-space: nowrap;
+}
+.rh-table tbody td {
+  padding: 12px 12px;
+  vertical-align: middle;
+}
+@media (min-width: 640px) {
+  .rh-table thead th {
+    padding: 12px 16px;
+  }
+  .rh-table tbody td {
+    padding: 14px 16px;
+  }
+}
+.rh-table tbody tr:nth-of-type(odd) {
+  background-color: var(--color-subtle);
+}
+
+/* Rhombus 4px Progress Bar */
+.rh-progress-track {
+  height: 4px;
+  background-color: var(--color-border-default);
+  width: 100%;
+  overflow: hidden;
+}
+.rh-progress-fill {
+  height: 100%;
+  transition: width 300ms ease;
+}
