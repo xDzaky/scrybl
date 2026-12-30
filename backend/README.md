@@ -87,7 +87,7 @@ Frontend **tidak perlu** memegang API key Brevo — cukup panggil endpoint backe
 | `429` | `TooManyRequests` / `OtpLocked` | Cooldown 60 detik atau terlalu banyak salah input |
 | `502` | `EmailDeliveryFailed` | Brevo menolak pengiriman (cek sender/IP di dashboard Brevo) |
 
-> **Konfigurasi Brevo (`BREVO_API_KEY`):** API key **sudah aktif** terpasang sebagai **Cloudflare Worker Secret** (`BREVO_API_KEY` & `BREVO_SENDER_EMAIL=xdzakyz@gmail.com`) dan disimpan lokal di `backend/.dev.vars` (gitignored). Sengaja tidak di-commit ke Git agar tidak otomatis dicabut (*revoked*) oleh secret scanner Brevo/GitHub.
+> **Konfigurasi Brevo (`BREVO_API_KEY`):** API key **sudah aktif** terpasang sebagai **Cloudflare Worker Secret** (`BREVO_API_KEY` & `BREVO_SENDER_EMAIL=dzkyazhar29@gmail.com`) dan disimpan lokal di `backend/.dev.vars` (gitignored). Sengaja tidak di-commit ke Git agar tidak otomatis dicabut (*revoked*) oleh secret scanner Brevo/GitHub.
 
 ---
 

@@ -32,7 +32,7 @@ async function issueEmailOtp(params: {
     };
   }
 
-  const senderEmail = env.BREVO_SENDER_EMAIL?.trim() || 'xdzakyz@gmail.com';
+  const senderEmail = env.BREVO_SENDER_EMAIL?.trim() || 'dzkyazhar29@gmail.com';
   const senderName = env.BREVO_SENDER_NAME?.trim() || 'Scrybl';
 
   // Rate limit kirim ulang OTP (60 detik)
