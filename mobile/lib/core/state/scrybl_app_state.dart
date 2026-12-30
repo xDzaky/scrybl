@@ -7,6 +7,7 @@ import '../data/auth_repository.dart';
 import '../data/extras_repository.dart';
 import '../data/learning_repository.dart';
 import '../data/scrybl_api_client.dart';
+import '../services/home_widget_service.dart';
 
 class ActiveDeviceSession {
   ActiveDeviceSession({
@@ -448,6 +449,7 @@ class ScryblAppState extends ChangeNotifier {
         studyPlans = loaded;
       }
       notifyListeners();
+      unawaited(HomeWidgetService.sync(this));
     } catch (_) {
       // Aman di lingkungan test tanpa plugin platform
     }
@@ -525,6 +527,7 @@ class ScryblAppState extends ChangeNotifier {
   void _commit() {
     notifyListeners();
     _saveToDisk();
+    unawaited(HomeWidgetService.sync(this));
   }
 
   void setMainTabIndex(int index) {

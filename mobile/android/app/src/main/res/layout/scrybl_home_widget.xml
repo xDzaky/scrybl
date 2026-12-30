@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/scrybl_widget_bg_cobalt"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:paddingLeft="14dp"
+    android:paddingTop="12dp"
+    android:paddingRight="14dp"
+    android:paddingBottom="12dp">
+
+    <!-- Header: Dazi Avatar + Daily Goal + Target & Streak Counters -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/widget_dazi"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:contentDescription="Karakter Dazi Scrybl"
+            android:scaleType="centerCrop"
+            android:src="@drawable/dazi_widget" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Target Harian"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_subtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="0 Hari Streak • 0 XP"
+                android:textColor="#CBD5E1"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/scrybl_widget_badge_bg"
+            android:paddingLeft="10dp"
+            android:paddingTop="4dp"
+            android:paddingRight="10dp"
+            android:paddingBottom="4dp"
+            android:text="0/5"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- 7-Day Streak Row matching reference design -->
+    <LinearLayout
+        android:id="@+id/widget_days_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <!-- Day 0 -->
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/day_dot_0" android:layout_width="28dp" android:layout_height="28dp" android:background="@drawable/scrybl_day_idle" android:gravity="center" android:text="" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
+            <TextView android:id="@+id/day_lbl_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Sen" android:textColor="#94A3B8" android:textSize="10sp" android:textStyle="bold" />
+        </LinearLayout>
+        <!-- Day 1 -->
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/day_dot_1" android:layout_width="28dp" android:layout_height="28dp" android:background="@drawable/scrybl_day_idle" android:gravity="center" android:text="" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
+            <TextView android:id="@+id/day_lbl_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Sel" android:textColor="#94A3B8" android:textSize="10sp" android:textStyle="bold" />
+        </LinearLayout>
+        <!-- Day 2 -->
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/day_dot_2" android:layout_width="28dp" android:layout_height="28dp" android:background="@drawable/scrybl_day_idle" android:gravity="center" android:text="" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
+            <TextView android:id="@+id/day_lbl_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Rab" android:textColor="#94A3B8" android:textSize="10sp" android:textStyle="bold" />
+        </LinearLayout>
+        <!-- Day 3 -->
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/day_dot_3" android:layout_width="28dp" android:layout_height="28dp" android:background="@drawable/scrybl_day_idle" android:gravity="center" android:text="" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
+            <TextView android:id="@+id/day_lbl_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Kam" android:textColor="#94A3B8" android:textSize="10sp" android:textStyle="bold" />
+        </LinearLayout>
+        <!-- Day 4 -->
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/day_dot_4" android:layout_width="28dp" android:layout_height="28dp" android:background="@drawable/scrybl_day_idle" android:gravity="center" android:text="" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
+            <TextView android:id="@+id/day_lbl_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Jum" android:textColor="#94A3B8" android:textSize="10sp" android:textStyle="bold" />
+        </LinearLayout>
+        <!-- Day 5 -->
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/day_dot_5" android:layout_width="28dp" android:layout_height="28dp" android:background="@drawable/scrybl_day_idle" android:gravity="center" android:text="" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
+            <TextView android:id="@+id/day_lbl_5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Sab" android:textColor="#94A3B8" android:textSize="10sp" android:textStyle="bold" />
+        </LinearLayout>
+        <!-- Day 6 -->
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/day_dot_6" android:layout_width="28dp" android:layout_height="28dp" android:background="@drawable/scrybl_day_idle" android:gravity="center" android:text="" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
+            <TextView android:id="@+id/day_lbl_6" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Min" android:textColor="#94A3B8" android:textSize="10sp" android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

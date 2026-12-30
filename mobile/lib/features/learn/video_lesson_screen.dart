@@ -127,13 +127,14 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
       _errorMessage = null;
     });
 
-    final controller = VideoPlayerController.asset(
-      assetPath,
-      videoPlayerOptions: VideoPlayerOptions(
-        mixWithOthers: false,
-        allowBackgroundPlayback: false,
-      ),
+    final options = VideoPlayerOptions(
+      mixWithOthers: false,
+      allowBackgroundPlayback: false,
     );
+    final isNetworkUrl = assetPath.startsWith('http://') || assetPath.startsWith('https://');
+    final controller = isNetworkUrl
+        ? VideoPlayerController.networkUrl(Uri.parse(assetPath), videoPlayerOptions: options)
+        : VideoPlayerController.asset(assetPath, videoPlayerOptions: options);
     try {
       await controller.initialize();
       await controller.setLooping(false);
