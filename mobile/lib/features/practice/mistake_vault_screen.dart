@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/practice_repository.dart';
 import '../../core/data/scrybl_mock_data.dart';
 import '../../core/models/aru_pose.dart';
 import '../../core/models/learning_models.dart';
+import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/aru_speech_card.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
@@ -18,8 +20,51 @@ class MistakeVaultScreen extends StatefulWidget {
 
 class _MistakeVaultScreenState extends State<MistakeVaultScreen> {
   int _filterIndex = 0;
+  List<MistakeItem> _items = List.of(ScryblMockData.mistakes);
+  final Map<String, String> _remoteIdsByQuestion = {};
 
-  void _explainWithAru(MistakeItem item) {
+  @override
+  void initState() {
+    super.initState();
+    _loadRemoteMistakes();
+  }
+
+  Future<void> _loadRemoteMistakes() async {
+    if (!ScryblAppState.instance.isAuthenticated) return;
+    try {
+      final remote = await PracticeRepository.instance.getMistakes();
+      if (!mounted || remote.isEmpty) return;
+      setState(() {
+        _remoteIdsByQuestion.clear();
+        _items = remote.map((m) {
+          _remoteIdsByQuestion[m.questionPreview] = m.id;
+          return MistakeItem(
+            id: m.id,
+            subject: m.subject,
+            chapter: m.chapter,
+            questionPreview: m.questionPreview,
+            userAnswer: m.userAnswer,
+            reviewLabel: m.reviewLabel,
+            isDueToday: m.isDueToday,
+            aruExplanation: m.aruExplanation,
+          );
+        }).toList();
+      });
+    } catch (_) {
+      // Fallback ke data lokal ScryblMockData saat offline.
+    }
+  }
+
+  Future<void> _explainWithAru(MistakeItem item) async {
+    String explanation = item.aruExplanation;
+    final remoteId = _remoteIdsByQuestion[item.questionPreview];
+    if (ScryblAppState.instance.isAuthenticated && remoteId != null) {
+      try {
+        final aiText = await PracticeRepository.instance.explainMistake(remoteId);
+        if (aiText.isNotEmpty) explanation = aiText;
+      } catch (_) {}
+    }
+    if (!mounted) return;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: ScryblColors.surface,
@@ -55,10 +100,18 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen> {
             ScryblCard(
               color: ScryblColors.hintBg,
               borderColor: ScryblColors.hintBorder,
-              child: Text(item.aruExplanation, style: ScryblTypography.body(13, color: ScryblColors.hintInk)),
+              child: Text(explanation, style: ScryblTypography.body(13, color: ScryblColors.hintInk)),
             ),
             const SizedBox(height: 14),
-            ScryblPrimaryButton(label: 'Mengerti, Jadwalkan Ulang', onPressed: () => Navigator.pop(ctx)),
+            ScryblPrimaryButton(
+              label: 'Mengerti, Jadwalkan Ulang',
+              onPressed: () {
+                if (ScryblAppState.instance.isAuthenticated && remoteId != null) {
+                  PracticeRepository.instance.reviewMistake(remoteId).catchError((_) {});
+                }
+                Navigator.pop(ctx);
+              },
+            ),
           ],
         ),
       ),
@@ -67,7 +120,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final all = ScryblMockData.mistakes;
+    final all = _items;
     final items = _filterIndex == 1 ? all.where((m) => m.isDueToday).toList() : all;
 
     return Scaffold(

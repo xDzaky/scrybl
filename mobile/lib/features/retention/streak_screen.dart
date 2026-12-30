@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/retention_repository.dart';
+import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
 class StreakScreen extends StatefulWidget {
@@ -14,8 +16,30 @@ class StreakScreen extends StatefulWidget {
 }
 
 class _StreakScreenState extends State<StreakScreen> {
-  int _freezeRemaining = 1;
+  int _freezeRemaining = ScryblAppState.instance.streakFreezeCount;
   bool _protected = false;
+  int _streakDays = ScryblAppState.instance.streakDays;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStreak();
+  }
+
+  Future<void> _loadStreak() async {
+    if (!ScryblAppState.instance.isAuthenticated) return;
+    try {
+      final res = await RetentionRepository.instance.getStreak();
+      if (!mounted) return;
+      setState(() {
+        _streakDays = res.streakDays;
+        _freezeRemaining = res.freezeRemaining;
+        _protected = res.isProtected;
+      });
+    } catch (_) {
+      // Fallback ke state lokal saat offline.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +114,7 @@ class _StreakScreenState extends State<StreakScreen> {
                     ),
                     const SizedBox(width: 12),
                     TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: 14),
+                      tween: Tween(begin: 0, end: _streakDays.toDouble()),
                       duration: const Duration(milliseconds: 750),
                       curve: Curves.easeOutCubic,
                       builder: (_, val, __) => Text(
@@ -221,10 +245,15 @@ class _StreakScreenState extends State<StreakScreen> {
                   label: _freezeRemaining > 0 ? 'Pakai 1 Streak Freeze' : 'Streak Sudah Dilindungi ✓',
                   outlined: _freezeRemaining > 0,
                   onPressed: _freezeRemaining > 0
-                      ? () => setState(() {
+                      ? () {
+                          setState(() {
                             _freezeRemaining--;
                             _protected = true;
-                          })
+                          });
+                          if (ScryblAppState.instance.isAuthenticated) {
+                            RetentionRepository.instance.activateStreakFreeze().catchError((_) => <String, dynamic>{});
+                          }
+                        }
                       : null,
                 ),
               ],

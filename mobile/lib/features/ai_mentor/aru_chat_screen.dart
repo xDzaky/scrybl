@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/learning_repository.dart';
 import '../../core/models/aru_pose.dart';
+import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_animations.dart';
 
 class _ChatThread {
@@ -295,16 +297,43 @@ class _AruChatScreenState extends State<AruChatScreen> {
       );
   }
 
-  void _send([String? preset]) {
+  Future<void> _send([String? preset]) async {
     final txt = (preset ?? _input.text).trim();
-    if (txt.isEmpty) return;
+    if (txt.isEmpty || _typing) return;
+
+    final historyPayload = _messages
+        .where((m) => m.$2.trim().isNotEmpty)
+        .map((m) => <String, String>{
+              'role': m.$1 ? 'user' : 'assistant',
+              'content': m.$2,
+            })
+        .toList();
+
     setState(() {
       _messages.add((true, txt));
       _typing = true;
       _input.clear();
     });
     _replyTimer?.cancel();
-    _replyTimer = Timer(const Duration(milliseconds: 850), () {
+
+    if (ScryblAppState.instance.isAuthenticated) {
+      try {
+        final reply = await LearningRepository.instance.sendAiChat(
+          message: txt,
+          history: historyPayload,
+        );
+        if (!mounted) return;
+        setState(() {
+          _typing = false;
+          _messages.add((false, reply));
+        });
+        return;
+      } catch (_) {
+        // Fallback ke balasan lokal ramah jika offline/AI sedang sibuk.
+      }
+    }
+
+    _replyTimer = Timer(const Duration(milliseconds: 650), () {
       if (!mounted) return;
       setState(() {
         _typing = false;

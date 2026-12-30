@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/learning_repository.dart';
 import '../../core/models/aru_pose.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/aru_speech_card.dart';
@@ -308,8 +309,37 @@ class TextLessonScreen extends StatefulWidget {
 class _TextLessonScreenState extends State<TextLessonScreen> {
   final _feynmanController = TextEditingController();
   bool _showTldr = false;
+  bool _isCheckingFeynman = false;
+  bool _argsParsed = false;
+  String? _lessonId;
+  RemoteLessonDetail? _remoteLesson;
   int? _feynmanScore;
   String _feynmanFeedback = '';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_argsParsed) return;
+    _argsParsed = true;
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is Map && args['lessonId'] is String) {
+      final id = (args['lessonId'] as String).trim();
+      if (id.isNotEmpty) {
+        _lessonId = id;
+        _loadRemoteLesson(id);
+      }
+    }
+  }
+
+  Future<void> _loadRemoteLesson(String lessonId) async {
+    try {
+      final detail = await LearningRepository.instance.fetchLesson(lessonId);
+      if (!mounted) return;
+      setState(() => _remoteLesson = detail);
+    } catch (_) {
+      // Tetap tampilkan konten lokal jika sedang offline.
+    }
+  }
 
   @override
   void dispose() {
@@ -318,20 +348,69 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
   }
 
   _SubjectLessonData _getLessonData(String subject) {
-    return _lessonBank[subject] ?? _lessonBank['Matematika']!;
+    final base = _lessonBank[subject] ?? _lessonBank['Matematika']!;
+    final remote = _remoteLesson;
+    if (remote == null) return base;
+    return _SubjectLessonData(
+      paragraph1: remote.bodyMarkdown.trim().isNotEmpty
+          ? remote.bodyMarkdown.trim()
+          : base.paragraph1,
+      formulaBox: remote.formula.trim().isNotEmpty
+          ? remote.formula.trim()
+          : base.formulaBox,
+      tapSnippet: remote.highlightText.trim().isNotEmpty
+          ? remote.highlightText.trim()
+          : base.tapSnippet,
+      tapExplainReply: remote.tapExplainAnalogy.trim().isNotEmpty
+          ? remote.tapExplainAnalogy.trim()
+          : base.tapExplainReply,
+      tldr: base.tldr,
+      hintBubble: base.hintBubble,
+      hintText: remote.daziHint.trim().isNotEmpty
+          ? remote.daziHint.trim()
+          : base.hintText,
+      feynmanHint: base.feynmanHint,
+      keywords: base.keywords,
+    );
   }
 
-  void _evaluateFeynman(ScryblAppState state, _SubjectLessonData data) {
-    final text = _feynmanController.text.trim().toLowerCase();
-    if (text.length < 8) {
+  Future<void> _evaluateFeynman(
+    ScryblAppState state,
+    _SubjectLessonData data,
+  ) async {
+    if (_isCheckingFeynman) return;
+    final rawText = _feynmanController.text.trim();
+    if (rawText.length < 10) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Tulis minimal 1 kalimat singkat pakai bahasamu sendiri ya.'),
+          content: Text('Tulis penjelasan minimal 10 karakter pakai bahasamu sendiri ya.'),
         ),
       );
       return;
     }
 
+    if (state.isAuthenticated && _lessonId != null && _lessonId!.isNotEmpty) {
+      setState(() => _isCheckingFeynman = true);
+      try {
+        final result = await LearningRepository.instance.submitFeynmanCheck(
+          _lessonId!,
+          rawText,
+        );
+        if (!mounted) return;
+        setState(() {
+          _isCheckingFeynman = false;
+          _feynmanScore = result.score;
+          _feynmanFeedback = '${result.feedback} (+25 XP)';
+        });
+        state.addXp(25);
+        state.advanceQuest('q2');
+        return;
+      } catch (_) {
+        if (mounted) setState(() => _isCheckingFeynman = false);
+      }
+    }
+
+    final text = rawText.toLowerCase();
     int score = 55;
     final missing = <String>[];
     for (final (matches, tip) in data.keywords) {
@@ -348,6 +427,7 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
         ? 'Luar biasa! Penjelasanmu runtut, akurat, dan lengkap. (+25 XP)'
         : 'Pemahamanmu sudah bagus! Agar lebih sempurna, coba ${missing.join(' dan ')}. (+25 XP)';
 
+    if (!mounted) return;
     setState(() {
       _feynmanScore = finalScore;
       _feynmanFeedback = feedback;
@@ -768,9 +848,13 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
                     ),
                     const SizedBox(height: 10),
                     ScryblPrimaryButton(
-                      label: 'Nilai Pemahamanku',
+                      label: _isCheckingFeynman
+                          ? 'Menilai dengan AI Dazi...'
+                          : 'Nilai Pemahamanku',
                       outlined: true,
-                      onPressed: () => _evaluateFeynman(state, data),
+                      onPressed: _isCheckingFeynman
+                          ? null
+                          : () => _evaluateFeynman(state, data),
                     ),
                     if (_feynmanScore != null) ...[
                       const SizedBox(height: 10),
@@ -802,7 +886,11 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
                 onPressed: isAlreadyMastered
                     ? () => Navigator.pop(context)
                     : () {
-                        final unlockedCert = state.completeLessonNode(subjectName, nodeIndex);
+                        final unlockedCert = state.completeLessonNode(
+                          subjectName,
+                          nodeIndex,
+                          remoteLessonId: _lessonId,
+                        );
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(

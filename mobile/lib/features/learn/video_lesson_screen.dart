@@ -61,6 +61,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
   String _lessonTitle = 'Video Pembelajaran';
   String _subjectName = 'Matematika';
   int? _nodeIndex;
+  String? _lessonId;
 
   bool _isInitializing = false;
   bool _hasError = false;
@@ -89,6 +90,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
       if (args['title'] is String) _lessonTitle = args['title'] as String;
       if (args['subject'] is String) _subjectName = args['subject'] as String;
       if (args['nodeIndex'] is int) _nodeIndex = args['nodeIndex'] as int;
+      if (args['lessonId'] is String) _lessonId = args['lessonId'] as String;
     }
 
     _videoConfig = _resolveVideoConfig(_subjectName, _lessonTitle);
@@ -346,8 +348,11 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                 onPressed: () {
                   _controller?.pause();
                   if (_nodeIndex != null && !isAlreadyMastered) {
-                    final unlockedCert =
-                        state.completeLessonNode(_subjectName, _nodeIndex!);
+                    final unlockedCert = state.completeLessonNode(
+                      _subjectName,
+                      _nodeIndex!,
+                      remoteLessonId: _lessonId,
+                    );
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(

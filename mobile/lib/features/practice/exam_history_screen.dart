@@ -2,13 +2,20 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/practice_repository.dart';
+import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
-/// Riwayat & detail sesi ujian. Bersih tanpa Aru sesuai aturan mode ujian Scrybl.
-class ExamHistoryScreen extends StatelessWidget {
+/// Riwayat & detail sesi ujian. Bersih tanpa Dazi sesuai aturan mode ujian Scrybl.
+class ExamHistoryScreen extends StatefulWidget {
   const ExamHistoryScreen({super.key});
 
-  static const _sessions = [
+  @override
+  State<ExamHistoryScreen> createState() => _ExamHistoryScreenState();
+}
+
+class _ExamHistoryScreenState extends State<ExamHistoryScreen> {
+  static const _fallbackSessions = [
     (
       title: 'Tryout Matematika — Bab Aljabar & Kuadrat',
       date: '27 Des 2026',
@@ -32,6 +39,42 @@ class ExamHistoryScreen extends StatelessWidget {
     ),
   ];
 
+  String _avgText = '85,3 / 100';
+  int _sessionCount = 3;
+  List<({String title, String date, int score, String duration, String weakTopic})> _sessions =
+      List.of(_fallbackSessions);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHistory();
+  }
+
+  Future<void> _loadHistory() async {
+    if (!ScryblAppState.instance.isAuthenticated) return;
+    try {
+      final res = await PracticeRepository.instance.getExamHistory();
+      if (!mounted || res.sessions.isEmpty) return;
+      setState(() {
+        _avgText = '${res.averageScore} / 100';
+        _sessionCount = res.totalSessions;
+        _sessions = res.sessions
+            .map(
+              (s) => (
+                title: s.title,
+                date: s.createdAt.length >= 10 ? s.createdAt.substring(0, 10) : s.createdAt,
+                score: s.score,
+                duration: '${(s.durationSeconds / 60).ceil()} mnt',
+                weakTopic: s.weakTopic.isEmpty ? 'Tidak ada topik lemah' : s.weakTopic,
+              ),
+            )
+            .toList();
+      });
+    } catch (_) {
+      // Tetap tampilkan riwayat lokal saat offline.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -49,10 +92,10 @@ class ExamHistoryScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Rata-rata Skor', style: ScryblTypography.body(12, color: ScryblColors.inkSecondary)),
-                    Text('85,3 / 100', style: ScryblTypography.display(22, color: ScryblColors.primary)),
+                    Text(_avgText, style: ScryblTypography.display(22, color: ScryblColors.primary)),
                   ],
                 ),
-                const ScryblPill(label: '3 Sesi Selesai'),
+                ScryblPill(label: '$_sessionCount Sesi Selesai'),
               ],
             ),
           ),

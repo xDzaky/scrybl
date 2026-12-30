@@ -2,12 +2,44 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/learning_repository.dart';
 import '../../core/models/aru_pose.dart';
 import '../../core/models/learning_models.dart';
 import '../../core/state/scrybl_app_state.dart';
 
-class MasteryPathScreen extends StatelessWidget {
+class MasteryPathScreen extends StatefulWidget {
   const MasteryPathScreen({super.key});
+
+  @override
+  State<MasteryPathScreen> createState() => _MasteryPathScreenState();
+}
+
+class _MasteryPathScreenState extends State<MasteryPathScreen> {
+  bool _loadedRemote = false;
+  List<RemotePathNode> _remoteNodes = const [];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadedRemote) return;
+    _loadedRemote = true;
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final mapArgs = args is Map<String, dynamic> ? args : null;
+    final subjectTitle = (mapArgs?['title'] as String?) ?? 'Matematika';
+    _syncMasteryPath(subjectTitle);
+  }
+
+  Future<void> _syncMasteryPath(String subjectTitle) async {
+    try {
+      final course = await LearningRepository.instance.findCourseByTitle(subjectTitle);
+      if (course == null) return;
+      final nodes = await LearningRepository.instance.fetchMasteryPath(course.id);
+      if (!mounted || nodes.isEmpty) return;
+      setState(() => _remoteNodes = nodes);
+    } catch (_) {
+      // Tetap gunakan struktur lokal saat offline.
+    }
+  }
 
   List<_NodeTemplate> _buildTemplatesForSubject(String subject) {
     final map = <String, List<_NodeTemplate>>{
@@ -142,6 +174,7 @@ class MasteryPathScreen extends StatelessWidget {
           for (var i = 0; i < templates.length; i++)
             _PathNode(
               index: i,
+              remoteLessonId: i < _remoteNodes.length ? _remoteNodes[i].id : null,
               title: templates[i].title,
               subtitle: state.isNodeMastered(subjectTitle, i)
                   ? 'Mastered'
@@ -454,6 +487,7 @@ class MasteryPathScreen extends StatelessWidget {
           'title': n.title,
           'subject': subjectTitle,
           'nodeIndex': n.index,
+          if (n.remoteLessonId != null) 'lessonId': n.remoteLessonId,
         },
       );
     } else {
@@ -465,6 +499,7 @@ class MasteryPathScreen extends StatelessWidget {
           'subject': subjectTitle,
           'nodeIndex': n.index,
           'pose': pose,
+          if (n.remoteLessonId != null) 'lessonId': n.remoteLessonId,
         },
       );
     }
@@ -487,6 +522,7 @@ class _PathNode {
     required this.status,
     required this.isVideoLesson,
     required this.duration,
+    this.remoteLessonId,
   });
 
   final int index;
@@ -495,6 +531,7 @@ class _PathNode {
   final MasteryStatus status;
   final bool isVideoLesson;
   final String duration;
+  final String? remoteLessonId;
 }
 
 class _VerticalTimelinePainter extends CustomPainter {

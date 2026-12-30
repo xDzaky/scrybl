@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/retention_repository.dart';
 import '../../core/state/scrybl_app_state.dart';
 
 class LeaderboardScreen extends StatefulWidget {
@@ -13,6 +14,8 @@ class LeaderboardScreen extends StatefulWidget {
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
   bool _weekly = true;
+  List<({String name, String initials, int xp, int streak, bool isMe})>? _remoteWeekly;
+  List<({String name, String initials, int xp, int streak, bool isMe})>? _remoteMonthly;
 
   static const _weeklyRanks = [
     (name: 'Rafi Pratama', initials: 'RP', xp: 1680, streak: 21, isMe: false),
@@ -33,12 +36,51 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _loadLeaderboard(weekly: true);
+    _loadLeaderboard(weekly: false);
+  }
+
+  Future<void> _loadLeaderboard({required bool weekly}) async {
+    try {
+      final res = await RetentionRepository.instance.getLeaderboard(
+        period: weekly ? 'weekly' : 'monthly',
+      );
+      if (!mounted || res.ranks.length < 3) return;
+      final myId = ScryblAppState.instance.userId;
+      final mapped = res.ranks
+          .map(
+            (r) => (
+              name: r.name,
+              initials: r.initials,
+              xp: r.xp,
+              streak: r.streak,
+              isMe: myId != null && myId.isNotEmpty && r.userId == myId,
+            ),
+          )
+          .toList();
+      setState(() {
+        if (weekly) {
+          _remoteWeekly = mapped;
+        } else {
+          _remoteMonthly = mapped;
+        }
+      });
+    } catch (_) {
+      // Tetap gunakan fallback lokal bila offline.
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: ScryblAppState.instance,
       builder: (context, _) {
         final state = ScryblAppState.instance;
-        final ranks = _weekly ? _weeklyRanks : _monthlyRanks;
+        final ranks = _weekly
+            ? (_remoteWeekly ?? _weeklyRanks)
+            : (_remoteMonthly ?? _monthlyRanks);
         final top1 = ranks[0];
         final top2 = ranks[1];
         final top3 = ranks[2];

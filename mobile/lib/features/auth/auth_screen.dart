@@ -4,6 +4,9 @@ import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/state/scrybl_app_state.dart';
 
+import '../../core/data/auth_repository.dart';
+import '../../core/data/scrybl_api_client.dart';
+
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
 
@@ -14,6 +17,7 @@ class AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<AuthScreen> {
   bool _isLogin = true;
   bool _obscure = true;
+  bool _isSubmitting = false;
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
@@ -27,19 +31,67 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting) return;
     final state = ScryblAppState.instance;
-    if (_isLogin && state.twoFactor) {
-      final verified = await _show2faDialog(
-        _emailCtrl.text.trim().isEmpty ? state.email : _emailCtrl.text.trim(),
-      );
-      if (!verified || !mounted) return;
+    final email = _emailCtrl.text.trim().toLowerCase();
+    final password = _passCtrl.text;
+    final displayName = _nameCtrl.text.trim();
+
+    if (!_isLogin && displayName.isEmpty) {
+      _showSnack('Nama lengkap wajib diisi.');
+      return;
+    }
+    if (email.isEmpty || !email.contains('@')) {
+      _showSnack('Masukkan alamat email yang valid.');
+      return;
+    }
+    if (password.length < 6) {
+      _showSnack('Kata sandi minimal 6 karakter.');
+      return;
     }
 
-    if (_isLogin) {
-      Navigator.pushReplacementNamed(context, ScryblRoutes.home);
-    } else {
-      Navigator.pushReplacementNamed(context, ScryblRoutes.language);
+    setState(() => _isSubmitting = true);
+    try {
+      final session = _isLogin
+          ? await AuthRepository.instance.login(
+              email: email,
+              password: password,
+            )
+          : await AuthRepository.instance.register(
+              email: email,
+              password: password,
+              displayName: displayName,
+            );
+
+      state.applyAuthUser(session.user);
+      await state.syncFromBackend();
+      if (!mounted) return;
+
+      if (_isLogin && state.twoFactor) {
+        final verified = await _show2faDialog(email);
+        if (!verified || !mounted) return;
+      }
+
+      if (_isLogin) {
+        Navigator.pushReplacementNamed(context, ScryblRoutes.home);
+      } else {
+        Navigator.pushReplacementNamed(context, ScryblRoutes.language);
+      }
+    } on ScryblApiException catch (e) {
+      if (!mounted) return;
+      _showSnack(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      _showSnack('Terjadi kendala saat menghubungi server. Coba lagi sebentar.');
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
+  }
+
+  void _showSnack(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   Future<bool> _show2faDialog(String targetEmail) async {
@@ -355,22 +407,33 @@ class _AuthScreenState extends State<AuthScreen> {
                             ],
                           ),
                           child: ElevatedButton(
-                            onPressed: _submit,
+                            onPressed: _isSubmitting ? null : _submit,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.transparent,
+                              disabledBackgroundColor: Colors.transparent,
                               shadowColor: Colors.transparent,
                               foregroundColor: Colors.white,
+                              disabledForegroundColor: Colors.white70,
                               padding: const EdgeInsets.symmetric(vertical: 15),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               textStyle: ScryblTypography.body(14.5, weight: FontWeight.w700),
                             ),
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 200),
-                              child: Text(
-                                _isLogin ? 'Masuk ke Scrybl' : 'Daftar & Pilih Bahasa',
-                                key: ValueKey(_isLogin),
-                              ),
-                            ),
+                            child: _isSubmitting
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.4,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 200),
+                                    child: Text(
+                                      _isLogin ? 'Masuk ke Scrybl' : 'Daftar & Pilih Bahasa',
+                                      key: ValueKey(_isLogin),
+                                    ),
+                                  ),
                           ),
                         ),
                       ],

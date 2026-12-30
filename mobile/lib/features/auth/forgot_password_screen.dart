@@ -3,6 +3,9 @@ import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/state/scrybl_app_state.dart';
 
+import '../../core/data/auth_repository.dart';
+import '../../core/data/scrybl_api_client.dart';
+
 /// Alur Lupa Kata Sandi 2 tahap modern: input email -> verifikasi OTP & sandi baru.
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -17,6 +20,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _newPassCtrl = TextEditingController();
   bool _otpSent = false;
   bool _obscure = true;
+  bool _isSending = false;
 
   @override
   void dispose() {
@@ -26,7 +30,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  void _sendOtp() {
+  Future<void> _sendOtp() async {
+    if (_isSending) return;
     final email = _emailCtrl.text.trim();
     if (email.isEmpty || !email.contains('@')) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -34,10 +39,30 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       );
       return;
     }
-    setState(() => _otpSent = true);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Kode OTP dikirim ke $email (demo: gunakan 1234).')),
-    );
+    setState(() => _isSending = true);
+    try {
+      final msg = await AuthRepository.instance.forgotPassword(email);
+      if (!mounted) return;
+      setState(() => _otpSent = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg)),
+      );
+    } on ScryblApiException catch (e) {
+      if (!mounted) return;
+      if (e.isNetworkError) {
+        // Fallback aman saat offline agar alur demo tetap bisa dicoba.
+        setState(() => _otpSent = true);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Sedang offline — mode demo aktif untuk $email (OTP: 1234).')),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSending = false);
+    }
   }
 
   void _resetPassword() {
@@ -152,7 +177,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    _GradientButton(label: 'Kirim Kode OTP', onPressed: _sendOtp),
+                    _GradientButton(
+                      label: _isSending ? 'Mengirim...' : 'Kirim Kode OTP',
+                      onPressed: _isSending ? () {} : _sendOtp,
+                    ),
                   ] else ...[
                     Text(
                       'Kode OTP (4 digit)',

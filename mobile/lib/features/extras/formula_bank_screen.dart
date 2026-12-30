@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/extras_repository.dart';
 
 class _FormulaEntry {
   const _FormulaEntry({
@@ -27,6 +28,7 @@ class FormulaBankScreen extends StatefulWidget {
 class _FormulaBankScreenState extends State<FormulaBankScreen> {
   String _selectedCategory = 'Semua';
   String _query = '';
+  List<_FormulaEntry> _allFormulas = List.of(_formulas);
 
   static const _categories = ['Semua', 'Matematika', 'Fisika', 'Kimia', 'Ekonomi', 'RPL'];
 
@@ -106,8 +108,35 @@ class _FormulaBankScreenState extends State<FormulaBankScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _loadRemoteFormulas();
+  }
+
+  Future<void> _loadRemoteFormulas() async {
+    try {
+      final remote = await ExtrasRepository.instance.getFormulas();
+      if (!mounted || remote.isEmpty) return;
+      setState(() {
+        _allFormulas = remote
+            .map(
+              (f) => _FormulaEntry(
+                category: f.category,
+                title: f.title,
+                formula: f.formula,
+                note: f.note,
+              ),
+            )
+            .toList();
+      });
+    } catch (_) {
+      // Tetap gunakan daftar rumus lokal bila offline.
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final filtered = _formulas.where((f) {
+    final filtered = _allFormulas.where((f) {
       final matchCat = _selectedCategory == 'Semua' || f.category == _selectedCategory;
       final q = _query.trim().toLowerCase();
       final matchQuery = q.isEmpty ||

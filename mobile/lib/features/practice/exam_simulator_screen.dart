@@ -2,11 +2,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/practice_repository.dart';
 import '../../core/data/scrybl_mock_data.dart';
+import '../../core/models/learning_models.dart';
+import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
 /// Exam Simulator (Mode Ujian & Analisis Hasil):
-/// ATURAN PRODUK: Saat ujian berlangsung, layar BERSIH TANPA maskot Aru.
+/// ATURAN PRODUK: Saat ujian berlangsung, layar BERSIH TANPA maskot Dazi.
 class ExamSimulatorScreen extends StatefulWidget {
   const ExamSimulatorScreen({super.key});
 
@@ -15,11 +18,16 @@ class ExamSimulatorScreen extends StatefulWidget {
 }
 
 class _ExamSimulatorScreenState extends State<ExamSimulatorScreen> {
-  final _questions = ScryblMockData.examQuestions;
+  List<ExamQuestion> _questions = List.of(ScryblMockData.examQuestions);
+  String? _remoteExamId;
+  String _examTitle = 'Tryout Matematika';
+  int _initialSeconds = 45 * 60;
   int _currentIndex = 0;
   final Map<int, int> _answers = {};
   final Set<int> _doubtful = {};
   bool _submitted = false;
+  bool _submitting = false;
+  RemoteExamSubmitResult? _remoteResult;
   int _remainingSeconds = 45 * 60;
   Timer? _timer;
 
@@ -30,6 +38,70 @@ class _ExamSimulatorScreenState extends State<ExamSimulatorScreen> {
       if (_submitted || _remainingSeconds <= 0) return;
       setState(() => _remainingSeconds--);
     });
+    _loadRemoteExam();
+  }
+
+  Future<void> _loadRemoteExam() async {
+    try {
+      final exams = await PracticeRepository.instance.getExams();
+      if (exams.isEmpty) return;
+      final detail = await PracticeRepository.instance.getExamDetail(exams.first.id);
+      if (!mounted || detail.questions.isEmpty) return;
+      setState(() {
+        _remoteExamId = detail.id;
+        _examTitle = detail.title;
+        _initialSeconds = detail.durationMinutes * 60;
+        _remainingSeconds = _initialSeconds;
+        _questions = detail.questions
+            .map(
+              (q) => ExamQuestion(
+                number: q.number,
+                topic: q.topic,
+                question: q.question,
+                options: q.options,
+                correctIndex: q.correctIndex,
+              ),
+            )
+            .toList();
+      });
+    } catch (_) {
+      // Fallback ke soal lokal ScryblMockData bila offline.
+    }
+  }
+
+  Future<void> _finishExam() async {
+    if (_submitting) return;
+    setState(() => _submitting = true);
+    final elapsed = (_initialSeconds - _remainingSeconds).clamp(1, _initialSeconds);
+    if (ScryblAppState.instance.isAuthenticated && _remoteExamId != null) {
+      try {
+        final payload = <Map<String, int>>[];
+        for (var i = 0; i < _questions.length; i++) {
+          final sel = _answers[i];
+          if (sel != null) {
+            payload.add({'questionNumber': _questions[i].number, 'selectedIndex': sel});
+          }
+        }
+        final res = await PracticeRepository.instance.submitExam(
+          _remoteExamId!,
+          answers: payload,
+          durationSeconds: elapsed,
+        );
+        if (mounted) {
+          _remoteResult = res;
+          if (res.xpEarned > 0) ScryblAppState.instance.addXp(res.xpEarned);
+        }
+      } catch (_) {
+        // Tetap tampilkan analisis lokal jika gagal kirim.
+      }
+    }
+    ScryblAppState.instance.advanceQuest('q4');
+    if (mounted) {
+      setState(() {
+        _submitting = false;
+        _submitted = true;
+      });
+    }
   }
 
   @override
@@ -55,7 +127,7 @@ class _ExamSimulatorScreenState extends State<ExamSimulatorScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tryout Matematika'),
+        title: Text(_examTitle),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
@@ -193,14 +265,20 @@ class _ExamSimulatorScreenState extends State<ExamSimulatorScreen> {
               Expanded(
                 flex: 2,
                 child: ScryblPrimaryButton(
-                  label: _currentIndex == _questions.length - 1 ? 'Selesai & Lihat Analisis' : 'Selanjutnya →',
-                  onPressed: () {
-                    if (_currentIndex == _questions.length - 1) {
-                      setState(() => _submitted = true);
-                    } else {
-                      setState(() => _currentIndex++);
-                    }
-                  },
+                  label: _submitting
+                      ? 'Mengirim Jawaban...'
+                      : (_currentIndex == _questions.length - 1
+                          ? 'Selesai & Lihat Analisis'
+                          : 'Selanjutnya →'),
+                  onPressed: _submitting
+                      ? null
+                      : () {
+                          if (_currentIndex == _questions.length - 1) {
+                            _finishExam();
+                          } else {
+                            setState(() => _currentIndex++);
+                          }
+                        },
                 ),
               ),
             ],
@@ -215,7 +293,13 @@ class _ExamSimulatorScreenState extends State<ExamSimulatorScreen> {
     for (int i = 0; i < _questions.length; i++) {
       if (_answers[i] == _questions[i].correctIndex) correct++;
     }
-    final pct = ((correct / _questions.length) * 100).round();
+    final pct = _remoteResult?.score ??
+        ((correct / (_questions.isEmpty ? 1 : _questions.length)) * 100).round();
+    final shownCorrect = _remoteResult?.correctCount ?? correct;
+    final shownTotal = _remoteResult?.totalQuestions ?? _questions.length;
+    final weakTopic = (_remoteResult != null && _remoteResult!.weakTopic.isNotEmpty)
+        ? _remoteResult!.weakTopic
+        : 'Persamaan Kuadrat & Trigonometri';
 
     return Scaffold(
       appBar: AppBar(title: const Text('Analisis Hasil Tryout')),
@@ -228,7 +312,18 @@ class _ExamSimulatorScreenState extends State<ExamSimulatorScreen> {
               children: [
                 Text('$pct%', style: ScryblTypography.display(34, color: ScryblColors.primary)),
                 const SizedBox(height: 4),
-                Text('$correct Benar • ${_questions.length - correct} Salah', style: ScryblTypography.body(14, weight: FontWeight.w600, color: ScryblColors.ink)),
+                Text(
+                  '$shownCorrect Benar • ${shownTotal - shownCorrect} Salah',
+                  style: ScryblTypography.body(14, weight: FontWeight.w600, color: ScryblColors.ink),
+                ),
+                if (_remoteResult != null && _remoteResult!.xpEarned > 0) ...[
+                  const SizedBox(height: 6),
+                  ScryblPill(
+                    label: '+${_remoteResult!.xpEarned} XP Ujian',
+                    background: ScryblColors.successBg,
+                    foreground: ScryblColors.successInk,
+                  ),
+                ],
               ],
             ),
           ),
@@ -241,7 +336,7 @@ class _ExamSimulatorScreenState extends State<ExamSimulatorScreen> {
               children: [
                 const ScryblPill(label: 'Rekomendasi Mastery Path', background: Color(0xFFE0E7FF), foreground: ScryblColors.indigo),
                 const SizedBox(height: 8),
-                Text('Ulang Node: Persamaan Kuadrat & Trigonometri', style: ScryblTypography.display(15)),
+                Text('Ulang Node: $weakTopic', style: ScryblTypography.display(15)),
                 const SizedBox(height: 4),
                 Text(
                   'Soal yang keliru otomatis masuk ke Bank Salah untuk dibedah bersama Dazi.',

@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:gal/gal.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/extras_repository.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/utils/gallery_permission.dart';
 
@@ -41,6 +42,24 @@ class _CertificateScreenState extends State<CertificateScreen> {
   final _certKey = GlobalKey();
   int _selectedIdx = 2; // Default Bahasa Indonesia (sudah tuntas)
   bool _exporting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncCertificates();
+  }
+
+  Future<void> _syncCertificates() async {
+    if (!ScryblAppState.instance.isAuthenticated) return;
+    try {
+      final res = await ExtrasRepository.instance.getCertificates();
+      if (!mounted || res.completedSubjects.isEmpty) return;
+      ScryblAppState.instance.completedSubjects.addAll(res.completedSubjects);
+      setState(() {});
+    } catch (_) {
+      // Tetap gunakan status sertifikat lokal saat offline.
+    }
+  }
 
   static const _themes = [
     _CertTheme(

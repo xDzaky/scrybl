@@ -1,7 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../data/auth_repository.dart';
+import '../data/extras_repository.dart';
+import '../data/learning_repository.dart';
+import '../data/scrybl_api_client.dart';
 
 class ActiveDeviceSession {
   ActiveDeviceSession({
@@ -132,6 +137,14 @@ class ScryblAppState extends ChangeNotifier {
   // Navigasi tab aktif pada MainShell
   int mainTabIndex = 0;
 
+  // Sesi Backend (JWT) — opsional agar mode demo/offline tetap aman
+  String? userId;
+  String role = 'student';
+  bool isSyncing = false;
+  String? lastSyncError;
+
+  bool get isAuthenticated => ScryblApiClient.instance.hasToken;
+
   // Profil
   String displayName = 'Dzaky';
   String username = '@dzaky_scrybl';
@@ -180,6 +193,7 @@ class ScryblAppState extends ChangeNotifier {
   void setGalleryAccessGranted(bool value) {
     galleryAccessGranted = value;
     _commit();
+    _syncSettingsPatch({'galleryAccessGranted': value});
   }
 
   // Mapel yang sudah tuntas (untuk Sertifikat)
@@ -342,6 +356,9 @@ class ScryblAppState extends ChangeNotifier {
   Future<void> loadFromDisk() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      await ScryblApiClient.instance.loadToken();
+      userId = prefs.getString('userId');
+      role = prefs.getString('role') ?? role;
       displayName = prefs.getString('displayName') ?? displayName;
       username = prefs.getString('username') ?? username;
       email = prefs.getString('email') ?? email;
@@ -426,6 +443,12 @@ class ScryblAppState extends ChangeNotifier {
   Future<void> _saveToDisk() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (userId != null && userId!.isNotEmpty) {
+        await prefs.setString('userId', userId!);
+      } else {
+        await prefs.remove('userId');
+      }
+      await prefs.setString('role', role);
       await prefs.setString('displayName', displayName);
       await prefs.setString('username', username);
       await prefs.setString('email', email);
@@ -505,7 +528,12 @@ class ScryblAppState extends ChangeNotifier {
 
   /// Menyelesaikan 1 bab di Mastery Path -> tambah XP, naikkan progres harian,
   /// buka bab berikutnya, dan otomatis buka Sertifikat saat 5/5 bab tuntas.
-  bool completeLessonNode(String subject, int nodeIndex, {int totalNodes = 5}) {
+  bool completeLessonNode(
+    String subject,
+    int nodeIndex, {
+    int totalNodes = 5,
+    String? remoteLessonId,
+  }) {
     final set = masteredNodesBySubject.putIfAbsent(subject, () => <int>{});
     final isNew = set.add(nodeIndex);
     if (isNew) {
@@ -522,7 +550,18 @@ class ScryblAppState extends ChangeNotifier {
       unlockedCert = true;
     }
     _commit();
+    if (isAuthenticated && remoteLessonId != null && remoteLessonId.isNotEmpty) {
+      unawaited(_safeCompleteLesson(remoteLessonId));
+    }
     return unlockedCert;
+  }
+
+  Future<void> _safeCompleteLesson(String lessonId) async {
+    try {
+      await LearningRepository.instance.completeLesson(lessonId);
+    } catch (_) {
+      // Progres tetap tersimpan secara lokal saat offline.
+    }
   }
 
   Color get accentColor {
@@ -601,6 +640,9 @@ class ScryblAppState extends ChangeNotifier {
     totalXp += q.rewardXp;
     xpToday += q.rewardXp;
     _commit();
+    if (isAuthenticated) {
+      unawaited(_safeCall(() => ExtrasRepository.instance.claimQuest(questId)));
+    }
     return true;
   }
 
@@ -610,6 +652,9 @@ class ScryblAppState extends ChangeNotifier {
     final q = weeklyQuests[idx];
     q.progress = (q.progress + by).clamp(0, q.target);
     _commit();
+    if (isAuthenticated) {
+      unawaited(_safeCall(() => ExtrasRepository.instance.advanceQuest(questId, delta: by)));
+    }
   }
 
   bool buyStreakFreeze({int cost = 200}) {
@@ -617,6 +662,9 @@ class ScryblAppState extends ChangeNotifier {
     totalXp -= cost;
     streakFreezeCount += 1;
     _commit();
+    if (isAuthenticated) {
+      unawaited(_safeCall(() => ExtrasRepository.instance.purchaseShopItem('freeze')));
+    }
     return true;
   }
 
@@ -624,6 +672,9 @@ class ScryblAppState extends ChangeNotifier {
     if (unlockedThemes.contains(name)) {
       selectedAccentTheme = name;
       _commit();
+      if (isAuthenticated) {
+        unawaited(_safeCall(() => ExtrasRepository.instance.equipShopItem(accentTheme: name)));
+      }
       return true;
     }
     if (totalXp < cost) return false;
@@ -631,6 +682,9 @@ class ScryblAppState extends ChangeNotifier {
     unlockedThemes.add(name);
     selectedAccentTheme = name;
     _commit();
+    if (isAuthenticated) {
+      unawaited(_safeCall(() => ExtrasRepository.instance.equipShopItem(accentTheme: name)));
+    }
     return true;
   }
 
@@ -638,6 +692,9 @@ class ScryblAppState extends ChangeNotifier {
     if (unlockedFrames.contains(name)) {
       selectedAvatarFrame = name;
       _commit();
+      if (isAuthenticated) {
+        unawaited(_safeCall(() => ExtrasRepository.instance.equipShopItem(avatarFrame: name)));
+      }
       return true;
     }
     if (totalXp < cost) return false;
@@ -645,12 +702,16 @@ class ScryblAppState extends ChangeNotifier {
     unlockedFrames.add(name);
     selectedAvatarFrame = name;
     _commit();
+    if (isAuthenticated) {
+      unawaited(_safeCall(() => ExtrasRepository.instance.equipShopItem(avatarFrame: name)));
+    }
     return true;
   }
 
   void setHomeWidgetEnabled(bool value) {
     homeWidgetEnabled = value;
     _commit();
+    _syncSettingsPatch({'homeWidgetEnabled': value});
   }
 
   void toggleSubjectCompleted(String subject) {
@@ -670,19 +731,33 @@ class ScryblAppState extends ChangeNotifier {
       paragraphNotes[key] = clean;
     }
     _commit();
+    if (isAuthenticated) {
+      unawaited(_safeCall(() => ExtrasRepository.instance.saveNote(key, clean)));
+    }
   }
 
   void addStudyPlan(String day, String subject, String topic, String time) {
-    studyPlans.putIfAbsent(day, () => []);
-    studyPlans[day]!.add(
-      StudyPlanItem(
-        id: 'sp_${DateTime.now().millisecondsSinceEpoch}',
-        subject: subject,
-        topic: topic,
-        time: time,
-      ),
+    final item = StudyPlanItem(
+      id: 'sp_${DateTime.now().millisecondsSinceEpoch}',
+      subject: subject,
+      topic: topic,
+      time: time,
     );
+    studyPlans.putIfAbsent(day, () => []);
+    studyPlans[day]!.add(item);
     _commit();
+    if (isAuthenticated) {
+      unawaited(
+        _safeCall(
+          () => ExtrasRepository.instance.createStudyPlan(
+            dayCode: day,
+            subject: subject,
+            topic: topic,
+            time: time,
+          ),
+        ),
+      );
+    }
   }
 
   void toggleStudyPlan(String day, String id) {
@@ -692,12 +767,22 @@ class ScryblAppState extends ChangeNotifier {
     if (item != null) {
       item.done = !item.done;
       _commit();
+      if (isAuthenticated) {
+        unawaited(
+          _safeCall(
+            () => ExtrasRepository.instance.updateStudyPlan(id, done: item.done),
+          ),
+        );
+      }
     }
   }
 
   void removeStudyPlan(String day, String id) {
     studyPlans[day]?.removeWhere((e) => e.id == id);
     _commit();
+    if (isAuthenticated) {
+      unawaited(_safeCall(() => ExtrasRepository.instance.deleteStudyPlan(id)));
+    }
   }
 
   bool joinGroupByCode(String rawCode) {
@@ -741,23 +826,38 @@ class ScryblAppState extends ChangeNotifier {
           ),
     );
     _commit();
+    if (isAuthenticated) {
+      unawaited(_safeCall(() => ExtrasRepository.instance.joinStudyGroup(code)));
+    }
     return true;
   }
 
   void createGroup(String name, String subject) {
+    final cleanName = name.trim();
+    final cleanSubject = subject.trim().isEmpty ? 'Semua Mapel' : subject.trim();
     final code = 'SC${100 + joinedGroups.length * 37}';
     joinedGroups.insert(
       0,
       StudyGroup(
         code: code,
-        name: name.trim(),
-        subject: subject.trim().isEmpty ? 'Semua Mapel' : subject.trim(),
+        name: cleanName,
+        subject: cleanSubject,
         members: [
           StudyGroupMember(name: '$displayName (Kamu)', initials: initials, xp: totalXp, progress: 0.70, isMe: true),
         ],
       ),
     );
     _commit();
+    if (isAuthenticated) {
+      unawaited(
+        _safeCall(
+          () => ExtrasRepository.instance.createStudyGroup(
+            name: cleanName,
+            subject: cleanSubject,
+          ),
+        ),
+      );
+    }
   }
 
   void updateProfile({
@@ -782,6 +882,16 @@ class ScryblAppState extends ChangeNotifier {
     if (newPhone != null) phone = newPhone.trim();
     if (newFavorites != null) favoriteSubjects = List.of(newFavorites);
     _commit();
+    if (isAuthenticated) {
+      unawaited(_safeUpdateMe({
+        'displayName': displayName,
+        'studyGoal': studyGoal,
+        'username': username,
+        'school': school,
+        'phone': phone,
+        'favoriteSubjects': favoriteSubjects,
+      }));
+    }
   }
 
   void setAvatarBytes(Uint8List? bytes) {
@@ -792,37 +902,44 @@ class ScryblAppState extends ChangeNotifier {
   void setDailyReminder(bool value) {
     dailyReminder = value;
     _commit();
+    _syncSettingsPatch({'dailyReminder': value});
   }
 
   void setReminderTime(int hour, int minute) {
     reminderHour = hour;
     reminderMinute = minute;
     _commit();
+    _syncSettingsPatch({'reminderHour': hour, 'reminderMinute': minute});
   }
 
   void setOfflineWifiOnly(bool value) {
     offlineWifiOnly = value;
     _commit();
+    _syncSettingsPatch({'offlineWifiOnly': value});
   }
 
   void setSoundEffects(bool value) {
     soundEffects = value;
     _commit();
+    _syncSettingsPatch({'soundEffects': value});
   }
 
   void setHapticFeedback(bool value) {
     hapticFeedback = value;
     _commit();
+    _syncSettingsPatch({'hapticFeedback': value});
   }
 
   void setAutoPlayNext(bool value) {
     autoPlayNext = value;
     _commit();
+    _syncSettingsPatch({'autoPlayNext': value});
   }
 
   void setDataSaverMode(bool value) {
     dataSaverMode = value;
     _commit();
+    _syncSettingsPatch({'dataSaverMode': value});
   }
 
   void clearCache() {
@@ -833,21 +950,25 @@ class ScryblAppState extends ChangeNotifier {
   void setTwoFactor(bool value) {
     twoFactor = value;
     _commit();
+    _syncSettingsPatch({'twoFactor': value});
   }
 
   void setLoginAlerts(bool value) {
     loginAlerts = value;
     _commit();
+    _syncSettingsPatch({'loginAlerts': value});
   }
 
   void setShowOnLeaderboard(bool value) {
     showOnLeaderboard = value;
     _commit();
+    _syncSettingsPatch({'showOnLeaderboard': value});
   }
 
   void setShareProgress(bool value) {
     shareProgress = value;
     _commit();
+    _syncSettingsPatch({'shareProgress': value});
   }
 
   void removeSession(String id) {
@@ -862,6 +983,193 @@ class ScryblAppState extends ChangeNotifier {
 
   void setLanguage(String language) {
     selectedLanguage = language;
+    _commit();
+    _syncSettingsPatch({'selectedLanguage': language});
+  }
+
+  // --- Backend Sync Helpers (aman offline / gagal jaringan) ---
+  void applyAuthUser(Map<String, dynamic> user) {
+    userId = user['id']?.toString() ?? userId;
+    email = user['email']?.toString() ?? email;
+    final name = user['displayName']?.toString();
+    if (name != null && name.isNotEmpty) displayName = name;
+    final goal = user['studyGoal']?.toString();
+    if (goal != null && goal.isNotEmpty) studyGoal = goal;
+    role = user['role']?.toString() ?? role;
+    if (user['xpTotal'] is num) totalXp = (user['xpTotal'] as num).toInt();
+    if (user['streakDays'] is num) streakDays = (user['streakDays'] as num).toInt();
+    _commit();
+  }
+
+  void applySettingsMap(Map<String, dynamic> s) {
+    if (s['dailyReminder'] is bool) dailyReminder = s['dailyReminder'] as bool;
+    if (s['reminderHour'] is num) reminderHour = (s['reminderHour'] as num).toInt();
+    if (s['reminderMinute'] is num) reminderMinute = (s['reminderMinute'] as num).toInt();
+    if (s['offlineWifiOnly'] is bool) offlineWifiOnly = s['offlineWifiOnly'] as bool;
+    if (s['soundEffects'] is bool) soundEffects = s['soundEffects'] as bool;
+    if (s['hapticFeedback'] is bool) hapticFeedback = s['hapticFeedback'] as bool;
+    if (s['autoPlayNext'] is bool) autoPlayNext = s['autoPlayNext'] as bool;
+    if (s['dataSaverMode'] is bool) dataSaverMode = s['dataSaverMode'] as bool;
+    if (s['twoFactor'] is bool) twoFactor = s['twoFactor'] as bool;
+    if (s['loginAlerts'] is bool) loginAlerts = s['loginAlerts'] as bool;
+    if (s['showOnLeaderboard'] is bool) showOnLeaderboard = s['showOnLeaderboard'] as bool;
+    if (s['shareProgress'] is bool) shareProgress = s['shareProgress'] as bool;
+    if (s['homeWidgetEnabled'] is bool) homeWidgetEnabled = s['homeWidgetEnabled'] as bool;
+    if (s['galleryAccessGranted'] is bool) galleryAccessGranted = s['galleryAccessGranted'] as bool;
+    if (s['selectedLanguage'] is String && (s['selectedLanguage'] as String).isNotEmpty) {
+      selectedLanguage = s['selectedLanguage'] as String;
+    }
+  }
+
+  void applyProfileMap(Map<String, dynamic> p) {
+    userId = p['id']?.toString() ?? userId;
+    if (p['email'] is String && (p['email'] as String).isNotEmpty) email = p['email'] as String;
+    if (p['displayName'] is String && (p['displayName'] as String).isNotEmpty) {
+      displayName = p['displayName'] as String;
+    }
+    if (p['username'] is String) username = p['username'] as String;
+    if (p['school'] is String) school = p['school'] as String;
+    if (p['phone'] is String) phone = p['phone'] as String;
+    if (p['studyGoal'] is String && (p['studyGoal'] as String).isNotEmpty) {
+      studyGoal = p['studyGoal'] as String;
+    }
+    if (p['favoriteSubjects'] is List) {
+      favoriteSubjects = (p['favoriteSubjects'] as List).map((e) => e.toString()).toList();
+    }
+    final xpVal = p['totalXp'] ?? p['xpTotal'];
+    if (xpVal is num) totalXp = xpVal.toInt();
+    if (p['xpToday'] is num) xpToday = (p['xpToday'] as num).toInt();
+    if (p['dailyCompleted'] is num) dailyCompleted = (p['dailyCompleted'] as num).toInt();
+    if (p['dailyTarget'] is num) dailyTarget = (p['dailyTarget'] as num).toInt();
+    if (p['accuracyPercent'] is num) accuracyPercent = (p['accuracyPercent'] as num).toInt();
+    if (p['streakDays'] is num) streakDays = (p['streakDays'] as num).toInt();
+    if (p['streakFreezeCount'] is num) streakFreezeCount = (p['streakFreezeCount'] as num).toInt();
+    if (p['selectedAccentTheme'] is String && (p['selectedAccentTheme'] as String).isNotEmpty) {
+      selectedAccentTheme = p['selectedAccentTheme'] as String;
+    }
+    if (p['unlockedThemes'] is List) {
+      unlockedThemes = (p['unlockedThemes'] as List).map((e) => e.toString()).toSet();
+    }
+    if (p['selectedAvatarFrame'] is String && (p['selectedAvatarFrame'] as String).isNotEmpty) {
+      selectedAvatarFrame = p['selectedAvatarFrame'] as String;
+    }
+    if (p['unlockedFrames'] is List) {
+      unlockedFrames = (p['unlockedFrames'] as List).map((e) => e.toString()).toSet();
+    }
+    if (p['completedSubjects'] is List) {
+      completedSubjects = (p['completedSubjects'] as List).map((e) => e.toString()).toSet();
+    }
+    if (p['unreadNotifications'] is num) {
+      unreadNotifications = (p['unreadNotifications'] as num).toInt();
+    }
+  }
+
+  void applySyncState(Map<String, dynamic> data) {
+    if (data['profile'] is Map) {
+      applyProfileMap(Map<String, dynamic>.from(data['profile'] as Map));
+    }
+    if (data['settings'] is Map) {
+      applySettingsMap(Map<String, dynamic>.from(data['settings'] as Map));
+    }
+    if (data['paragraphNotes'] is Map) {
+      final raw = data['paragraphNotes'] as Map;
+      paragraphNotes = raw.map((k, v) => MapEntry(k.toString(), v.toString()));
+    }
+    if (data['studyPlans'] is List) {
+      final grouped = <String, List<StudyPlanItem>>{};
+      for (final raw in data['studyPlans'] as List) {
+        if (raw is Map) {
+          final m = Map<String, dynamic>.from(raw);
+          final day = m['dayCode']?.toString() ?? 'Sen';
+          grouped.putIfAbsent(day, () => []).add(StudyPlanItem.fromJson(m));
+        }
+      }
+      if (grouped.isNotEmpty) studyPlans = grouped;
+    }
+    if (data['weeklyQuests'] is List) {
+      final quests = <WeeklyQuestItem>[];
+      for (final raw in data['weeklyQuests'] as List) {
+        if (raw is Map) {
+          final m = Map<String, dynamic>.from(raw);
+          quests.add(
+            WeeklyQuestItem(
+              id: m['id']?.toString() ?? 'q',
+              title: m['title']?.toString() ?? '',
+              subtitle: m['subtitle']?.toString() ?? '',
+              progress: (m['progress'] is num) ? (m['progress'] as num).toInt() : 0,
+              target: (m['target'] is num) ? (m['target'] as num).toInt() : 1,
+              rewardXp: (m['rewardXp'] is num) ? (m['rewardXp'] as num).toInt() : 50,
+              claimed: m['claimed'] == true,
+            ),
+          );
+        }
+      }
+      if (quests.isNotEmpty) weeklyQuests = quests;
+    }
+    _commit();
+  }
+
+  Future<bool> syncFromBackend() async {
+    if (!isAuthenticated || isSyncing) return false;
+    isSyncing = true;
+    lastSyncError = null;
+    notifyListeners();
+    try {
+      final syncData = await AuthRepository.instance.fetchSyncState();
+      applySyncState(syncData);
+      return true;
+    } on ScryblApiException catch (e) {
+      if (e.statusCode == 401) {
+        await logout();
+        lastSyncError = 'Sesi login berakhir. Silakan masuk kembali.';
+        return false;
+      }
+      try {
+        final me = await AuthRepository.instance.fetchMe();
+        applyProfileMap(me);
+        if (me['settings'] is Map) {
+          applySettingsMap(Map<String, dynamic>.from(me['settings'] as Map));
+        }
+        _commit();
+        return true;
+      } catch (meErr) {
+        lastSyncError = meErr.toString();
+        return false;
+      }
+    } catch (e) {
+      lastSyncError = e.toString();
+      return false;
+    } finally {
+      isSyncing = false;
+      notifyListeners();
+    }
+  }
+
+  void _syncSettingsPatch(Map<String, dynamic> patch) {
+    if (!isAuthenticated) return;
+    AuthRepository.instance.updateSettings(patch).catchError((_) {});
+  }
+
+  Future<void> _safeUpdateMe(Map<String, dynamic> patch) async {
+    try {
+      await AuthRepository.instance.updateMe(patch);
+    } catch (_) {
+      // Tetap tersimpan secara lokal saat offline.
+    }
+  }
+
+  Future<void> _safeCall(Future<dynamic> Function() action) async {
+    try {
+      await action();
+    } catch (_) {
+      // Tetap aman di mode offline/guest tanpa mengganggu UX.
+    }
+  }
+
+  Future<void> logout() async {
+    userId = null;
+    role = 'student';
+    await AuthRepository.instance.logout();
     _commit();
   }
 
