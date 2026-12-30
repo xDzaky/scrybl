@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
@@ -62,11 +63,11 @@ class SettingsScreen extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: const Color(0xFFF6F8FC),
-          appBar: AppBar(title: const Text('Pengaturan')),
+          appBar: AppBar(title: Text(ScryblStrings.tr('Pengaturan', 'Settings'))),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: [
-              _GroupHeader('Belajar & Notifikasi'),
+              _GroupHeader(ScryblStrings.tr('Belajar & Notifikasi', 'Learning & Notifications')),
               ScryblCard(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 child: Column(
@@ -120,7 +121,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              _GroupHeader('Widget Layar Utama HP'),
+              _GroupHeader(ScryblStrings.tr('Widget Layar Utama HP', 'Home Screen Widget')),
               ScryblCard(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 child: Column(
@@ -212,7 +213,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              _GroupHeader('Suara & Pengalaman'),
+              _GroupHeader(ScryblStrings.tr('Suara & Pengalaman', 'Sound & Experience')),
               ScryblCard(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 child: Column(
@@ -260,7 +261,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              _GroupHeader('Penyimpanan & Bahasa'),
+              _GroupHeader(ScryblStrings.tr('Penyimpanan & Bahasa', 'Storage & Language')),
               ScryblCard(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 child: Column(
@@ -322,7 +323,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              _GroupHeader('Data & Demo'),
+              _GroupHeader(ScryblStrings.tr('Data & Demo', 'Data & Demo')),
               ScryblCard(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 child: ListTile(

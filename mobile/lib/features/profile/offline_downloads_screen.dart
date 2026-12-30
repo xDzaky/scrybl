@@ -47,7 +47,7 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
                   pw.SizedBox(height: 6),
                   pw.Text(
                     pack.title,
-                    style: pw.TextStyle(
+                    style: const pw.TextStyle(
                       color: PdfColors.white,
                       fontSize: 20,
                       fontWeight: pw.FontWeight.bold,
@@ -64,7 +64,7 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
             pw.SizedBox(height: 20),
             pw.Text(
               'Ringkasan Materi Inti',
-              style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+              style: const pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
             ),
             pw.SizedBox(height: 10),
             ...pack.summaryPoints.asMap().entries.map(
@@ -80,7 +80,7 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
                       children: [
                         pw.Text(
                           '${entry.key + 1}. ',
-                          style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12),
+                          style: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12),
                         ),
                         pw.Expanded(
                           child: pw.Text(entry.value, style: const pw.TextStyle(fontSize: 12)),

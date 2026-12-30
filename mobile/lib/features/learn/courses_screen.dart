@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/models/aru_pose.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
@@ -163,7 +164,7 @@ class CoursesScreen extends StatelessWidget {
       builder: (context, _) {
         final state = ScryblAppState.instance;
         return Scaffold(
-          appBar: AppBar(title: const Text('Daftar Mata Pelajaran')),
+          appBar: AppBar(title: Text(ScryblStrings.tr('Daftar Mata Pelajaran', 'Subjects'))),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
             children: [

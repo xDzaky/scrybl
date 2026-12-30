@@ -221,15 +221,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           _SectionCard(
             title: 'Informasi Akun',
             children: [
-              _FieldLabel('Nama Lengkap'),
+              const _FieldLabel('Nama Lengkap'),
               const SizedBox(height: 6),
               _ModernField(controller: _nameCtrl, hint: 'Nama lengkap kamu', icon: Icons.person_outline_rounded),
               const SizedBox(height: 12),
-              _FieldLabel('Username'),
+              const _FieldLabel('Username'),
               const SizedBox(height: 6),
               _ModernField(controller: _usernameCtrl, hint: '@username', icon: Icons.alternate_email_rounded),
               const SizedBox(height: 12),
-              _FieldLabel('Email'),
+              const _FieldLabel('Email'),
               const SizedBox(height: 6),
               _ModernField(
                 controller: _emailCtrl,
@@ -244,11 +244,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           _SectionCard(
             title: 'Profil Belajar',
             children: [
-              _FieldLabel('Sekolah / Kelas'),
+              const _FieldLabel('Sekolah / Kelas'),
               const SizedBox(height: 6),
               _ModernField(controller: _schoolCtrl, hint: 'Contoh: SMK Telkom • RPL', icon: Icons.school_outlined),
               const SizedBox(height: 12),
-              _FieldLabel('Nomor WhatsApp / HP'),
+              const _FieldLabel('Nomor WhatsApp / HP'),
               const SizedBox(height: 6),
               _ModernField(
                 controller: _phoneCtrl,
@@ -257,7 +257,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 keyboardType: TextInputType.phone,
               ),
               const SizedBox(height: 12),
-              _FieldLabel('Target Belajar'),
+              const _FieldLabel('Target Belajar'),
               const SizedBox(height: 6),
               _ModernField(
                 controller: _goalCtrl,
@@ -266,7 +266,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 maxLines: 2,
               ),
               const SizedBox(height: 14),
-              _FieldLabel('Minat Mata Pelajaran'),
+              const _FieldLabel('Minat Mata Pelajaran'),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,

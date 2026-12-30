@@ -168,7 +168,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              _GroupHeader('Keamanan Akun'),
+              const _GroupHeader('Keamanan Akun'),
               ScryblCard(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 child: Column(
@@ -196,7 +196,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              _GroupHeader('Privasi Belajar'),
+              const _GroupHeader('Privasi Belajar'),
               ScryblCard(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 child: Column(

@@ -358,7 +358,7 @@ class _BranchConnectorPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     canvas.drawLine(
-      Offset(12, 0),
+      const Offset(12, 0),
       Offset(12, isLast ? 42 : size.height),
       trunkPaint,
     );

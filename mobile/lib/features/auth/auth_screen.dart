@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 
 import '../../core/data/auth_repository.dart';
@@ -229,15 +230,23 @@ class _AuthScreenState extends State<AuthScreen> {
                     key: ValueKey(_isLogin),
                     children: [
                       Text(
-                        _isLogin ? 'Selamat Datang Kembali' : 'Buat Akun Scrybl',
+                        _isLogin
+                            ? ScryblStrings.tr('Selamat Datang Kembali', 'Welcome Back')
+                            : ScryblStrings.tr('Buat Akun Scrybl', 'Create Scrybl Account'),
                         textAlign: TextAlign.center,
                         style: ScryblTypography.display(25, weight: FontWeight.w800),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         _isLogin
-                            ? 'Lanjutkan progres belajar dan jaga streak harianmu.'
-                            : 'Mulai belajar lebih terarah ditemani mentor teks Dazi.',
+                            ? ScryblStrings.tr(
+                                'Lanjutkan progres belajar dan jaga streak harianmu.',
+                                'Continue your progress and keep your daily streak alive.',
+                              )
+                            : ScryblStrings.tr(
+                                'Mulai belajar lebih terarah ditemani mentor teks Dazi.',
+                                'Start learning with focus alongside your text mentor Dazi.',
+                              ),
                         textAlign: TextAlign.center,
                         style: ScryblTypography.body(13.5, color: ScryblColors.inkMuted, height: 1.4),
                       ),
