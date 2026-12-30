@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/data/auth_repository.dart';
+import '../../core/data/scrybl_api_client.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
@@ -17,71 +19,38 @@ class SecurityPrivacyScreen extends StatelessWidget {
       return;
     }
 
-    final otpCtrl = TextEditingController();
+    if (state.isAuthenticated) {
+      try {
+        await AuthRepository.instance.sendOtp(email: state.email, purpose: 'two_factor');
+      } on ScryblApiException catch (e) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        return;
+      }
+    }
+    if (!context.mounted) return;
+
     final verified = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            const Icon(Icons.mark_email_read_rounded, color: ScryblColors.primary),
-            const SizedBox(width: 8),
-            Expanded(child: Text('Aktifkan 2FA via Gmail', style: ScryblTypography.display(16))),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Saat login di perangkat lain, Scrybl akan meminta kode OTP dari email ${state.email}.\n\nMasukkan kode verifikasi 4 digit (demo: 1234):',
-              style: ScryblTypography.body(12.5, color: ScryblColors.inkSecondary),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: otpCtrl,
-              keyboardType: TextInputType.number,
-              maxLength: 4,
-              textAlign: TextAlign.center,
-              style: ScryblTypography.display(20).copyWith(letterSpacing: 10),
-              decoration: InputDecoration(
-                counterText: '',
-                hintText: '1234',
-                filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: ScryblColors.primary,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () {
-              if (otpCtrl.text.trim() == '1234') {
-                Navigator.pop(ctx, true);
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Kode OTP tidak cocok (gunakan 1234 untuk demo).')),
-                );
-              }
-            },
-            child: const Text('Aktifkan 2FA'),
-          ),
-        ],
+      barrierDismissible: false,
+      builder: (_) => _TwoFactorOtpDialog(
+        email: state.email,
+        isAuthenticated: state.isAuthenticated,
+        onResendSuccess: () {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Kode OTP baru dikirim ke ${state.email}.')),
+            );
+          }
+        },
       ),
     );
-    otpCtrl.dispose();
 
     if (verified == true) {
       state.setTwoFactor(true);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('2FA Gmail aktif! Login berikutnya akan meminta kode ke ${state.email}.')),
+          SnackBar(content: Text('2FA Email aktif! Login berikutnya akan meminta kode ke ${state.email}.')),
         );
       }
     }
@@ -315,6 +284,165 @@ class _GroupHeader extends StatelessWidget {
         text.toUpperCase(),
         style: ScryblTypography.body(11, weight: FontWeight.w800, color: ScryblColors.inkMuted),
       ),
+    );
+  }
+}
+
+class _TwoFactorOtpDialog extends StatefulWidget {
+  const _TwoFactorOtpDialog({
+    required this.email,
+    required this.isAuthenticated,
+    required this.onResendSuccess,
+  });
+
+  final String email;
+  final bool isAuthenticated;
+  final VoidCallback onResendSuccess;
+
+  @override
+  State<_TwoFactorOtpDialog> createState() => _TwoFactorOtpDialogState();
+}
+
+class _TwoFactorOtpDialogState extends State<_TwoFactorOtpDialog> {
+  final _otpCtrl = TextEditingController();
+  bool _isVerifying = false;
+  bool _isResending = false;
+  String? _errorText;
+
+  @override
+  void dispose() {
+    _otpCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _resend() async {
+    setState(() {
+      _isResending = true;
+      _errorText = null;
+    });
+    try {
+      await AuthRepository.instance.sendOtp(
+        email: widget.email,
+        purpose: 'two_factor',
+      );
+      if (!mounted) return;
+      widget.onResendSuccess();
+    } on ScryblApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _errorText = e.message);
+    } finally {
+      if (mounted) setState(() => _isResending = false);
+    }
+  }
+
+  Future<void> _verify() async {
+    final code = _otpCtrl.text.trim();
+    if (!widget.isAuthenticated) {
+      if (code.length == 6) {
+        FocusManager.instance.primaryFocus?.unfocus();
+        Navigator.pop(context, true);
+      } else {
+        setState(() => _errorText = 'Masukkan 6 digit kode OTP.');
+      }
+      return;
+    }
+    if (code.length != 6) {
+      setState(() => _errorText = 'Masukkan 6 digit kode OTP.');
+      return;
+    }
+    setState(() {
+      _isVerifying = true;
+      _errorText = null;
+    });
+    var popped = false;
+    try {
+      final ok = await AuthRepository.instance.verifyOtp(
+        email: widget.email,
+        otp: code,
+        purpose: 'two_factor',
+      );
+      if (!mounted) return;
+      if (ok) {
+        FocusManager.instance.primaryFocus?.unfocus();
+        popped = true;
+        Navigator.pop(context, true);
+      } else {
+        setState(() => _errorText = 'Kode OTP tidak valid.');
+      }
+    } on ScryblApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _errorText = e.message);
+    } finally {
+      if (mounted && !popped) setState(() => _isVerifying = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Row(
+        children: [
+          const Icon(Icons.mark_email_read_rounded, color: ScryblColors.primary),
+          const SizedBox(width: 8),
+          Expanded(child: Text('Aktifkan 2FA via Email', style: ScryblTypography.display(16))),
+        ],
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            widget.isAuthenticated
+                ? 'Kami telah mengirim 6 digit kode OTP ke ${widget.email} (cek kotak masuk atau spam).'
+                : 'Mode demo: login dengan akun asli untuk menerima kode OTP 6 digit via email (${widget.email}).',
+            style: ScryblTypography.body(12.5, color: ScryblColors.inkSecondary),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _otpCtrl,
+            keyboardType: TextInputType.number,
+            maxLength: 6,
+            textAlign: TextAlign.center,
+            style: ScryblTypography.display(20).copyWith(letterSpacing: 6),
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: '000000',
+              errorText: _errorText,
+              filled: true,
+              fillColor: const Color(0xFFF8FAFC),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+          if (widget.isAuthenticated)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _isResending ? null : _resend,
+                child: Text(_isResending ? 'Mengirim...' : 'Kirim ulang OTP'),
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isVerifying
+              ? null
+              : () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  Navigator.pop(context, false);
+                },
+          child: const Text('Batal'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: ScryblColors.primary,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _isVerifying ? null : _verify,
+          child: Text(_isVerifying ? 'Memverifikasi...' : 'Aktifkan 2FA'),
+        ),
+      ],
     );
   }
 }

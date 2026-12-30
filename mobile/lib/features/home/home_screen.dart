@@ -496,7 +496,11 @@ class HomeScreen extends StatelessWidget {
                           child: Text(
                             state.lastOpenedSubject.toLowerCase().contains('matematika')
                                 ? 'x²'
-                                : state.lastOpenedSubject.substring(0, 2).toUpperCase(),
+                                : (state.lastOpenedSubject.trim().length >= 2
+                                    ? state.lastOpenedSubject.trim().substring(0, 2).toUpperCase()
+                                    : state.lastOpenedSubject.trim().isNotEmpty
+                                        ? state.lastOpenedSubject.trim().toUpperCase()
+                                        : 'SC'),
                             style: ScryblTypography.display(20, color: state.accentColor),
                           ),
                         ),

@@ -479,6 +479,7 @@ class _MasteryPathScreenState extends State<MasteryPathScreen> {
       );
       return;
     }
+    ScryblAppState.instance.setLastOpenedLesson(subjectTitle, n.title);
     if (n.isVideoLesson) {
       Navigator.pushNamed(
         context,

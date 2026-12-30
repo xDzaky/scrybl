@@ -214,7 +214,11 @@ class _StudyBuddyScreenState extends State<StudyBuddyScreen> {
                         ),
                         _ArenaPlayer(
                           name: _latestChallenge?.opponentName ?? (state.isAuthenticated ? 'Teman' : 'Rafi'),
-                          initials: (_latestChallenge?.opponentName ?? (state.isAuthenticated ? 'TM' : 'RF')).substring(0, 2).toUpperCase(),
+                          initials: (() {
+                            final raw = (_latestChallenge?.opponentName ?? (state.isAuthenticated ? 'TM' : 'RF')).trim();
+                            if (raw.isEmpty) return 'TM';
+                            return (raw.length >= 2 ? raw.substring(0, 2) : raw).toUpperCase();
+                          })(),
                           score: _latestChallenge != null
                               ? '${_latestChallenge!.opponentScore} / 5'
                               : (state.isAuthenticated ? '0 / 5' : '3 / 5'),

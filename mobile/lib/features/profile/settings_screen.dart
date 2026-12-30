@@ -191,7 +191,7 @@ class SettingsScreen extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    '${state.streakDays} Hari Streak • Target 3/5',
+                                    '${state.streakDays} Hari Streak • Target ${state.dailyCompleted}/${state.dailyTarget}',
                                     style: ScryblTypography.display(14, color: Colors.white),
                                   ),
                                   Text(

@@ -29,6 +29,7 @@ class _FocusModeScreenState extends State<FocusModeScreen> {
   void _onFocusCompleted() {
     if (!_isFocus) return;
     ScryblAppState.instance.addXp(25);
+    ScryblAppState.instance.recordStudyMinutes(25);
     if (ScryblAppState.instance.isAuthenticated) {
       RetentionRepository.instance
           .logFocusSession(durationMinutes: 25, breakMinutes: 5, completed: true)
