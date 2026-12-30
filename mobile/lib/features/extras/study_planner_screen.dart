@@ -28,10 +28,6 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
   String _selectedDay = 'Sen';
 
   Future<void> _addSchedule(ScryblAppState state) async {
-    String pickedSubject = _subjects.first;
-    final topicCtrl = TextEditingController();
-    final timeCtrl = TextEditingController(text: '19:30');
-
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -39,78 +35,14 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            18,
-            16,
-            18,
-            MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Tambah Jadwal ($_selectedDay)', style: ScryblTypography.display(17)),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: pickedSubject,
-                items: _subjects
-                    .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setSheetState(() => pickedSubject = v);
-                },
-                decoration: InputDecoration(
-                  labelText: 'Mata Pelajaran',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: topicCtrl,
-                decoration: InputDecoration(
-                  labelText: 'Topik / Bab',
-                  hintText: 'Contoh: Latihan 5 soal integral',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: timeCtrl,
-                decoration: InputDecoration(
-                  labelText: 'Jam Belajar',
-                  hintText: '19:30',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: ScryblColors.primary,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  onPressed: () {
-                    final topic = topicCtrl.text.trim().isEmpty
-                        ? 'Sesi Fokus 25 Menit'
-                        : topicCtrl.text.trim();
-                    final time = timeCtrl.text.trim().isEmpty ? '19:30' : timeCtrl.text.trim();
-                    state.addStudyPlan(_selectedDay, pickedSubject, topic, time);
-                    Navigator.pop(ctx);
-                  },
-                  child: const Text('Simpan Jadwal'),
-                ),
-              ),
-            ],
-          ),
-        ),
+      builder: (_) => _AddStudyPlanSheet(
+        selectedDay: _selectedDay,
+        subjects: _subjects,
+        onSave: (subject, topic, time) {
+          state.addStudyPlan(_selectedDay, subject, topic, time);
+        },
       ),
     );
-    topicCtrl.dispose();
-    timeCtrl.dispose();
   }
 
   @override
@@ -262,6 +194,112 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _AddStudyPlanSheet extends StatefulWidget {
+  const _AddStudyPlanSheet({
+    required this.selectedDay,
+    required this.subjects,
+    required this.onSave,
+  });
+
+  final String selectedDay;
+  final List<String> subjects;
+  final void Function(String subject, String topic, String time) onSave;
+
+  @override
+  State<_AddStudyPlanSheet> createState() => _AddStudyPlanSheetState();
+}
+
+class _AddStudyPlanSheetState extends State<_AddStudyPlanSheet> {
+  late String _pickedSubject;
+  final _topicCtrl = TextEditingController();
+  final _timeCtrl = TextEditingController(text: '19:30');
+
+  @override
+  void initState() {
+    super.initState();
+    _pickedSubject = widget.subjects.first;
+  }
+
+  @override
+  void dispose() {
+    _topicCtrl.dispose();
+    _timeCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        18,
+        16,
+        18,
+        MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Tambah Jadwal (${widget.selectedDay})', style: ScryblTypography.display(17)),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: _pickedSubject,
+            items: widget.subjects
+                .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                .toList(),
+            onChanged: (v) {
+              if (v != null) setState(() => _pickedSubject = v);
+            },
+            decoration: InputDecoration(
+              labelText: 'Mata Pelajaran',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _topicCtrl,
+            decoration: InputDecoration(
+              labelText: 'Topik / Bab',
+              hintText: 'Contoh: Latihan 5 soal integral',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _timeCtrl,
+            decoration: InputDecoration(
+              labelText: 'Jam Belajar',
+              hintText: '19:30',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: ScryblColors.primary,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: () {
+                final topic = _topicCtrl.text.trim().isEmpty
+                    ? 'Sesi Fokus 25 Menit'
+                    : _topicCtrl.text.trim();
+                final time = _timeCtrl.text.trim().isEmpty ? '19:30' : _timeCtrl.text.trim();
+                widget.onSave(_pickedSubject, topic, time);
+                FocusManager.instance.primaryFocus?.unfocus();
+                Navigator.pop(context);
+              },
+              child: const Text('Simpan Jadwal'),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -103,52 +103,10 @@ class _StudyGroupScreenState extends State<StudyGroupScreen> {
   }
 
   Future<void> _openCreateDialog(ScryblAppState state) async {
-    final nameCtrl = TextEditingController();
-    final subjectCtrl = TextEditingController();
-
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Buat Grup Belajar', style: ScryblTypography.display(17)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: InputDecoration(
-                labelText: 'Nama Grup / Kelas',
-                hintText: 'Contoh: Pejuang UTBK Malang',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: subjectCtrl,
-              decoration: InputDecoration(
-                labelText: 'Fokus Mapel',
-                hintText: 'Contoh: Matematika & Sains',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: ScryblColors.primary),
-            onPressed: () {
-              if (nameCtrl.text.trim().isEmpty) return;
-              state.createGroup(nameCtrl.text, subjectCtrl.text);
-              Navigator.pop(ctx);
-            },
-            child: const Text('Buat Grup'),
-          ),
-        ],
-      ),
+      builder: (_) => _CreateGroupDialog(state: state),
     );
-    nameCtrl.dispose();
-    subjectCtrl.dispose();
   }
 
   @override
@@ -390,6 +348,76 @@ class _StudyGroupScreenState extends State<StudyGroupScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _CreateGroupDialog extends StatefulWidget {
+  const _CreateGroupDialog({required this.state});
+
+  final ScryblAppState state;
+
+  @override
+  State<_CreateGroupDialog> createState() => _CreateGroupDialogState();
+}
+
+class _CreateGroupDialogState extends State<_CreateGroupDialog> {
+  final _nameCtrl = TextEditingController();
+  final _subjectCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _subjectCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text('Buat Grup Belajar', style: ScryblTypography.display(17)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _nameCtrl,
+            decoration: InputDecoration(
+              labelText: 'Nama Grup / Kelas',
+              hintText: 'Contoh: Pejuang UTBK Malang',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _subjectCtrl,
+            decoration: InputDecoration(
+              labelText: 'Fokus Mapel',
+              hintText: 'Contoh: Matematika & Sains',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            Navigator.pop(context);
+          },
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: ScryblColors.primary),
+          onPressed: () {
+            if (_nameCtrl.text.trim().isEmpty) return;
+            widget.state.createGroup(_nameCtrl.text, _subjectCtrl.text);
+            FocusManager.instance.primaryFocus?.unfocus();
+            Navigator.pop(context);
+          },
+          child: const Text('Buat Grup'),
+        ),
+      ],
     );
   }
 }

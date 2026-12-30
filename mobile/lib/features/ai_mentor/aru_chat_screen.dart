@@ -205,49 +205,10 @@ class _AruChatScreenState extends State<AruChatScreen> {
   }
 
   Future<void> _renameThread(_ChatThread thread) async {
-    final ctrl = TextEditingController(text: thread.title);
     final newTitle = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ScryblColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Ganti Nama Obrolan', style: ScryblTypography.display(17)),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          style: ScryblTypography.body(14, color: ScryblColors.ink),
-          decoration: InputDecoration(
-            hintText: 'Masukkan judul baru',
-            filled: true,
-            fillColor: const Color(0xFFF6F8FC),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: ScryblColors.border),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: ScryblColors.primary, width: 1.5),
-            ),
-          ),
-          onSubmitted: (val) => Navigator.of(ctx).pop(val.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
-            style: FilledButton.styleFrom(
-              backgroundColor: ScryblColors.primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
+      builder: (_) => _RenameThreadDialog(initialTitle: thread.title),
     );
-    ctrl.dispose();
 
     if (!mounted || newTitle == null || newTitle.isEmpty) return;
     setState(() => thread.title = newTitle);
@@ -739,6 +700,82 @@ class _TypingBubble extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _RenameThreadDialog extends StatefulWidget {
+  const _RenameThreadDialog({required this.initialTitle});
+
+  final String initialTitle;
+
+  @override
+  State<_RenameThreadDialog> createState() => _RenameThreadDialogState();
+}
+
+class _RenameThreadDialogState extends State<_RenameThreadDialog> {
+  late final TextEditingController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = TextEditingController(text: widget.initialTitle);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: ScryblColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text('Ganti Nama Obrolan', style: ScryblTypography.display(17)),
+      content: TextField(
+        controller: _ctrl,
+        autofocus: true,
+        style: ScryblTypography.body(14, color: ScryblColors.ink),
+        decoration: InputDecoration(
+          hintText: 'Masukkan judul baru',
+          filled: true,
+          fillColor: const Color(0xFFF6F8FC),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: ScryblColors.border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: ScryblColors.primary, width: 1.5),
+          ),
+        ),
+        onSubmitted: (val) {
+          FocusManager.instance.primaryFocus?.unfocus();
+          Navigator.of(context).pop(val.trim());
+        },
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            Navigator.of(context).pop();
+          },
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            Navigator.of(context).pop(_ctrl.text.trim());
+          },
+          style: FilledButton.styleFrom(
+            backgroundColor: ScryblColors.primary,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          child: const Text('Simpan'),
+        ),
+      ],
     );
   }
 }
