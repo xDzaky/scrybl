@@ -288,6 +288,28 @@ class PracticeRepository {
         .toList();
   }
 
+  Future<String> createMistake({
+    required String subject,
+    required String chapter,
+    required String questionPreview,
+    required String userAnswer,
+    String correctAnswer = '',
+    String? aruExplanation,
+  }) async {
+    final body = <String, dynamic>{
+      'subject': subject,
+      'chapter': chapter,
+      'questionPreview': questionPreview,
+      'userAnswer': userAnswer,
+      'correctAnswer': correctAnswer,
+    };
+    if (aruExplanation != null && aruExplanation.trim().isNotEmpty) {
+      body['aruExplanation'] = aruExplanation.trim();
+    }
+    final res = await _api.post('/mistakes', body: body);
+    return res['id']?.toString() ?? '';
+  }
+
   Future<String> explainMistake(String mistakeId) async {
     final res = await _api.post('/mistakes/$mistakeId/explain');
     return res['aruExplanation']?.toString() ?? '';

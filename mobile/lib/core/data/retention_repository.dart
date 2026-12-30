@@ -274,6 +274,28 @@ class RetentionRepository {
         .toList();
   }
 
+  Future<String> createBookmark({
+    required String subject,
+    required String title,
+    String? lessonId,
+    String category = 'Materi Teks',
+    String preview = '',
+    String aruPose = 'defaultPose',
+  }) async {
+    final body = <String, dynamic>{
+      'subject': subject,
+      'title': title,
+      'category': category,
+      'preview': preview,
+      'aruPose': aruPose,
+    };
+    if (lessonId != null && lessonId.isNotEmpty) {
+      body['lessonId'] = lessonId;
+    }
+    final res = await _api.post('/bookmarks', body: body);
+    return res['id']?.toString() ?? '';
+  }
+
   Future<void> deleteBookmark(String id) async {
     await _api.delete('/bookmarks/$id');
   }

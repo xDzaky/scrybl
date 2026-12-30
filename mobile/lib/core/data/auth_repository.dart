@@ -82,7 +82,75 @@ class AuthRepository {
       body: {'email': email.trim().toLowerCase()},
     );
     return res['message']?.toString() ??
-        'Jika email terdaftar, tautan reset password akan dikirimkan.';
+        'Kode OTP 6 digit telah dikirim ke email kamu.';
+  }
+
+  Future<String> verifyResetOtp({
+    required String email,
+    required String otp,
+  }) async {
+    final res = await _api.post(
+      '/auth/verify-reset-otp',
+      auth: false,
+      body: {
+        'email': email.trim().toLowerCase(),
+        'otp': otp.trim(),
+      },
+    );
+    return res['resetToken']?.toString() ?? '';
+  }
+
+  Future<String> resetPassword({
+    required String email,
+    required String newPassword,
+    String? otp,
+    String? resetToken,
+  }) async {
+    final body = <String, dynamic>{
+      'email': email.trim().toLowerCase(),
+      'newPassword': newPassword,
+    };
+    if (resetToken != null && resetToken.isNotEmpty) {
+      body['resetToken'] = resetToken;
+    } else if (otp != null && otp.trim().isNotEmpty) {
+      body['otp'] = otp.trim();
+    }
+    final res = await _api.post('/auth/reset-password', auth: false, body: body);
+    return res['message']?.toString() ??
+        'Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru.';
+  }
+
+  Future<String> sendOtp({
+    required String email,
+    String purpose = 'email_verify',
+  }) async {
+    final res = await _api.post(
+      '/auth/send-otp',
+      auth: false,
+      body: {
+        'email': email.trim().toLowerCase(),
+        'purpose': purpose,
+      },
+    );
+    return res['message']?.toString() ??
+        'Kode OTP 6 digit telah dikirim ke $email.';
+  }
+
+  Future<bool> verifyOtp({
+    required String email,
+    required String otp,
+    String purpose = 'email_verify',
+  }) async {
+    final res = await _api.post(
+      '/auth/verify-otp',
+      auth: false,
+      body: {
+        'email': email.trim().toLowerCase(),
+        'otp': otp.trim(),
+        'purpose': purpose,
+      },
+    );
+    return res['verified'] == true || res['ok'] == true;
   }
 
   Future<Map<String, dynamic>> fetchMe() => _api.get('/me');

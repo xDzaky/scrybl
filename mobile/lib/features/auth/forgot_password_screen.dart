@@ -21,6 +21,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool _otpSent = false;
   bool _obscure = true;
   bool _isSending = false;
+  bool _isResetting = false;
 
   @override
   void dispose() {
@@ -32,7 +33,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   Future<void> _sendOtp() async {
     if (_isSending) return;
-    final email = _emailCtrl.text.trim();
+    final email = _emailCtrl.text.trim().toLowerCase();
     if (email.isEmpty || !email.contains('@')) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Masukkan alamat email yang valid terlebih dahulu.')),
@@ -49,39 +50,53 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       );
     } on ScryblApiException catch (e) {
       if (!mounted) return;
-      if (e.isNetworkError) {
-        // Fallback aman saat offline agar alur demo tetap bisa dicoba.
-        setState(() => _otpSent = true);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Sedang offline — mode demo aktif untuk $email (OTP: 1234).')),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message)),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
     } finally {
       if (mounted) setState(() => _isSending = false);
     }
   }
 
-  void _resetPassword() {
-    if (_otpCtrl.text.trim() != '1234' && _otpCtrl.text.trim().length < 4) {
+  Future<void> _resetPassword() async {
+    if (_isResetting) return;
+    final email = _emailCtrl.text.trim().toLowerCase();
+    final otp = _otpCtrl.text.trim();
+    final newPass = _newPassCtrl.text;
+
+    if (otp.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Masukkan kode OTP 4 digit (demo: 1234).')),
+        const SnackBar(content: Text('Masukkan kode OTP 6 digit dari email kamu.')),
       );
       return;
     }
-    if (_newPassCtrl.text.trim().length < 8) {
+    if (newPass.length < 8) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Kata sandi baru minimal 8 karakter.')),
       );
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Kata sandi berhasil diperbarui.')),
-    );
-    Navigator.pop(context);
+
+    setState(() => _isResetting = true);
+    try {
+      final msg = await AuthRepository.instance.resetPassword(
+        email: email,
+        otp: otp,
+        newPassword: newPass,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg)),
+      );
+      Navigator.pop(context);
+    } on ScryblApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } finally {
+      if (mounted) setState(() => _isResetting = false);
+    }
   }
 
   @override
@@ -135,8 +150,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           const SizedBox(height: 6),
           Text(
             _otpSent
-                ? 'Masukkan 4 digit kode dari email ${_emailCtrl.text.trim()} lalu buat sandi baru.'
-                : 'Masukkan email akun Scrybl kamu untuk menerima kode verifikasi 4 digit.',
+                ? 'Masukkan 6 digit kode dari email ${_emailCtrl.text.trim()} lalu buat sandi baru.'
+                : 'Masukkan email akun Scrybl kamu untuk menerima kode verifikasi 6 digit.',
             textAlign: TextAlign.center,
             style: ScryblTypography.body(13.5, color: ScryblColors.inkMuted),
           ),
@@ -183,18 +198,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     ),
                   ] else ...[
                     Text(
-                      'Kode OTP (4 digit)',
+                      'Kode OTP (6 digit)',
                       style: ScryblTypography.body(12.5, weight: FontWeight.w700, color: ScryblColors.ink),
                     ),
                     const SizedBox(height: 6),
                     TextField(
                       controller: _otpCtrl,
                       keyboardType: TextInputType.number,
-                      maxLength: 4,
+                      maxLength: 6,
                       textAlign: TextAlign.center,
-                      style: ScryblTypography.display(20).copyWith(letterSpacing: 10),
+                      style: ScryblTypography.display(20).copyWith(letterSpacing: 6),
                       decoration: _inputDecoration(
-                        hint: '1234',
+                        hint: '000000',
                         icon: Icons.pin_outlined,
                       ).copyWith(counterText: ''),
                     ),
@@ -223,7 +238,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    _GradientButton(label: 'Simpan Kata Sandi Baru', onPressed: _resetPassword),
+                    _GradientButton(
+                      label: _isResetting ? 'Menyimpan...' : 'Simpan Kata Sandi Baru',
+                      onPressed: _isResetting ? () {} : _resetPassword,
+                    ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: TextButton(
+                        onPressed: _isSending ? null : _sendOtp,
+                        child: Text(_isSending ? 'Mengirim ulang...' : 'Kirim ulang kode OTP'),
+                      ),
+                    ),
                   ],
                 ],
               ),

@@ -71,8 +71,42 @@ class _AuthScreenState extends State<AuthScreen> {
       if (!mounted) return;
 
       if (_isLogin && state.twoFactor) {
-        final verified = await _show2faDialog(email);
+        try {
+          await AuthRepository.instance.sendOtp(email: email, purpose: 'two_factor');
+        } on ScryblApiException catch (e) {
+          if (!mounted) return;
+          _showSnack(e.message);
+          return;
+        }
+        if (!mounted) return;
+        final verified = await _showEmailOtpDialog(
+          targetEmail: email,
+          purpose: 'two_factor',
+          title: 'Verifikasi 2FA Email',
+          description: 'Masukkan 6 digit kode OTP yang dikirim ke $email untuk masuk.',
+        );
         if (!verified || !mounted) return;
+      }
+
+      if (!_isLogin) {
+        try {
+          await AuthRepository.instance.sendOtp(email: email, purpose: 'email_verify');
+          if (!mounted) return;
+          final verified = await _showEmailOtpDialog(
+            targetEmail: email,
+            purpose: 'email_verify',
+            title: 'Verifikasi Email',
+            description: 'Akun berhasil dibuat! Masukkan 6 digit kode OTP dari $email (cek kotak masuk atau spam).',
+            allowSkip: true,
+          );
+          if (!mounted) return;
+          if (verified) {
+            _showSnack('Email berhasil diverifikasi.');
+          }
+        } on ScryblApiException catch (e) {
+          if (!mounted) return;
+          _showSnack('Akun dibuat, namun gagal mengirim OTP: ${e.message}');
+        }
       }
 
       if (_isLogin) {
@@ -97,70 +131,135 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  Future<bool> _show2faDialog(String targetEmail) async {
+  Future<bool> _showEmailOtpDialog({
+    required String targetEmail,
+    required String purpose,
+    required String title,
+    required String description,
+    bool allowSkip = false,
+  }) async {
     final otpCtrl = TextEditingController();
+    var isVerifying = false;
+    var isResending = false;
+    String? errorText;
+
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            const Icon(Icons.mark_email_read_rounded, color: ScryblColors.primary),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text('Verifikasi 2FA Gmail', style: ScryblTypography.display(16)),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Karena 2FA aktif, masukkan 4 digit kode yang dikirim ke $targetEmail (demo: 1234).',
-              style: ScryblTypography.body(12.5, color: ScryblColors.inkSecondary),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: otpCtrl,
-              keyboardType: TextInputType.number,
-              maxLength: 4,
-              textAlign: TextAlign.center,
-              style: ScryblTypography.display(20).copyWith(letterSpacing: 10),
-              decoration: InputDecoration(
-                counterText: '',
-                hintText: '1234',
-                filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Row(
+            children: [
+              const Icon(Icons.mark_email_read_rounded, color: ScryblColors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(title, style: ScryblTypography.display(16)),
               ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                description,
+                style: ScryblTypography.body(12.5, color: ScryblColors.inkSecondary),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: otpCtrl,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                textAlign: TextAlign.center,
+                style: ScryblTypography.display(20).copyWith(letterSpacing: 6),
+                decoration: InputDecoration(
+                  counterText: '',
+                  hintText: '000000',
+                  errorText: errorText,
+                  filled: true,
+                  fillColor: const Color(0xFFF8FAFC),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: isResending
+                      ? null
+                      : () async {
+                          setDialogState(() {
+                            isResending = true;
+                            errorText = null;
+                          });
+                          try {
+                            await AuthRepository.instance.sendOtp(
+                              email: targetEmail,
+                              purpose: purpose,
+                            );
+                            if (ctx.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Kode OTP baru dikirim ke $targetEmail.')),
+                              );
+                            }
+                          } on ScryblApiException catch (e) {
+                            setDialogState(() => errorText = e.message);
+                          } finally {
+                            if (ctx.mounted) setDialogState(() => isResending = false);
+                          }
+                        },
+                  child: Text(isResending ? 'Mengirim...' : 'Kirim ulang OTP'),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isVerifying ? null : () => Navigator.pop(ctx, false),
+              child: Text(allowSkip ? 'Nanti Saja' : 'Batal'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: ScryblColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: isVerifying
+                  ? null
+                  : () async {
+                      final code = otpCtrl.text.trim();
+                      if (code.length != 6) {
+                        setDialogState(() => errorText = 'Masukkan 6 digit kode OTP.');
+                        return;
+                      }
+                      setDialogState(() {
+                        isVerifying = true;
+                        errorText = null;
+                      });
+                      try {
+                        final ok = await AuthRepository.instance.verifyOtp(
+                          email: targetEmail,
+                          otp: code,
+                          purpose: purpose,
+                        );
+                        if (!ctx.mounted) return;
+                        if (ok) {
+                          Navigator.pop(ctx, true);
+                        } else {
+                          setDialogState(() => errorText = 'Kode OTP tidak valid.');
+                        }
+                      } on ScryblApiException catch (e) {
+                        if (!ctx.mounted) return;
+                        setDialogState(() => errorText = e.message);
+                      } finally {
+                        if (ctx.mounted) setDialogState(() => isVerifying = false);
+                      }
+                    },
+              child: Text(isVerifying ? 'Memverifikasi...' : 'Verifikasi'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: ScryblColors.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            onPressed: () {
-              if (otpCtrl.text.trim() == '1234') {
-                Navigator.pop(ctx, true);
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Kode OTP tidak cocok (gunakan 1234 untuk demo).')),
-                );
-              }
-            },
-            child: const Text('Verifikasi'),
-          ),
-        ],
       ),
     );
     otpCtrl.dispose();
