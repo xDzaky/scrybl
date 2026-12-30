@@ -41,15 +41,53 @@ flutter build apk --release --dart-define=SCRYBL_API_BASE_URL=https://scrybl-adm
 
 ---
 
-## 2. Autentikasi, Profil & Pengaturan
+## 2. Autentikasi, Email OTP (Brevo), Profil & Pengaturan
 | Method | Endpoint | Auth | Request Body | Response / Catatan |
 | :--- | :--- | :---: | :--- | :--- |
 | `POST` | `/auth/register` | Publik | `{ "email", "password", "displayName", "studyGoal?" }` | `{ "token", "user" }` (`201`). Simpan `token` untuk header `Bearer`. |
 | `POST` | `/auth/login` | Publik | `{ "email", "password" }` | `{ "token", "user" }` |
-| `POST` | `/auth/forgot-password` | Publik | `{ "email" }` | `{ "ok": true, "message" }` |
+| `POST` | `/auth/forgot-password` | Publik | `{ "email" }` | Kirim **OTP 6 digit** ke email via **Brevo Transactional Email** (berlaku 10 menit, cooldown 60 detik). Return `{ "ok": true, "email", "purpose": "reset_password", "otpLength": 6, "expiresInSeconds": 600, "messageId", "message" }`. Jika email belum terdaftar → `404`. |
+| `POST` | `/auth/verify-reset-otp` | Publik | `{ "email", "otp" }` | Cek OTP reset password (maks 5 percobaan). Return `{ "ok": true, "resetToken", "expiresInSeconds": 900, "message" }`. |
+| `POST` | `/auth/reset-password` | Publik | `{ "email", "newPassword", "resetToken" }` *(atau `{ "email", "newPassword", "otp" }`)* | Update password baru (min. 8 karakter) dan hanguskan OTP agar tidak bisa dipakai ulang. |
+| `POST` | `/auth/send-otp` | Publik | `{ "email", "purpose": "email_verify" \| "two_factor" \| "reset_password" }` | Endpoint OTP reusable via Brevo untuk verifikasi email & 2FA. |
+| `POST` | `/auth/verify-otp` | Publik | `{ "email", "otp", "purpose" }` | Verifikasi OTP (`email_verify` otomatis menyetel `users.email_verified = 1`). |
 | `GET` | `/me` | Bearer | — | Profil lengkap (`username`, `school`, `phone`, `avatarUrl`, `favoriteSubjects`, XP, `streakDays`, `streakFreezeCount`, tema & frame terpakai/terbuka, `completedSubjects`, `unreadNotifications`, `settings`). |
 | `PATCH` | `/me` | Bearer | `{ "displayName?", "username?", "school?", "phone?", "avatarUrl?", "studyGoal?", "favoriteSubjects?" }` | Update sebagian profil user. |
 | `PATCH` | `/me/settings` | Bearer | `{ "dailyReminder?", "reminderHour?", "reminderMinute?", "offlineWifiOnly?", "soundEffects?", "hapticFeedback?", "autoPlayNext?", "dataSaverMode?", "twoFactor?", "loginAlerts?", "showOnLeaderboard?", "shareProgress?", "homeWidgetEnabled?", "galleryAccessGranted?", "selectedLanguage?" }` | Sinkronisasi seluruh toggle pengaturan real-time + status izin galeri. |
+
+### Alur Integrasi Reset Password OTP di Flutter (`ForgotPasswordScreen`)
+Frontend **tidak perlu** memegang API key Brevo — cukup panggil endpoint backend `https://scrybl-admin.pages.dev/api`:
+
+1. **Tahap 1 — Minta OTP ke Email:**
+   ```http
+   POST /auth/forgot-password
+   { "email": "user@email.com" }
+   ```
+   → Server mengirim email berisi kode **6 digit** (TTL **10 menit**, jeda kirim ulang **60 detik**).
+2. **Tahap 2 — Verifikasi OTP (direkomendasikan 3 tahap):**
+   ```http
+   POST /auth/verify-reset-otp
+   { "email": "user@email.com", "otp": "123456" }
+   ```
+   → Return `{ "ok": true, "resetToken": "..." }`.
+3. **Tahap 3 — Simpan Password Baru:**
+   ```http
+   POST /auth/reset-password
+   { "email": "user@email.com", "resetToken": "...", "newPassword": "PasswordBaru123" }
+   ```
+   *(Jika ingin tetap **2 tahap** seperti UI saat ini, cukup kirim langsung `{ "email", "otp", "newPassword" }` ke `/auth/reset-password`!)*
+
+**Kode Error OTP yang Perlu Ditangani UI:**
+| HTTP | `error` | Arti |
+| :---: | :--- | :--- |
+| `400` | `InvalidOtp` | Kode OTP salah (lihat sisa percobaan di `message`) |
+| `400` | `OtpExpired` | Kode sudah lewat 10 menit — tampilkan tombol kirim ulang |
+| `400` | `OtpNotFound` / `OtpUsed` | Belum minta OTP atau kode sudah pernah dipakai |
+| `404` | `NotFound` | Email belum terdaftar (pada `/auth/forgot-password`) |
+| `429` | `TooManyRequests` / `OtpLocked` | Cooldown 60 detik atau terlalu banyak salah input |
+| `502` | `EmailDeliveryFailed` | Brevo menolak pengiriman (cek sender/IP di dashboard Brevo) |
+
+> **Konfigurasi Brevo (`BREVO_API_KEY`):** API key **sudah aktif** terpasang sebagai **Cloudflare Worker Secret** (`BREVO_API_KEY` & `BREVO_SENDER_EMAIL=xdzakyz@gmail.com`) dan disimpan lokal di `backend/.dev.vars` (gitignored). Sengaja tidak di-commit ke Git agar tidak otomatis dicabut (*revoked*) oleh secret scanner Brevo/GitHub.
 
 ---
 

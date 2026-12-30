@@ -9,6 +9,9 @@ export type AppEnv = {
   Bindings: Env & {
     JWT_SECRET?: string;
     ADMIN_API_KEY?: string;
+    BREVO_API_KEY?: string;
+    BREVO_SENDER_EMAIL?: string;
+    BREVO_SENDER_NAME?: string;
   };
   Variables: AppVariables;
 };

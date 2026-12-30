@@ -1,8 +1,156 @@
 import { Hono } from 'hono';
-import { hashPassword, signJwt, verifyPassword } from '../lib/crypto';
+import { hashPassword, signJwt, verifyJwt, verifyPassword } from '../lib/crypto';
+import {
+  generateNumericOtp,
+  generateSaltHex,
+  hashOtp,
+  sendBrevoOtpEmail,
+  verifyOtpHash,
+  type OtpPurpose,
+} from '../lib/email';
 import { requireAuth, type AppEnv } from '../middleware/auth';
 
 export const authRoutes = new Hono<AppEnv>();
+
+const OTP_TTL_SECONDS = 600; // 10 menit
+const OTP_COOLDOWN_SECONDS = 60; // 60 detik jeda kirim ulang
+const OTP_LENGTH = 6;
+
+async function issueEmailOtp(params: {
+  env: AppEnv['Bindings'];
+  email: string;
+  purpose: OtpPurpose;
+}): Promise<{ ok: true; expiresInSeconds: number; messageId?: string } | { ok: false; status: number; error: string; message: string }> {
+  const { env, email, purpose } = params;
+
+  if (!env.BREVO_API_KEY) {
+    return {
+      ok: false,
+      status: 500,
+      error: 'EmailNotConfigured',
+      message: 'BREVO_API_KEY belum disetel di Cloudflare Worker secrets.',
+    };
+  }
+
+  const senderEmail = env.BREVO_SENDER_EMAIL?.trim() || 'xdzakyz@gmail.com';
+  const senderName = env.BREVO_SENDER_NAME?.trim() || 'Scrybl';
+
+  // Rate limit kirim ulang OTP (60 detik)
+  const latest = await env.DB.prepare(
+    `SELECT expires_at FROM email_otps
+     WHERE email = ? AND purpose = ?
+     ORDER BY created_at DESC LIMIT 1`
+  )
+    .bind(email, purpose)
+    .first<{ expires_at: number }>();
+
+  const now = Math.floor(Date.now() / 1000);
+  if (latest && latest.expires_at - OTP_TTL_SECONDS + OTP_COOLDOWN_SECONDS > now) {
+    const waitSeconds = latest.expires_at - OTP_TTL_SECONDS + OTP_COOLDOWN_SECONDS - now;
+    return {
+      ok: false,
+      status: 429,
+      error: 'TooManyRequests',
+      message: `Tunggu ${waitSeconds} detik sebelum meminta kode OTP baru.`,
+    };
+  }
+
+  const otp = generateNumericOtp(OTP_LENGTH);
+  const salt = generateSaltHex(16);
+  const otpHash = await hashOtp(otp, salt);
+  const expiresAt = now + OTP_TTL_SECONDS;
+  const id = crypto.randomUUID();
+
+  // Kirim email via Brevo terlebih dahulu sebelum menandai OTP lama tidak aktif
+  const sendRes = await sendBrevoOtpEmail({
+    apiKey: env.BREVO_API_KEY,
+    senderEmail,
+    senderName,
+    toEmail: email,
+    otp,
+    purpose,
+    ttlMinutes: Math.round(OTP_TTL_SECONDS / 60),
+  });
+
+  if (!sendRes.ok) {
+    console.error(JSON.stringify({ level: 'error', event: 'brevo_send_failed', status: sendRes.status, error: sendRes.error }));
+    return {
+      ok: false,
+      status: 502,
+      error: 'EmailDeliveryFailed',
+      message: `Gagal mengirim email OTP via Brevo: ${sendRes.error}`,
+    };
+  }
+
+  await env.DB.batch([
+    env.DB.prepare(
+      'UPDATE email_otps SET used_at = ? WHERE email = ? AND purpose = ? AND used_at IS NULL'
+    ).bind(now, email, purpose),
+    env.DB.prepare(
+      `INSERT INTO email_otps (id, email, purpose, otp_hash, salt, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    ).bind(id, email, purpose, otpHash, salt, expiresAt),
+  ]);
+
+  return {
+    ok: true,
+    expiresInSeconds: OTP_TTL_SECONDS,
+    messageId: sendRes.messageId,
+  };
+}
+
+async function checkEmailOtp(params: {
+  db: D1Database;
+  email: string;
+  purpose: OtpPurpose;
+  otp: string;
+}): Promise<{ ok: true; id: string } | { ok: false; status: number; error: string; message: string }> {
+  const { db, email, purpose, otp } = params;
+  const record = await db
+    .prepare(
+      `SELECT id, otp_hash, salt, attempts, max_attempts, expires_at
+       FROM email_otps
+       WHERE email = ? AND purpose = ? AND used_at IS NULL
+       ORDER BY created_at DESC LIMIT 1`
+    )
+    .bind(email, purpose)
+    .first<{
+      id: string;
+      otp_hash: string;
+      salt: string;
+      attempts: number;
+      max_attempts: number;
+      expires_at: number;
+    }>();
+
+  if (!record) {
+    return { ok: false, status: 400, error: 'OtpNotFound', message: 'Kode OTP belum diminta atau sudah digunakan.' };
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  if (now > record.expires_at) {
+    return { ok: false, status: 400, error: 'OtpExpired', message: 'Kode OTP sudah kedaluwarsa. Silakan kirim ulang.' };
+  }
+
+  if (record.attempts >= record.max_attempts) {
+    return { ok: false, status: 429, error: 'OtpLocked', message: 'Terlalu banyak percobaan salah. Minta kode OTP baru.' };
+  }
+
+  const valid = await verifyOtpHash(otp, record.salt, record.otp_hash);
+  if (!valid) {
+    await db.prepare('UPDATE email_otps SET attempts = attempts + 1 WHERE id = ?').bind(record.id).run();
+    const remaining = Math.max(0, record.max_attempts - record.attempts - 1);
+    return {
+      ok: false,
+      status: 400,
+      error: 'InvalidOtp',
+      message: `Kode OTP salah. Sisa percobaan: ${remaining}.`,
+    };
+  }
+
+  await db.prepare('UPDATE email_otps SET verified_at = ? WHERE id = ?').bind(now, record.id).run();
+  return { ok: true, id: record.id };
+}
 
 authRoutes.post('/auth/register', async (c) => {
   const body = await c.req.json<{
@@ -128,15 +276,187 @@ authRoutes.post('/auth/login', async (c) => {
   });
 });
 
+// ─── Reset Password & Email OTP (Brevo Transactional Email) ─────
 authRoutes.post('/auth/forgot-password', async (c) => {
   const body = await c.req.json<{ email?: string }>().catch(() => null);
   const email = body?.email?.trim().toLowerCase() ?? '';
   if (!email || !email.includes('@')) {
     return c.json({ error: 'ValidationError', message: 'Email valid wajib diisi.' }, 400);
   }
+
+  const user = await c.env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+  if (!user) {
+    return c.json({ error: 'NotFound', message: 'Email belum terdaftar di Scrybl.' }, 404);
+  }
+
+  const issued = await issueEmailOtp({ env: c.env, email, purpose: 'reset_password' });
+  if (!issued.ok) {
+    return c.json({ error: issued.error, message: issued.message }, issued.status as 429 | 500 | 502);
+  }
+
   return c.json({
     ok: true,
-    message: 'Jika email terdaftar, tautan reset password akan dikirimkan.',
+    email,
+    purpose: 'reset_password',
+    otpLength: OTP_LENGTH,
+    expiresInSeconds: issued.expiresInSeconds,
+    messageId: issued.messageId,
+    message: `Kode OTP 6 digit telah dikirim ke ${email}. Cek kotak masuk atau folder spam.`,
+  });
+});
+
+authRoutes.post('/auth/verify-reset-otp', async (c) => {
+  const body = await c.req.json<{ email?: string; otp?: string }>().catch(() => null);
+  const email = body?.email?.trim().toLowerCase() ?? '';
+  const otp = body?.otp?.trim() ?? '';
+
+  if (!email || !email.includes('@') || otp.length < 4) {
+    return c.json({ error: 'ValidationError', message: 'Email dan kode OTP wajib diisi.' }, 400);
+  }
+
+  const check = await checkEmailOtp({ db: c.env.DB, email, purpose: 'reset_password', otp });
+  if (!check.ok) {
+    return c.json({ error: check.error, message: check.message }, check.status as 400 | 429);
+  }
+
+  const secret = c.env.JWT_SECRET;
+  if (!secret) {
+    return c.json({ error: 'ServerMisconfigured', message: 'JWT_SECRET belum disetel.' }, 500);
+  }
+
+  const resetToken = await signJwt({ sub: `reset:${check.id}`, email, role: 'student' }, secret, 900);
+  return c.json({
+    ok: true,
+    email,
+    resetToken,
+    expiresInSeconds: 900,
+    message: 'Kode OTP valid. Silakan buat kata sandi baru.',
+  });
+});
+
+authRoutes.post('/auth/reset-password', async (c) => {
+  const body = await c.req.json<{
+    email?: string;
+    otp?: string;
+    resetToken?: string;
+    newPassword?: string;
+  }>().catch(() => null);
+
+  const email = body?.email?.trim().toLowerCase() ?? '';
+  const newPassword = body?.newPassword ?? '';
+
+  if (!email || !email.includes('@')) {
+    return c.json({ error: 'ValidationError', message: 'Email valid wajib diisi.' }, 400);
+  }
+  if (newPassword.length < 8) {
+    return c.json({ error: 'ValidationError', message: 'Kata sandi baru minimal 8 karakter.' }, 400);
+  }
+
+  let otpRecordId: string | null = null;
+  if (body?.resetToken && c.env.JWT_SECRET) {
+    const payload = await verifyJwt(body.resetToken, c.env.JWT_SECRET);
+    if (!payload || payload.email !== email || !payload.sub.startsWith('reset:')) {
+      return c.json({ error: 'Unauthorized', message: 'resetToken tidak valid atau sudah kedaluwarsa.' }, 401);
+    }
+    otpRecordId = payload.sub.slice('reset:'.length);
+    const rec = await c.env.DB.prepare('SELECT id, used_at FROM email_otps WHERE id = ? AND email = ?')
+      .bind(otpRecordId, email)
+      .first<{ id: string; used_at: number | null }>();
+    if (!rec || rec.used_at !== null) {
+      return c.json({ error: 'OtpUsed', message: 'Kode OTP / resetToken sudah pernah digunakan.' }, 400);
+    }
+  } else if (body?.otp?.trim()) {
+    const check = await checkEmailOtp({ db: c.env.DB, email, purpose: 'reset_password', otp: body.otp.trim() });
+    if (!check.ok) {
+      return c.json({ error: check.error, message: check.message }, check.status as 400 | 429);
+    }
+    otpRecordId = check.id;
+  } else {
+    return c.json(
+      { error: 'ValidationError', message: 'Wajib menyertakan otp atau resetToken hasil verifikasi OTP.' },
+      400
+    );
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const passwordHash = await hashPassword(newPassword);
+
+  await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE email = ?").bind(
+      passwordHash,
+      email
+    ),
+    c.env.DB.prepare('UPDATE email_otps SET used_at = ? WHERE id = ?').bind(now, otpRecordId),
+  ]);
+
+  return c.json({
+    ok: true,
+    message: 'Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru.',
+  });
+});
+
+// Reusable OTP untuk Verifikasi Email & 2FA
+authRoutes.post('/auth/send-otp', async (c) => {
+  const body = await c.req.json<{ email?: string; purpose?: OtpPurpose }>().catch(() => null);
+  const email = body?.email?.trim().toLowerCase() ?? '';
+  const purpose = body?.purpose ?? 'email_verify';
+
+  if (!email || !email.includes('@')) {
+    return c.json({ error: 'ValidationError', message: 'Email valid wajib diisi.' }, 400);
+  }
+  if (purpose !== 'email_verify' && purpose !== 'two_factor' && purpose !== 'reset_password') {
+    return c.json(
+      { error: 'ValidationError', message: 'purpose harus email_verify, two_factor, atau reset_password.' },
+      400
+    );
+  }
+
+  const issued = await issueEmailOtp({ env: c.env, email, purpose });
+  if (!issued.ok) {
+    return c.json({ error: issued.error, message: issued.message }, issued.status as 429 | 500 | 502);
+  }
+
+  return c.json({
+    ok: true,
+    email,
+    purpose,
+    otpLength: OTP_LENGTH,
+    expiresInSeconds: issued.expiresInSeconds,
+    messageId: issued.messageId,
+    message: `Kode OTP 6 digit (${purpose}) telah dikirim ke ${email}.`,
+  });
+});
+
+authRoutes.post('/auth/verify-otp', async (c) => {
+  const body = await c.req.json<{ email?: string; otp?: string; purpose?: OtpPurpose }>().catch(() => null);
+  const email = body?.email?.trim().toLowerCase() ?? '';
+  const otp = body?.otp?.trim() ?? '';
+  const purpose = body?.purpose ?? 'email_verify';
+
+  if (!email || !email.includes('@') || otp.length < 4) {
+    return c.json({ error: 'ValidationError', message: 'Email dan kode OTP wajib diisi.' }, 400);
+  }
+
+  const check = await checkEmailOtp({ db: c.env.DB, email, purpose, otp });
+  if (!check.ok) {
+    return c.json({ error: check.error, message: check.message }, check.status as 400 | 429);
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const stmts = [c.env.DB.prepare('UPDATE email_otps SET used_at = ? WHERE id = ?').bind(now, check.id)];
+  if (purpose === 'email_verify') {
+    stmts.push(
+      c.env.DB.prepare("UPDATE users SET email_verified = 1, updated_at = datetime('now') WHERE email = ?").bind(email)
+    );
+  }
+  await c.env.DB.batch(stmts);
+
+  return c.json({
+    ok: true,
+    email,
+    purpose,
+    verified: true,
+    message: 'Kode OTP berhasil diverifikasi.',
   });
 });
 
