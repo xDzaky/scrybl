@@ -442,9 +442,6 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
     String paraText,
     String daziAnswer,
   ) {
-    final noteCtrl = TextEditingController(text: state.paragraphNotes[paraKey] ?? '');
-    String? daziReply;
-
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -452,127 +449,18 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            18,
-            12,
-            18,
-            MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  const AruSpeechCard(pose: AruPose.hint, showBubble: false, avatarSize: 50),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const ScryblPill(
-                          label: 'Inline Comment & Tanya Dazi',
-                          background: ScryblColors.hintBg,
-                          foreground: ScryblColors.indigo,
-                        ),
-                        const SizedBox(height: 3),
-                        Text('Catatan Paragraf', style: ScryblTypography.display(15.5)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF6F8FC),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: ScryblColors.border),
-                ),
-                child: Text(
-                  '“$paraText”',
-                  style: ScryblTypography.body(12, color: ScryblColors.inkSecondary)
-                      .copyWith(fontStyle: FontStyle.italic),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: noteCtrl,
-                maxLines: 2,
-                decoration: InputDecoration(
-                  hintText: 'Tulis catatan pribadimu atau pertanyaan untuk Dazi...',
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: ScryblColors.border),
-                  ),
-                ),
-              ),
-              if (daziReply != null) ...[
-                const SizedBox(height: 10),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(11),
-                  decoration: BoxDecoration(
-                    color: ScryblColors.hintBg,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: ScryblColors.hintBorder),
-                  ),
-                  child: Text(
-                    'Dazi: $daziReply',
-                    style: ScryblTypography.body(12, color: ScryblColors.hintInk),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        setSheetState(() {
-                          daziReply = daziAnswer;
-                        });
-                      },
-                      icon: const Icon(Icons.auto_awesome_rounded, size: 16),
-                      label: const Text('Tanya Dazi'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: state.accentColor),
-                      onPressed: () {
-                        state.saveParagraphNote(paraKey, noteCtrl.text);
-                        Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Catatan paragraf disimpan.')),
-                        );
-                      },
-                      child: const Text('Simpan Catatan'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+      builder: (_) => _ParagraphNoteSheet(
+        initialNote: state.paragraphNotes[paraKey] ?? '',
+        paraText: paraText,
+        daziAnswer: daziAnswer,
+        accentColor: state.accentColor,
+        onSave: (note) {
+          state.saveParagraphNote(paraKey, note);
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Catatan paragraf disimpan.')),
+          );
+        },
       ),
     );
   }
@@ -943,6 +831,164 @@ class _BulletPoint extends StatelessWidget {
       child: Text(
         text,
         style: const TextStyle(fontSize: 12.5, color: ScryblColors.hintInk, height: 1.38),
+      ),
+    );
+  }
+}
+
+class _ParagraphNoteSheet extends StatefulWidget {
+  const _ParagraphNoteSheet({
+    required this.initialNote,
+    required this.paraText,
+    required this.daziAnswer,
+    required this.accentColor,
+    required this.onSave,
+  });
+
+  final String initialNote;
+  final String paraText;
+  final String daziAnswer;
+  final Color accentColor;
+  final void Function(String note) onSave;
+
+  @override
+  State<_ParagraphNoteSheet> createState() => _ParagraphNoteSheetState();
+}
+
+class _ParagraphNoteSheetState extends State<_ParagraphNoteSheet> {
+  late final TextEditingController _noteCtrl;
+  String? _daziReply;
+
+  @override
+  void initState() {
+    super.initState();
+    _noteCtrl = TextEditingController(text: widget.initialNote);
+  }
+
+  @override
+  void dispose() {
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        18,
+        12,
+        18,
+        MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: const Color(0xFFCBD5E1),
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              const AruSpeechCard(pose: AruPose.hint, showBubble: false, avatarSize: 50),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const ScryblPill(
+                      label: 'Inline Comment & Tanya Dazi',
+                      background: ScryblColors.hintBg,
+                      foreground: ScryblColors.indigo,
+                    ),
+                    const SizedBox(height: 3),
+                    Text('Catatan Paragraf', style: ScryblTypography.display(15.5)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF6F8FC),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: ScryblColors.border),
+            ),
+            child: Text(
+              '“${widget.paraText}”',
+              style: ScryblTypography.body(12, color: ScryblColors.inkSecondary)
+                  .copyWith(fontStyle: FontStyle.italic),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _noteCtrl,
+            maxLines: 2,
+            decoration: InputDecoration(
+              hintText: 'Tulis catatan pribadimu atau pertanyaan untuk Dazi...',
+              filled: true,
+              fillColor: Colors.white,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: ScryblColors.border),
+              ),
+            ),
+          ),
+          if (_daziReply != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: ScryblColors.hintBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ScryblColors.hintBorder),
+              ),
+              child: Text(
+                'Dazi: $_daziReply',
+                style: ScryblTypography.body(12, color: ScryblColors.hintInk),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _daziReply = widget.daziAnswer;
+                    });
+                  },
+                  icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+                  label: const Text('Tanya Dazi'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: widget.accentColor),
+                  onPressed: () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    widget.onSave(_noteCtrl.text);
+                    Navigator.pop(context);
+                  },
+                  child: const Text('Simpan Catatan'),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
