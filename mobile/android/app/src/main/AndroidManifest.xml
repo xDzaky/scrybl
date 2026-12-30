@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Izin akses internet untuk koneksi ke backend API & Brevo OTP -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Izin akses galeri untuk upload foto profil & simpan sertifikat/kartu PNG -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission
@@ -9,7 +11,7 @@
         android:maxSdkVersion="29" />
 
     <application
-        android:label="scrybl"
+        android:label="Scrybl"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
