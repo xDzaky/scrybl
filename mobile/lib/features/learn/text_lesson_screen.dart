@@ -526,13 +526,39 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
               const SizedBox(height: 12),
               ScryblCard(
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    AruSpeechCard(pose: subjectPose, avatarSize: 64),
+                    AruSpeechCard(
+                      pose: subjectPose,
+                      avatarSize: 64,
+                      showBubble: false,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
-                        'Baca ringkasan konsep $subjectName ini pelan-pelan. Ketuk paragraf mana pun untuk catatan pribadi atau tanya Dazi langsung.',
-                        style: ScryblTypography.body(13),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: state.accentColor.withValues(alpha: 0.10),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              subjectPose.defaultBubbleText,
+                              style: ScryblTypography.body(
+                                11,
+                                weight: FontWeight.w700,
+                                color: state.accentColor,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Baca ringkasan konsep $subjectName ini pelan-pelan. Ketuk paragraf mana pun untuk catatan pribadi atau tanya Dazi langsung.',
+                            style: ScryblTypography.body(13, height: 1.45),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -682,21 +708,36 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
                 color: ScryblColors.hintBg,
                 borderColor: ScryblColors.hintBorder,
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    AruSpeechCard(
+                    const AruSpeechCard(
                       pose: AruPose.hint,
-                      bubbleText: data.hintBubble,
-                      avatarSize: 60,
+                      showBubble: false,
+                      avatarSize: 56,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
-                        data.hintText,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: ScryblColors.hintInk,
-                          height: 1.45,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            data.hintBubble,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: ScryblColors.hintInk,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            data.hintText,
+                            style: const TextStyle(
+                              fontSize: 12.8,
+                              color: ScryblColors.hintInk,
+                              height: 1.45,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

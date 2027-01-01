@@ -244,9 +244,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           _SectionCard(
             title: 'Profil Belajar',
             children: [
-              const _FieldLabel('Sekolah / Kelas'),
+              const _FieldLabel('Profesi / Status'),
               const SizedBox(height: 6),
-              _ModernField(controller: _schoolCtrl, hint: 'Contoh: SMK Telkom • RPL', icon: Icons.school_outlined),
+              _ModernField(
+                controller: _schoolCtrl,
+                hint: 'Contoh: Pelajar / Mahasiswa / Umum',
+                icon: Icons.work_outline_rounded,
+              ),
               const SizedBox(height: 12),
               const _FieldLabel('Nomor WhatsApp / HP'),
               const SizedBox(height: 6),
