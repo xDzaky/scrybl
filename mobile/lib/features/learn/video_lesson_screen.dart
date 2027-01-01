@@ -10,20 +10,75 @@ import '../../app/theme/scrybl_typography.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
+enum _VideoLessonId {
+  mathQuadrat,
+  scienceWorkEnergy,
+  indonesianDiscourse,
+  englishReading,
+  japaneseGreeting,
+  arabicNahwu,
+  mandarinGreeting,
+}
+
 class _VideoAssetConfig {
   const _VideoAssetConfig({
+    required this.id,
     required this.assetPath,
     required this.description,
   });
 
+  final _VideoLessonId id;
   final String assetPath;
   final String description;
 }
 
 const _kMathQuadratConfig = _VideoAssetConfig(
+  id: _VideoLessonId.mathQuadrat,
   assetPath: 'assets/video/Vidio_Matematika.mp4',
   description:
       'Penjelasan visual fungsi kuadrat, syarat a ≠ 0, rumus diskriminan D = b² − 4ac, tiga kondisi grafik, contoh soal, dan tips tanda kurung.',
+);
+
+const _kScienceWorkEnergyConfig = _VideoAssetConfig(
+  id: _VideoLessonId.scienceWorkEnergy,
+  assetPath: 'assets/video/Vidio_Sains.mp4',
+  description:
+      'Penjelasan visual konsep Usaha (W = F × s), Energi Kinetik (Ek = ½mv²), Energi Potensial (Ep = mgh), dan Hukum Kekekalan Energi Mekanik (Em = Ep + Ek = tetap).',
+);
+
+const _kIndonesianDiscourseConfig = _VideoAssetConfig(
+  id: _VideoLessonId.indonesianDiscourse,
+  assetPath: 'assets/video/Vidio_Bahasa_Indonesia.mp4',
+  description:
+      'Penjelasan visual Analisis Wacana: membedakan kohesi (kepaduan bentuk/kata penghubung) dan koherensi (kepaduan makna/logika antarparagraf) agar bacaan utuh dan mudah dipahami.',
+);
+
+const _kEnglishReadingConfig = _VideoAssetConfig(
+  id: _VideoLessonId.englishReading,
+  assetPath: 'assets/video/Vidio_Bahasa_Inggris.mp4',
+  description:
+      'Penjelasan visual strategi Reading Comprehension: Skimming untuk menangkap Main Idea, Scanning untuk memburu detail spesifik, Context Clues untuk menebak kosakata asing, dan tips membaca soal lebih dulu.',
+);
+
+const _kJapaneseGreetingConfig = _VideoAssetConfig(
+  id: _VideoLessonId.japaneseGreeting,
+  assetPath: 'assets/video/Vidio_Bahasa_Jepang.mp4',
+  description:
+      'Penjelasan visual salam berdasarkan waktu (Ohayou gozaimasu, Konnichiwa, Konbanwa), perkenalan diri 3 langkah (Jikoshoukai), ungkapan sopan harian, dan etika Ojigi.',
+);
+
+const _kArabicNahwuConfig = _VideoAssetConfig(
+  id: _VideoLessonId.arabicNahwu,
+  assetPath: 'assets/video/Vidio_Bahasa_Arab.mp4',
+  description:
+      "Penjelasan visual 3 pilar kata dalam ilmu Nahwu: Isim (kata benda tanpa waktu), Fi'il (kata kerja terikat waktu: Madhi, Mudhari, Amr), Huruf (kata penghubung), dan bedah kalimat utuh.",
+);
+
+const _kMandarinGreetingConfig = _VideoAssetConfig(
+  id: _VideoLessonId.mandarinGreeting,
+  assetPath: 'assets/video/Vidio_Bahasa_Mandarin.mp4',
+  description:
+      'Penjelasan visual sapaan bahasa Mandarin (Nǐ hǎo, Nín hǎo, Zǎoshang hǎo), pola perkenalan Wǒ jiào, ungkapan sopan harian (Xièxie, Bú kèqi, Zàijiàn), dan tips nada.',
 );
 
 _VideoAssetConfig? _resolveVideoConfig(String subject, String title) {
@@ -32,6 +87,39 @@ _VideoAssetConfig? _resolveVideoConfig(String subject, String title) {
   if (normalizedSubject.contains('matematika') ||
       normalizedTitle.contains('fungsi kuadrat')) {
     return _kMathQuadratConfig;
+  }
+  if (normalizedSubject.contains('sains') ||
+      normalizedSubject.contains('fisika') ||
+      normalizedTitle.contains('usaha') ||
+      normalizedTitle.contains('energi')) {
+    return _kScienceWorkEnergyConfig;
+  }
+  if (normalizedSubject.contains('bahasa indonesia') ||
+      normalizedTitle.contains('analisis wacana') ||
+      normalizedTitle.contains('kohesi')) {
+    return _kIndonesianDiscourseConfig;
+  }
+  if (normalizedSubject.contains('bahasa inggris') ||
+      normalizedSubject.contains('english') ||
+      normalizedTitle.contains('reading comprehension') ||
+      normalizedTitle.contains('skimming')) {
+    return _kEnglishReadingConfig;
+  }
+  if (normalizedSubject.contains('bahasa mandarin') ||
+      normalizedSubject.contains('mandarin') ||
+      normalizedTitle.contains('你好')) {
+    return _kMandarinGreetingConfig;
+  }
+  if (normalizedSubject.contains('bahasa jepang') ||
+      normalizedSubject.contains('jepang') ||
+      (normalizedTitle.contains('salam') && !normalizedTitle.contains('你好'))) {
+    return _kJapaneseGreetingConfig;
+  }
+  if (normalizedSubject.contains('bahasa arab') ||
+      normalizedSubject.contains('arab') ||
+      normalizedTitle.contains('nahwu') ||
+      normalizedTitle.contains('isim')) {
+    return _kArabicNahwuConfig;
   }
   return null;
 }
@@ -338,7 +426,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                 ),
               ),
               const SizedBox(height: 14),
-              _buildSummaryNotesCard(config != null),
+              _buildSummaryNotesCard(config),
               const SizedBox(height: 18),
               ScryblPrimaryButton(
                 label: _nodeIndex == null
@@ -384,8 +472,8 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
     );
   }
 
-  Widget _buildSummaryNotesCard(bool isMathQuadrat) {
-    if (!isMathQuadrat) {
+  Widget _buildSummaryNotesCard(_VideoAssetConfig? config) {
+    if (config == null) {
       return ScryblCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -395,6 +483,654 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
             Text(
               'Ringkasan tambahan untuk materi $_subjectName ($_lessonTitle) akan ditampilkan di sini untuk melengkapi penjelasan dari video.',
               style: ScryblTypography.body(13, color: ScryblColors.inkSecondary),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (config.id == _VideoLessonId.scienceWorkEnergy) {
+      return ScryblCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.science_rounded,
+                  size: 18,
+                  color: ScryblColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Ringkasan Materi',
+                  style: ScryblTypography.display(15.5),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Dalam fisika, usaha terjadi hanya jika gaya yang diberikan membuat benda berpindah posisi:',
+              style: ScryblTypography.body(12.8, color: ScryblColors.inkSecondary),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: ScryblColors.primarySoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ScryblColors.primaryBorder),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    'W = F × s   (satuan: Joule)',
+                    textAlign: TextAlign.center,
+                    style: ScryblTypography.display(
+                      13.5,
+                      color: ScryblColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Jika benda tidak berpindah (s = 0), maka usaha W = 0.',
+                    textAlign: TextAlign.center,
+                    style: ScryblTypography.body(
+                      11.5,
+                      color: ScryblColors.inkSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Tiga Rumus Utama Energi',
+              style: ScryblTypography.body(
+                13,
+                weight: FontWeight.w800,
+                color: ScryblColors.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const _ConditionRow(
+              badge: 'Ek = ½mv²',
+              text: 'Energi kinetik benda bergerak — dipengaruhi massa (m) dan kuadrat kecepatan (v).',
+              bg: ScryblColors.primarySoft,
+              fg: ScryblColors.primary,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Ep = mgh',
+              text: 'Energi potensial akibat ketinggian (h) dan percepatan gravitasi (g).',
+              bg: ScryblColors.successBg,
+              fg: ScryblColors.successInk,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Em = Ep + Ek',
+              text: 'Energi mekanik total selalu TETAP saat energi berubah bentuk tanpa gesekan.',
+              bg: ScryblColors.dangerBg,
+              fg: ScryblColors.danger,
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ScryblColors.border),
+              ),
+              child: Text(
+                'Tips cepat: kecepatan (v) berpangkat dua di Ek — jadi saat kecepatan naik 2× lipat, energi kinetiknya melonjak 4× lipat!',
+                style: ScryblTypography.body(
+                  11.8,
+                  weight: FontWeight.w600,
+                  color: ScryblColors.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (config.id == _VideoLessonId.indonesianDiscourse) {
+      return ScryblCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.article_rounded,
+                  size: 18,
+                  color: ScryblColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Ringkasan Materi',
+                  style: ScryblTypography.display(15.5),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Wacana yang baik tidak cukup hanya tersusun dari kalimat yang rapi, tetapi juga harus menyatu secara bentuk dan logika makna:',
+              style: ScryblTypography.body(12.8, color: ScryblColors.inkSecondary),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: ScryblColors.primarySoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ScryblColors.primaryBorder),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    'Wacana Utuh = Kohesi + Koherensi',
+                    textAlign: TextAlign.center,
+                    style: ScryblTypography.display(
+                      13.5,
+                      color: ScryblColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Kohesi menyambung struktur kalimat; koherensi menyambung alur gagasan.',
+                    textAlign: TextAlign.center,
+                    style: ScryblTypography.body(
+                      11.5,
+                      color: ScryblColors.inkSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Dua Pilar Analisis Wacana',
+              style: ScryblTypography.body(
+                13,
+                weight: FontWeight.w800,
+                color: ScryblColors.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const _ConditionRow(
+              badge: 'Kohesi',
+              text: 'Kepaduan bentuk lewat kata ganti (ia, tersebut), konjungsi (namun, karena itu), atau pengulangan kata kunci.',
+              bg: ScryblColors.primarySoft,
+              fg: ScryblColors.primary,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Koherensi',
+              text: 'Kepaduan makna dan hubungan logis sebab-akibat, urutan waktu, atau perbandingan antarkalimat.',
+              bg: ScryblColors.successBg,
+              fg: ScryblColors.successInk,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Cek Fokus',
+              text: 'Pastikan setiap kalimat penjelas mendukung satu ide pokok agar paragraf tidak melompat topik.',
+              bg: ScryblColors.dangerBg,
+              fg: ScryblColors.danger,
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ScryblColors.border),
+              ),
+              child: Text(
+                'Tips cepat: jika konjungsi cocok tetapi maknanya tidak nyambung, artinya teks kohesif namun tidak koheren.',
+                style: ScryblTypography.body(
+                  11.8,
+                  weight: FontWeight.w600,
+                  color: ScryblColors.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (config.id == _VideoLessonId.englishReading) {
+      return ScryblCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.translate_rounded,
+                  size: 18,
+                  color: ScryblColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Ringkasan Materi',
+                  style: ScryblTypography.display(15.5),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Kamu tidak perlu menerjemahkan teks bahasa Inggris kata demi kata. Gunakan strategi membaca cepat sesuai jenis soal:',
+              style: ScryblTypography.body(12.8, color: ScryblColors.inkSecondary),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: ScryblColors.primarySoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ScryblColors.primaryBorder),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    'Baca Soal Dulu → Pilih Skimming / Scanning',
+                    textAlign: TextAlign.center,
+                    style: ScryblTypography.display(
+                      13.2,
+                      color: ScryblColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Hemat waktu ujian dengan langsung membidik informasi yang ditanyakan.',
+                    textAlign: TextAlign.center,
+                    style: ScryblTypography.body(
+                      11.5,
+                      color: ScryblColors.inkSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Tiga Teknik Inti Reading Comprehension',
+              style: ScryblTypography.body(
+                13,
+                weight: FontWeight.w800,
+                color: ScryblColors.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const _ConditionRow(
+              badge: 'Skimming',
+              text: 'Baca cepat judul, kalimat pertama tiap paragraf, dan kesimpulan untuk menangkap Main Idea.',
+              bg: ScryblColors.primarySoft,
+              fg: ScryblColors.primary,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Scanning',
+              text: 'Sapu teks cepat untuk memburu detail spesifik seperti angka, tahun, nama, atau lokasi.',
+              bg: ScryblColors.successBg,
+              fg: ScryblColors.successInk,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Context Clues',
+              text: 'Tebak arti kosakata asing dari kata sinyal di sekitarnya, seperti however (lawan kata) atau such as (contoh).',
+              bg: ScryblColors.dangerBg,
+              fg: ScryblColors.danger,
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ScryblColors.border),
+              ),
+              child: Text(
+                'Tips ujian: soal tentang Main Idea atau tujuan teks → pakai Skimming; soal tentang tanggal, angka, atau detail khusus → pakai Scanning.',
+                style: ScryblTypography.body(
+                  11.8,
+                  weight: FontWeight.w600,
+                  color: ScryblColors.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (config.id == _VideoLessonId.japaneseGreeting) {
+      return ScryblCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.language_rounded,
+                  size: 18,
+                  color: ScryblColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Ringkasan Materi',
+                  style: ScryblTypography.display(15.5),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Dalam budaya Jepang, salam (Aisatsu) dan perkenalan diri (Jikoshoukai) mengikuti urutan sopan yang konsisten:',
+              style: ScryblTypography.body(12.8, color: ScryblColors.inkSecondary),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: ScryblColors.primarySoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ScryblColors.primaryBorder),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    'Hajimemashite → Watashi wa [Nama] desu → Yoroshiku onegaishimasu',
+                    textAlign: TextAlign.center,
+                    style: ScryblTypography.display(
+                      12.8,
+                      color: ScryblColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '3 langkah wajib saat memperkenalkan diri pertama kali dalam bahasa Jepang.',
+                    textAlign: TextAlign.center,
+                    style: ScryblTypography.body(
+                      11.5,
+                      color: ScryblColors.inkSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Salam Berdasarkan Waktu',
+              style: ScryblTypography.body(
+                13,
+                weight: FontWeight.w800,
+                color: ScryblColors.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const _ConditionRow(
+              badge: 'Pagi',
+              text: 'Ohayou gozaimasu (おはようございます) — Selamat pagi (kasual: Ohayou).',
+              bg: ScryblColors.primarySoft,
+              fg: ScryblColors.primary,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Siang',
+              text: 'Konnichiwa (こんにちは) — Halo / Selamat siang hingga sore.',
+              bg: ScryblColors.successBg,
+              fg: ScryblColors.successInk,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Malam',
+              text: 'Konbanwa (こんばんは) — Selamat malam.',
+              bg: ScryblColors.dangerBg,
+              fg: ScryblColors.danger,
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ScryblColors.border),
+              ),
+              child: Text(
+                'Ungkapan harian & budaya: Arigatou gozaimasu (terima kasih), Sumimasen (permisi/maaf), dan sertai perkenalan dengan Ojigi (membungkuk 15°–30°).',
+                style: ScryblTypography.body(
+                  11.8,
+                  weight: FontWeight.w600,
+                  color: ScryblColors.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (config.id == _VideoLessonId.arabicNahwu) {
+      return ScryblCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.menu_book_rounded,
+                  size: 18,
+                  color: ScryblColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Ringkasan Materi',
+                  style: ScryblTypography.display(15.5),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Seluruh kata dalam ilmu Nahwu bahasa Arab terbagi menjadi tiga jenis utama:',
+              style: ScryblTypography.body(12.8, color: ScryblColors.inkSecondary),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: ScryblColors.primarySoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ScryblColors.primaryBorder),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    "الِاسْمُ (Isim)  •  الْفِعْلُ (Fi'il)  •  الْحَرْفُ (Huruf)",
+                    textAlign: TextAlign.center,
+                    style: ScryblTypography.display(
+                      13,
+                      color: ScryblColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Tiga pondasi utama untuk membedah struktur kalimat bahasa Arab.',
+                    textAlign: TextAlign.center,
+                    style: ScryblTypography.body(
+                      11.5,
+                      color: ScryblColors.inkSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Ciri & Pembagian Utama',
+              style: ScryblTypography.body(
+                13,
+                weight: FontWeight.w800,
+                color: ScryblColors.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const _ConditionRow(
+              badge: 'Isim',
+              text: 'Kata benda/sifat tanpa waktu — ditandai tanwin (كِتَابٌ) atau awalan ال (الْمَسْجِدُ).',
+              bg: ScryblColors.primarySoft,
+              fg: ScryblColors.primary,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: "Fi'il",
+              text: 'Kata kerja terikat waktu: Madhi (كَتَبَ / lampau), Mudhari (يَكْتُبُ / kini), Amr (اُكْتُبْ / perintah).',
+              bg: ScryblColors.successBg,
+              fg: ScryblColors.successInk,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Huruf',
+              text: 'Kata penghubung yang bermakna saat digabung: فِي (di dalam), مِنْ (dari), إِلَى (ke).',
+              bg: ScryblColors.dangerBg,
+              fg: ScryblColors.danger,
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ScryblColors.border),
+              ),
+              child: Text(
+                "Contoh bedah kalimat: ذَهَبَ أَحْمَدُ إِلَى الْمَدْرَسَةِ → ذَهَبَ (Fi'il), أَحْمَدُ (Isim), إِلَى (Huruf), الْمَدْرَسَةِ (Isim).",
+                style: ScryblTypography.body(
+                  11.8,
+                  weight: FontWeight.w600,
+                  color: ScryblColors.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (config.id == _VideoLessonId.mandarinGreeting) {
+      return ScryblCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.translate_rounded,
+                  size: 18,
+                  color: ScryblColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Ringkasan Materi',
+                  style: ScryblTypography.display(15.5),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Pola salam dan perkenalan dasar bahasa Mandarin sangat ringkas — kuncinya ada di pilihan kata sopan dan intonasi nada:',
+              style: ScryblTypography.body(12.8, color: ScryblColors.inkSecondary),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: ScryblColors.primarySoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ScryblColors.primaryBorder),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    '我叫 [Nama] (Wǒ jiào ...)  •  很高兴认识你',
+                    textAlign: TextAlign.center,
+                    style: ScryblTypography.display(
+                      13,
+                      color: ScryblColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Nama saya ... • Senang berkenalan denganmu (Hěn gāoxìng rènshi nǐ).',
+                    textAlign: TextAlign.center,
+                    style: ScryblTypography.body(
+                      11.5,
+                      color: ScryblColors.inkSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Sapaan & Ungkapan Harian',
+              style: ScryblTypography.body(
+                13,
+                weight: FontWeight.w800,
+                color: ScryblColors.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const _ConditionRow(
+              badge: 'Sapaan',
+              text: '你好 (Nǐ hǎo / halo), 您好 (Nín hǎo / sopan ke orang tua), 早上好 (Zǎoshang hǎo / selamat pagi).',
+              bg: ScryblColors.primarySoft,
+              fg: ScryblColors.primary,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Terima Kasih',
+              text: '谢谢 (Xièxie / terima kasih) → dijawab 不客气 (Bú kèqi / sama-sama).',
+              bg: ScryblColors.successBg,
+              fg: ScryblColors.successInk,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Berpisah',
+              text: '再见 (Zàijiàn) — Sampai jumpa.',
+              bg: ScryblColors.dangerBg,
+              fg: ScryblColors.danger,
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ScryblColors.border),
+              ),
+              child: Text(
+                'Tips nada: perubahan intonasi mengubah arti kata. Pada 你好 (nada 3 + nada 3), suku kata pertama diucapkan naik ringan (Ní hǎo).',
+                style: ScryblTypography.body(
+                  11.8,
+                  weight: FontWeight.w600,
+                  color: ScryblColors.ink,
+                ),
+              ),
             ),
           ],
         ),
