@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { awardXpAndProgress, computeLevelInfo, getWibDateString } from '../lib/progression';
 import { requireAuth, type AppEnv } from '../middleware/auth';
 
 export const extrasRoutes = new Hono<AppEnv>();
@@ -118,18 +119,19 @@ extrasRoutes.post('/quests/:id/claim', requireAuth, async (c) => {
     return c.json({ error: 'BadRequest', message: 'Misi belum selesai untuk diklaim.' }, 400);
   }
 
-  await c.env.DB.batch([
-    c.env.DB.prepare(
-      `UPDATE user_weekly_quests SET claimed = 1, updated_at = datetime('now') WHERE user_id = ? AND quest_id = ?`
-    ).bind(sub, questId),
-    c.env.DB.prepare(
-      `UPDATE users
-       SET xp_total = xp_total + ?, xp_weekly = xp_weekly + ?, xp_monthly = xp_monthly + ?, xp_today = xp_today + ?, updated_at = datetime('now')
-       WHERE id = ?`
-    ).bind(row.reward_xp, row.reward_xp, row.reward_xp, row.reward_xp, sub),
-  ]);
+  await c.env.DB.prepare(
+    `UPDATE user_weekly_quests SET claimed = 1, updated_at = datetime('now') WHERE user_id = ? AND quest_id = ?`
+  )
+    .bind(sub, questId)
+    .run();
 
-  return c.json({ ok: true, questId, xpEarned: row.reward_xp });
+  const progression = await awardXpAndProgress(c.env.DB, sub, {
+    xpDelta: row.reward_xp,
+    incrementDaily: false,
+    activity: 'quest',
+  });
+
+  return c.json({ ok: true, questId, xpEarned: row.reward_xp, progression });
 });
 
 // ─── Study Planner (Jadwal Belajar) ──────────────────────────────
@@ -571,7 +573,7 @@ extrasRoutes.get('/sync/state', requireAuth, async (c) => {
   const [user, settings, notes, plans, quests, unread] = await Promise.all([
     c.env.DB.prepare(
       `SELECT id, email, display_name, username, school, phone, avatar_url, study_goal, favorite_subjects_json,
-              xp_total, xp_today, xp_weekly, xp_monthly, daily_completed, daily_target, accuracy_percent,
+              xp_total, xp_today, xp_today_date, xp_weekly, xp_monthly, daily_completed, daily_target, accuracy_percent,
               streak_days, streak_freeze_remaining, selected_accent_theme, unlocked_themes_json,
               selected_avatar_frame, unlocked_frames_json, completed_subjects_json
        FROM users WHERE id = ?`
@@ -606,6 +608,12 @@ extrasRoutes.get('/sync/state', requireAuth, async (c) => {
   const paragraphNotes: Record<string, string> = {};
   for (const n of notes.results) paragraphNotes[n.note_key] = n.content;
 
+  const today = getWibDateString(0);
+  const isTodaySynced = !user.xp_today_date || user.xp_today_date === today;
+  const effectiveXpToday = isTodaySynced ? Number(user.xp_today ?? 0) : 0;
+  const effectiveDailyCompleted = isTodaySynced ? Number(user.daily_completed ?? 0) : 0;
+  const levelInfo = computeLevelInfo(Number(user.xp_total ?? 0));
+
   return c.json({
     profile: {
       id: user.id,
@@ -618,10 +626,11 @@ extrasRoutes.get('/sync/state', requireAuth, async (c) => {
       studyGoal: user.study_goal,
       favoriteSubjects: JSON.parse(String(user.favorite_subjects_json || '[]')),
       totalXp: user.xp_total,
-      xpToday: user.xp_today,
+      xpToday: effectiveXpToday,
       xpWeekly: user.xp_weekly,
       xpMonthly: user.xp_monthly,
-      dailyCompleted: user.daily_completed,
+      ...levelInfo,
+      dailyCompleted: effectiveDailyCompleted,
       dailyTarget: user.daily_target,
       accuracyPercent: user.accuracy_percent,
       streakDays: user.streak_days,

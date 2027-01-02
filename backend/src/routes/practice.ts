@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { awardXpAndProgress } from '../lib/progression';
 import { requireAuth, type AppEnv } from '../middleware/auth';
 
 export const practiceRoutes = new Hono<AppEnv>();
@@ -306,13 +307,15 @@ practiceRoutes.post('/exams/:id/submit', requireAuth, async (c) => {
       weakTopic,
       JSON.stringify(body.answers)
     ),
-    c.env.DB.prepare(
-      `UPDATE users
-       SET xp_weekly = xp_weekly + ?, xp_monthly = xp_monthly + ?, xp_total = xp_total + ?, updated_at = datetime('now')
-       WHERE id = ?`
-    ).bind(xpEarned, xpEarned, xpEarned, sub),
     ...mistakeStmts,
   ]);
+
+  const progression = await awardXpAndProgress(c.env.DB, sub, {
+    xpDelta: xpEarned,
+    incrementDaily: true,
+    activity: 'exam',
+    examScore: score,
+  });
 
   return c.json({
     attemptId,
@@ -323,5 +326,6 @@ practiceRoutes.post('/exams/:id/submit', requireAuth, async (c) => {
     weakTopic,
     xpEarned,
     addedToMistakeVault: mistakeStmts.length,
+    progression,
   });
 });

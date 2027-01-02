@@ -770,9 +770,22 @@ class ScryblAppState extends ChangeNotifier {
     });
   }
 
+  int get level => (totalXp ~/ 250) + 1;
+  int get xpInCurrentLevel => totalXp % 250;
+  double get levelProgress => (xpInCurrentLevel / 250).clamp(0.0, 1.0);
+
   Future<void> _safeCompleteLesson(String lessonId) async {
     try {
-      await LearningRepository.instance.completeLesson(lessonId);
+      final res = await LearningRepository.instance.completeLessonDetailed(lessonId);
+      final prog = res['progression'];
+      if (prog is Map) {
+        if (prog['xpTotal'] is num) totalXp = (prog['xpTotal'] as num).toInt();
+        if (prog['xpToday'] is num) xpToday = (prog['xpToday'] as num).toInt();
+        if (prog['dailyCompleted'] is num) dailyCompleted = (prog['dailyCompleted'] as num).toInt();
+        if (prog['streakDays'] is num) streakDays = (prog['streakDays'] as num).toInt();
+        if (prog['accuracyPercent'] is num) accuracyPercent = (prog['accuracyPercent'] as num).toInt();
+        _commit();
+      }
     } catch (_) {
       // Progres tetap tersimpan secara lokal saat offline.
     }

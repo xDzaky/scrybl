@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { awardXpAndProgress, computeLevelInfo } from '../lib/progression';
 import { requireAuth, type AppEnv } from '../middleware/auth';
 
 export const retentionRoutes = new Hono<AppEnv>();
@@ -120,19 +121,20 @@ retentionRoutes.post('/focus-sessions', requireAuth, async (c) => {
   const xpEarned = completed ? Math.round(duration) : 5;
   const id = crypto.randomUUID();
 
-  await c.env.DB.batch([
-    c.env.DB.prepare(
-      `INSERT INTO focus_sessions (id, user_id, duration_minutes, break_minutes, topic, completed, xp_earned)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).bind(id, sub, duration, breakMin, body?.topic?.trim() || 'Sesi Fokus 25/5', completed ? 1 : 0, xpEarned),
-    c.env.DB.prepare(
-      `UPDATE users
-       SET xp_weekly = xp_weekly + ?, xp_monthly = xp_monthly + ?, xp_total = xp_total + ?, updated_at = datetime('now')
-       WHERE id = ?`
-    ).bind(xpEarned, xpEarned, xpEarned, sub),
-  ]);
+  await c.env.DB.prepare(
+    `INSERT INTO focus_sessions (id, user_id, duration_minutes, break_minutes, topic, completed, xp_earned)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(id, sub, duration, breakMin, body?.topic?.trim() || 'Sesi Fokus 25/5', completed ? 1 : 0, xpEarned)
+    .run();
 
-  return c.json({ id, ok: true, xpEarned }, 201);
+  const progression = await awardXpAndProgress(c.env.DB, sub, {
+    xpDelta: xpEarned,
+    incrementDaily: completed,
+    activity: 'focus',
+  });
+
+  return c.json({ id, ok: true, xpEarned, progression }, 201);
 });
 
 // ─── Study Buddy 1v1 ─────────────────────────────────────────────
@@ -190,19 +192,64 @@ retentionRoutes.post('/study-buddy/challenges', requireAuth, async (c) => {
   return c.json({ id, ok: true }, 201);
 });
 
+retentionRoutes.post('/study-buddy/challenges/:id/complete', requireAuth, async (c) => {
+  const { sub } = c.get('user');
+  const id = c.req.param('id');
+  const body = await c.req.json<{ challengerScore?: number; opponentScore?: number }>().catch(() => null);
+
+  const challenge = await c.env.DB.prepare(
+    'SELECT id, xp_reward, status FROM study_buddy_challenges WHERE id = ? AND challenger_id = ?'
+  )
+    .bind(id, sub)
+    .first<{ id: string; xp_reward: number; status: string }>();
+
+  if (!challenge) {
+    return c.json({ error: 'NotFound', message: 'Tantangan Study Buddy tidak ditemukan.' }, 404);
+  }
+  if (challenge.status === 'completed') {
+    return c.json({ ok: true, id, alreadyCompleted: true, xpEarned: 0 });
+  }
+
+  const cScore = Math.max(0, Math.round(body?.challengerScore ?? 5));
+  const oScore = Math.max(0, Math.round(body?.opponentScore ?? 3));
+
+  await c.env.DB.prepare(
+    `UPDATE study_buddy_challenges
+     SET challenger_score = ?, opponent_score = ?, status = 'completed'
+     WHERE id = ? AND challenger_id = ?`
+  )
+    .bind(cScore, oScore, id, sub)
+    .run();
+
+  const progression = await awardXpAndProgress(c.env.DB, sub, {
+    xpDelta: challenge.xp_reward,
+    incrementDaily: true,
+    activity: 'buddy',
+  });
+
+  return c.json({
+    ok: true,
+    id,
+    challengerScore: cScore,
+    opponentScore: oScore,
+    xpEarned: challenge.xp_reward,
+    progression,
+  });
+});
+
 // ─── Leaderboard ─────────────────────────────────────────────────
 retentionRoutes.get('/leaderboard', async (c) => {
   const period = c.req.query('period') === 'monthly' ? 'monthly' : 'weekly';
   const xpCol = period === 'monthly' ? 'xp_monthly' : 'xp_weekly';
 
   const { results } = await c.env.DB.prepare(
-    `SELECT u.id, u.display_name, u.${xpCol} AS xp, u.streak_days
+    `SELECT u.id, u.display_name, u.${xpCol} AS xp, u.xp_total, u.streak_days
      FROM users u
      LEFT JOIN user_settings s ON s.user_id = u.id
      WHERE COALESCE(s.show_on_leaderboard, 1) = 1
      ORDER BY u.${xpCol} DESC
      LIMIT 20`
-  ).all<{ id: string; display_name: string; xp: number; streak_days: number }>();
+  ).all<{ id: string; display_name: string; xp: number; xp_total: number; streak_days: number }>();
 
   return c.json({
     period,
@@ -213,12 +260,16 @@ retentionRoutes.get('/leaderboard', async (c) => {
         parts.length >= 2
           ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
           : r.display_name.slice(0, 2).toUpperCase();
+      const levelInfo = computeLevelInfo(r.xp_total);
       return {
         rank: i + 1,
         userId: r.id,
         name: r.display_name,
         initials,
         xp: r.xp,
+        xpTotal: r.xp_total,
+        level: levelInfo.level,
+        rankTitle: levelInfo.rankTitle,
         streak: r.streak_days,
       };
     }),

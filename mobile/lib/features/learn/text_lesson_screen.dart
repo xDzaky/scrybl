@@ -407,9 +407,12 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
     final base = _lessonBank[subject] ?? _lessonBank['Matematika']!;
     final remote = _remoteLesson;
     if (remote == null) return base;
+    final cleanedBody = remote.bodyMarkdown
+        .replaceAll(RegExp(r'!\[[^\]]*\]\([^)]+\)\s*'), '')
+        .trim();
     return _SubjectLessonData(
-      paragraph1: remote.bodyMarkdown.trim().isNotEmpty
-          ? remote.bodyMarkdown.trim()
+      paragraph1: cleanedBody.isNotEmpty
+          ? cleanedBody
           : base.paragraph1,
       formulaBox: remote.formula.trim().isNotEmpty
           ? remote.formula.trim()
@@ -579,6 +582,28 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
               ),
               const SizedBox(height: 10),
               Text('Pengenalan $lessonTitle', style: ScryblTypography.display(21)),
+              if (_remoteLesson != null && _remoteLesson!.imageUrl.trim().isNotEmpty) ...[
+                const SizedBox(height: 12),
+                ScryblCard(
+                  padding: const EdgeInsets.all(10),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.network(
+                      _remoteLesson!.imageUrl.trim(),
+                      fit: BoxFit.contain,
+                      width: double.infinity,
+                      loadingBuilder: (context, child, progress) {
+                        if (progress == null) return child;
+                        return const SizedBox(
+                          height: 180,
+                          child: Center(child: CircularProgressIndicator(strokeWidth: 2.5)),
+                        );
+                      },
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               ScryblCard(
                 child: Row(

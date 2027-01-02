@@ -8,6 +8,7 @@ import { retentionRoutes } from './routes/retention';
 import { aiRoutes } from './routes/ai';
 import { adminRoutes } from './routes/admin';
 import { extrasRoutes } from './routes/extras';
+import { mediaRoutes } from './routes/media';
 
 const app = new Hono<AppEnv>();
 
@@ -24,9 +25,10 @@ app.get('/', (c) => {
   return c.json({
     service: 'Scrybl API',
     status: 'online',
-    runtime: 'Cloudflare Workers + D1 + Workers AI',
+    runtime: 'Cloudflare Workers + D1 + R2 + Workers AI',
     docs: 'Lihat backend/README.md untuk dokumentasi lengkap seluruh endpoint.',
     health: '/health',
+    media: '/media/*',
   });
 });
 
@@ -46,6 +48,7 @@ app.route('/', practiceRoutes);
 app.route('/', retentionRoutes);
 app.route('/', aiRoutes);
 app.route('/', extrasRoutes);
+app.route('/', mediaRoutes);
 app.route('/', adminRoutes);
 
 app.notFound((c) => {

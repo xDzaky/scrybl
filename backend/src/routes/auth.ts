@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { hashPassword, signJwt, verifyJwt, verifyPassword } from '../lib/crypto';
+import { computeLevelInfo } from '../lib/progression';
 import {
   generateNumericOtp,
   generateSaltHex,
@@ -215,6 +216,7 @@ authRoutes.post('/auth/register', async (c) => {
         xpWeekly: 0,
         xpMonthly: 0,
         xpTotal: 0,
+        ...computeLevelInfo(0),
         streakDays: 1,
       },
     },
@@ -271,6 +273,7 @@ authRoutes.post('/auth/login', async (c) => {
       xpWeekly: user.xp_weekly,
       xpMonthly: user.xp_monthly,
       xpTotal: user.xp_total,
+      ...computeLevelInfo(user.xp_total),
       streakDays: user.streak_days,
     },
   });
@@ -506,6 +509,7 @@ authRoutes.get('/me', requireAuth, async (c) => {
     xpMonthly: user.xp_monthly,
     xpTotal: user.xp_total,
     xpToday: user.xp_today,
+    ...computeLevelInfo(Number(user.xp_total ?? 0)),
     dailyCompleted: user.daily_completed,
     dailyTarget: user.daily_target,
     accuracyPercent: user.accuracy_percent,

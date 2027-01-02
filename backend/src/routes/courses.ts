@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { verifyJwt } from '../lib/crypto';
+import { awardXpAndProgress, computeLevelInfo } from '../lib/progression';
 import { requireAuth, type AppEnv } from '../middleware/auth';
 
 export const courseRoutes = new Hono<AppEnv>();
@@ -72,12 +73,38 @@ courseRoutes.get('/courses/:id/mastery-path', async (c) => {
     return c.json({ error: 'NotFound', message: 'Mata pelajaran tidak ditemukan.' }, 404);
   }
 
-  const { results: lessons } = await c.env.DB.prepare(
-    `SELECT id, title, subtitle, type, sort_order, xp_reward
+  const levelFilter = c.req.query('level')?.trim();
+  const qFilter = c.req.query('q')?.trim().toLowerCase();
+
+  const { results: rawLessons } = await c.env.DB.prepare(
+    `SELECT id, title, subtitle, type, sort_order, xp_reward, image_url, level_group, chapter_name
      FROM lessons WHERE course_id = ? ORDER BY sort_order ASC`
   )
     .bind(courseId)
-    .all<{ id: string; title: string; subtitle: string; type: 'text' | 'video'; sort_order: number; xp_reward: number }>();
+    .all<{
+      id: string;
+      title: string;
+      subtitle: string;
+      type: 'text' | 'video';
+      sort_order: number;
+      xp_reward: number;
+      image_url: string;
+      level_group: string;
+      chapter_name: string;
+    }>();
+
+  const lessons = rawLessons.filter((l) => {
+    if (levelFilter && l.level_group.toLowerCase() !== levelFilter.toLowerCase()) return false;
+    if (
+      qFilter &&
+      !l.title.toLowerCase().includes(qFilter) &&
+      !l.subtitle.toLowerCase().includes(qFilter) &&
+      !l.chapter_name.toLowerCase().includes(qFilter)
+    ) {
+      return false;
+    }
+    return true;
+  });
 
   let progressMap = new Map<string, string>();
   if (userId) {
@@ -98,6 +125,9 @@ courseRoutes.get('/courses/:id/mastery-path', async (c) => {
       status,
       isVideoLesson: l.type === 'video',
       xpReward: l.xp_reward,
+      imageUrl: l.image_url || '',
+      levelGroup: l.level_group || '',
+      chapterName: l.chapter_name || '',
     };
   });
 
@@ -144,6 +174,9 @@ courseRoutes.get('/lessons/:id', async (c) => {
     tapExplainAnalogy: isVideo ? '' : lesson.tap_explain_analogy,
     aruHint: isVideo ? '' : lesson.aru_hint,
     videoUrl: lesson.video_url,
+    imageUrl: lesson.image_url || '',
+    levelGroup: lesson.level_group || '',
+    chapterName: lesson.chapter_name || '',
     xpReward: lesson.xp_reward,
   });
 });
@@ -160,23 +193,25 @@ courseRoutes.post('/lessons/:id/complete', requireAuth, async (c) => {
     return c.json({ error: 'NotFound', message: 'Materi tidak ditemukan.' }, 404);
   }
 
-  const nextLesson = await c.env.DB.prepare(
-    'SELECT id FROM lessons WHERE course_id = ? AND sort_order > ? ORDER BY sort_order ASC LIMIT 1'
-  )
-    .bind(lesson.course_id, lesson.sort_order)
-    .first<{ id: string }>();
+  const [existingProgress, nextLesson] = await Promise.all([
+    c.env.DB.prepare('SELECT status FROM user_lesson_progress WHERE user_id = ? AND lesson_id = ?')
+      .bind(sub, lessonId)
+      .first<{ status: string }>(),
+    c.env.DB.prepare(
+      'SELECT id FROM lessons WHERE course_id = ? AND sort_order > ? ORDER BY sort_order ASC LIMIT 1'
+    )
+      .bind(lesson.course_id, lesson.sort_order)
+      .first<{ id: string }>(),
+  ]);
 
-  const stmts = [
+  const alreadyMastered = existingProgress?.status === 'mastered';
+
+  const stmts: D1PreparedStatement[] = [
     c.env.DB.prepare(
       `INSERT INTO user_lesson_progress (user_id, lesson_id, status, completed_at, updated_at)
        VALUES (?, ?, 'mastered', datetime('now'), datetime('now'))
-       ON CONFLICT(user_id, lesson_id) DO UPDATE SET status = 'mastered', completed_at = datetime('now'), updated_at = datetime('now')`
+       ON CONFLICT(user_id, lesson_id) DO UPDATE SET status = 'mastered', completed_at = COALESCE(completed_at, datetime('now')), updated_at = datetime('now')`
     ).bind(sub, lessonId),
-    c.env.DB.prepare(
-      `UPDATE users
-       SET xp_weekly = xp_weekly + ?, xp_monthly = xp_monthly + ?, xp_total = xp_total + ?, updated_at = datetime('now')
-       WHERE id = ?`
-    ).bind(lesson.xp_reward, lesson.xp_reward, lesson.xp_reward, sub),
   ];
 
   if (nextLesson) {
@@ -190,12 +225,23 @@ courseRoutes.post('/lessons/:id/complete', requireAuth, async (c) => {
   }
 
   await c.env.DB.batch(stmts);
+
+  const xpToAward = alreadyMastered ? 0 : lesson.xp_reward;
+  const progression = await awardXpAndProgress(c.env.DB, sub, {
+    xpDelta: xpToAward,
+    incrementDaily: !alreadyMastered,
+    activity: 'lesson',
+    courseId: lesson.course_id,
+  });
+
   return c.json({
     ok: true,
     lessonId,
     status: 'mastered',
-    xpEarned: lesson.xp_reward,
+    alreadyMastered,
+    xpEarned: xpToAward,
     nextLessonId: nextLesson?.id ?? null,
+    progression: progression ?? computeLevelInfo(0),
   });
 });
 
@@ -260,10 +306,20 @@ courseRoutes.post('/lessons/:id/feynman-check', requireAuth, async (c) => {
     .bind(sub, lessonId, score, score)
     .run();
 
+  const passed = score >= 75;
+  const xpEarned = passed ? 15 : 5;
+  const progression = await awardXpAndProgress(c.env.DB, sub, {
+    xpDelta: xpEarned,
+    incrementDaily: false,
+    activity: 'feynman',
+  });
+
   return c.json({
     lessonId,
     score,
-    passed: score >= 75,
+    passed,
     feedback,
+    xpEarned,
+    progression,
   });
 });

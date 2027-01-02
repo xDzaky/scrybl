@@ -44,6 +44,9 @@ class RemotePathNode {
     required this.status,
     required this.isVideoLesson,
     required this.xpReward,
+    this.imageUrl = '',
+    this.levelGroup = '',
+    this.chapterName = '',
   });
 
   final String id;
@@ -52,6 +55,9 @@ class RemotePathNode {
   final String status; // 'mastered' | 'reviewNeeded' | 'active' | 'locked'
   final bool isVideoLesson;
   final int xpReward;
+  final String imageUrl;
+  final String levelGroup;
+  final String chapterName;
 
   static RemotePathNode fromJson(Map<String, dynamic> j) => RemotePathNode(
         id: j['id']?.toString() ?? '',
@@ -61,6 +67,9 @@ class RemotePathNode {
         isVideoLesson: j['isVideoLesson'] == true,
         xpReward:
             (j['xpReward'] is num) ? (j['xpReward'] as num).toInt() : 50,
+        imageUrl: j['imageUrl']?.toString() ?? '',
+        levelGroup: j['levelGroup']?.toString() ?? '',
+        chapterName: j['chapterName']?.toString() ?? '',
       );
 }
 
@@ -80,6 +89,9 @@ class RemoteLessonDetail {
     required this.daziHint,
     required this.videoUrl,
     required this.xpReward,
+    this.imageUrl = '',
+    this.levelGroup = '',
+    this.chapterName = '',
   });
 
   final String id;
@@ -96,6 +108,9 @@ class RemoteLessonDetail {
   final String daziHint;
   final String videoUrl;
   final int xpReward;
+  final String imageUrl;
+  final String levelGroup;
+  final String chapterName;
 
   static RemoteLessonDetail fromJson(Map<String, dynamic> j) =>
       RemoteLessonDetail(
@@ -114,6 +129,9 @@ class RemoteLessonDetail {
         videoUrl: j['videoUrl']?.toString() ?? '',
         xpReward:
             (j['xpReward'] is num) ? (j['xpReward'] as num).toInt() : 50,
+        imageUrl: j['imageUrl']?.toString() ?? '',
+        levelGroup: j['levelGroup']?.toString() ?? '',
+        chapterName: j['chapterName']?.toString() ?? '',
       );
 }
 
@@ -216,6 +234,10 @@ class LearningRepository {
   Future<int> completeLesson(String lessonId) async {
     final res = await _api.post('/lessons/$lessonId/complete');
     return (res['xpEarned'] is num) ? (res['xpEarned'] as num).toInt() : 50;
+  }
+
+  Future<Map<String, dynamic>> completeLessonDetailed(String lessonId) async {
+    return _api.post('/lessons/$lessonId/complete');
   }
 
   Future<FeynmanCheckResult> submitFeynmanCheck(

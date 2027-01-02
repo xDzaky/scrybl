@@ -18,6 +18,7 @@ class _MasteryPathScreenState extends State<MasteryPathScreen> {
   bool _loadedRemote = false;
   List<RemotePathNode> _remoteNodes = const [];
   int? _expandedNodeIndex;
+  String _selectedLevelFilter = 'Semua';
 
   @override
   void didChangeDependencies() {
@@ -174,41 +175,90 @@ class _MasteryPathScreenState extends State<MasteryPathScreen> {
         final accent = routeAccent ?? state.accentColor;
         final darkAccent = Color.lerp(accent, Colors.black, 0.30)!;
         final templates = _buildTemplatesForSubject(subjectTitle);
+        final useRemoteCatalog = _remoteNodes.length > templates.length;
+        final availableLevels = <String>{
+          'Semua',
+          for (final rn in _remoteNodes)
+            if (rn.levelGroup.trim().isNotEmpty) rn.levelGroup.trim(),
+        }.toList();
+        final filteredRemoteNodes = useRemoteCatalog
+            ? _remoteNodes
+                .where((rn) =>
+                    _selectedLevelFilter == 'Semua' ||
+                    rn.levelGroup.trim() == _selectedLevelFilter)
+                .toList()
+            : const <RemotePathNode>[];
+
+        final totalCount = useRemoteCatalog ? _remoteNodes.length : templates.length;
         final masteredSet = state.masteredNodesBySubject[subjectTitle] ?? <int>{};
-        final masteredCount = masteredSet.length.clamp(0, templates.length);
-        final progress = state.subjectProgress(subjectTitle, totalNodes: templates.length);
+        final masteredCount = masteredSet.length.clamp(0, totalCount);
+        final progress = state.subjectProgress(subjectTitle, totalNodes: totalCount);
         final pct = (progress * 100).round();
         final xp = masteredCount * 50;
         final isCertUnlocked = state.completedSubjects.contains(subjectTitle) ||
-            masteredCount >= templates.length;
+            masteredCount >= totalCount;
 
         int firstUnmastered = -1;
-        for (var i = 0; i < templates.length; i++) {
+        final displayedLength = useRemoteCatalog ? filteredRemoteNodes.length : templates.length;
+        for (var i = 0; i < displayedLength; i++) {
           if (!state.isNodeMastered(subjectTitle, i)) {
             firstUnmastered = i;
             break;
           }
         }
 
-        final nodes = <_PathNode>[
-          for (var i = 0; i < templates.length; i++)
-            _PathNode(
-              index: i,
-              remoteLessonId: i < _remoteNodes.length ? _remoteNodes[i].id : null,
-              title: templates[i].title,
-              summary: templates[i].summary,
-              subtitle: state.isNodeMastered(subjectTitle, i)
-                  ? 'Mastered'
-                  : (i == firstUnmastered ? 'Lanjut Belajar' : 'Terkunci'),
-              status: state.isNodeMastered(subjectTitle, i)
-                  ? MasteryStatus.mastered
-                  : (i == firstUnmastered ? MasteryStatus.active : MasteryStatus.locked),
-              isVideoLesson: templates[i].isVideoLesson,
-              duration: templates[i].duration,
-            ),
-        ];
+        final nodes = useRemoteCatalog
+            ? <_PathNode>[
+                for (var i = 0; i < filteredRemoteNodes.length; i++)
+                  _PathNode(
+                    index: i,
+                    remoteLessonId: filteredRemoteNodes[i].id,
+                    title: filteredRemoteNodes[i].title,
+                    summary: filteredRemoteNodes[i].subtitle,
+                    subtitle: filteredRemoteNodes[i].status == 'mastered' ||
+                            state.isNodeMastered(subjectTitle, i)
+                        ? 'Mastered'
+                        : '${filteredRemoteNodes[i].subtitle} • +${filteredRemoteNodes[i].xpReward} XP',
+                    status: filteredRemoteNodes[i].status == 'mastered' ||
+                            state.isNodeMastered(subjectTitle, i)
+                        ? MasteryStatus.mastered
+                        : MasteryStatus.active,
+                    isVideoLesson: filteredRemoteNodes[i].isVideoLesson,
+                    duration: filteredRemoteNodes[i].isVideoLesson ? '2 mnt' : '10 mnt',
+                  ),
+              ]
+            : <_PathNode>[
+                for (var i = 0; i < templates.length; i++)
+                  _PathNode(
+                    index: i,
+                    remoteLessonId: i < _remoteNodes.length ? _remoteNodes[i].id : null,
+                    title: templates[i].title,
+                    summary: templates[i].summary,
+                    subtitle: state.isNodeMastered(subjectTitle, i)
+                        ? 'Mastered'
+                        : (i == firstUnmastered ? 'Lanjut Belajar' : 'Terkunci'),
+                    status: state.isNodeMastered(subjectTitle, i)
+                        ? MasteryStatus.mastered
+                        : (i == firstUnmastered ? MasteryStatus.active : MasteryStatus.locked),
+                    isVideoLesson: templates[i].isVideoLesson,
+                    duration: templates[i].duration,
+                  ),
+              ];
 
-        final activeNode = firstUnmastered >= 0 ? nodes[firstUnmastered] : nodes.last;
+        final activeNode = nodes.isNotEmpty
+            ? (firstUnmastered >= 0 && firstUnmastered < nodes.length
+                ? nodes[firstUnmastered]
+                : nodes.last)
+            : _PathNode(
+                index: 0,
+                remoteLessonId: null,
+                title: templates.first.title,
+                summary: templates.first.summary,
+                subtitle: 'Lanjut Belajar',
+                status: MasteryStatus.active,
+                isVideoLesson: templates.first.isVideoLesson,
+                duration: templates.first.duration,
+              );
 
         return Scaffold(
           backgroundColor: const Color(0xFFF6F7FB),
@@ -500,7 +550,7 @@ class _MasteryPathScreenState extends State<MasteryPathScreen> {
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
-                                '$masteredCount/${templates.length} Bab',
+                                '$masteredCount/$totalCount Bab',
                                 style: ScryblTypography.body(
                                   11,
                                   weight: FontWeight.w800,
@@ -510,6 +560,28 @@ class _MasteryPathScreenState extends State<MasteryPathScreen> {
                             ),
                           ],
                         ),
+                        if (useRemoteCatalog && availableLevels.length > 1) ...[
+                          const SizedBox(height: 12),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final lvl in availableLevels)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 8),
+                                    child: ChoiceChip(
+                                      label: Text(lvl),
+                                      selected: _selectedLevelFilter == lvl,
+                                      onSelected: (_) => setState(() {
+                                        _selectedLevelFilter = lvl;
+                                        _expandedNodeIndex = null;
+                                      }),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 14),
 
                         // Expandable Vertical Timeline Nodes
