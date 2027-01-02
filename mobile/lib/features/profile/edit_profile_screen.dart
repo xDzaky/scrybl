@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/utils/gallery_permission.dart';
 
@@ -128,7 +129,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final state = ScryblAppState.instance;
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FC),
-      appBar: AppBar(title: const Text('Edit Profil')),
+      appBar: AppBar(title: Text(ScryblStrings.t('Edit Profil'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [

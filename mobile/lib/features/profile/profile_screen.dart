@@ -246,11 +246,8 @@ class ProfileScreen extends StatelessWidget {
                         children: [
                           Expanded(
                             child: _InsightChip(
-                              label: ScryblStrings.tr('Streak', 'Streak'),
-                              value: ScryblStrings.tr(
-                                '${state.streakDays} Hari',
-                                '${state.streakDays} Days',
-                              ),
+                              label: ScryblStrings.t('Streak'),
+                              value: ScryblStrings.daysCount(state.streakDays),
                               color: const Color(0xFFEA580C),
                               bgColor: const Color(0xFFFFF7ED),
                               borderColor: const Color(0xFFFDBA74),
@@ -368,21 +365,21 @@ class ProfileScreen extends StatelessWidget {
                     children: [
                       _MenuTile(
                         icon: Icons.person_outline_rounded,
-                        title: 'Edit Profil',
-                        subtitle: 'Nama, foto, dan profesi / status',
+                        title: ScryblStrings.t('Edit Profil'),
+                        subtitle: ScryblStrings.t('Nama, foto, dan profesi / status'),
                         onTap: () => Navigator.pushNamed(context, ScryblRoutes.editProfile),
                       ),
                       const Divider(height: 1, color: ScryblColors.border),
                       _MenuTile(
                         icon: Icons.emoji_events_outlined,
-                        title: 'Leaderboard Liga Cobalt',
+                        title: ScryblStrings.t('Leaderboard Liga Cobalt'),
                         subtitle: hasActivity ? 'Lihat peringkat minggu ini' : 'Belum ada peringkat',
                         onTap: () => Navigator.pushNamed(context, ScryblRoutes.leaderboard),
                       ),
                       const Divider(height: 1, color: ScryblColors.border),
                       _MenuTile(
                         icon: Icons.history_edu_outlined,
-                        title: 'Riwayat Ujian',
+                        title: ScryblStrings.t('Riwayat Ujian'),
                         subtitle: state.accuracyPercent > 0
                             ? 'Akurasi saat ini ${state.accuracyPercent}%'
                             : 'Belum ada ujian selesai',
@@ -391,13 +388,13 @@ class ProfileScreen extends StatelessWidget {
                       const Divider(height: 1, color: ScryblColors.border),
                       _MenuTile(
                         icon: Icons.bookmark_border_rounded,
-                        title: 'Materi & Rumus Tersimpan',
+                        title: ScryblStrings.t('Materi & Rumus Tersimpan'),
                         onTap: () => Navigator.pushNamed(context, ScryblRoutes.bookmarks),
                       ),
                       const Divider(height: 1, color: ScryblColors.border),
                       _MenuTile(
                         icon: Icons.notifications_none_rounded,
-                        title: 'Notifikasi',
+                        title: ScryblStrings.t('Notifikasi'),
                         subtitle: state.unreadNotifications > 0
                             ? '${state.unreadNotifications} belum dibaca'
                             : 'Semua sudah dibaca',
@@ -406,7 +403,7 @@ class ProfileScreen extends StatelessWidget {
                       const Divider(height: 1, color: ScryblColors.border),
                       _MenuTile(
                         icon: Icons.local_fire_department_outlined,
-                        title: 'Status Streak & Recovery',
+                        title: ScryblStrings.t('Status Streak & Recovery'),
                         onTap: () => Navigator.pushNamed(context, ScryblRoutes.streak),
                       ),
                     ],
@@ -419,27 +416,27 @@ class ProfileScreen extends StatelessWidget {
                     children: [
                       _MenuTile(
                         icon: Icons.offline_pin_outlined,
-                        title: 'Unduhan Offline (PDF)',
+                        title: ScryblStrings.t('Unduhan Offline (PDF)'),
                         subtitle: '${state.offlinePacks.length} paket tersimpan',
                         onTap: () => Navigator.pushNamed(context, ScryblRoutes.offlineDownloads),
                       ),
                       const Divider(height: 1, color: ScryblColors.border),
                       _MenuTile(
                         icon: Icons.settings_outlined,
-                        title: 'Pengaturan',
+                        title: ScryblStrings.t('Pengaturan'),
                         onTap: () => Navigator.pushNamed(context, ScryblRoutes.settings),
                       ),
                       const Divider(height: 1, color: ScryblColors.border),
                       _MenuTile(
                         icon: Icons.shield_outlined,
-                        title: 'Keamanan & Privasi',
+                        title: ScryblStrings.t('Keamanan & Privasi'),
                         subtitle: 'Skor keamanan ${state.securityScore}%',
                         onTap: () => Navigator.pushNamed(context, ScryblRoutes.securityPrivacy),
                       ),
                       const Divider(height: 1, color: ScryblColors.border),
                       _MenuTile(
                         icon: Icons.language_rounded,
-                        title: 'Language Settings',
+                        title: ScryblStrings.t('Bahasa Aplikasi'),
                         subtitle: state.selectedLanguage,
                         onTap: () =>
                             Navigator.pushNamed(context, ScryblRoutes.language, arguments: true),
@@ -447,7 +444,7 @@ class ProfileScreen extends StatelessWidget {
                       const Divider(height: 1, color: ScryblColors.border),
                       _MenuTile(
                         icon: Icons.help_outline_rounded,
-                        title: 'Pusat Bantuan',
+                        title: ScryblStrings.t('Pusat Bantuan'),
                         onTap: () => Navigator.pushNamed(context, ScryblRoutes.helpCenter),
                       ),
                       const Divider(height: 1, color: ScryblColors.border),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/extras_repository.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 
 class XpShopScreen extends StatefulWidget {
@@ -109,7 +110,7 @@ class _XpShopScreenState extends State<XpShopScreen> {
 
         return Scaffold(
           backgroundColor: const Color(0xFFF4F7FC),
-          appBar: AppBar(title: const Text('Toko XP')),
+          appBar: AppBar(title: Text(ScryblStrings.t('Toko XP'))),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
             children: [

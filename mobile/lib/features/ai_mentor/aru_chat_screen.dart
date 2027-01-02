@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/learning_repository.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/models/aru_pose.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_animations.dart';
@@ -12,14 +15,40 @@ class _ChatThread {
     required this.id,
     required this.title,
     required this.subtitle,
-    required this.messages,
-  });
+    required List<(bool isUser, String text)> messages,
+    this.isPinned = false,
+  }) : messages = List<(bool isUser, String text)>.of(messages);
 
   final String id;
   String title;
-  final String subtitle;
+  String subtitle;
   final List<(bool isUser, String text)> messages;
-  bool isPinned = false;
+  bool isPinned;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'subtitle': subtitle,
+        'isPinned': isPinned,
+        'messages': messages.map((m) => {'u': m.$1, 't': m.$2}).toList(),
+      };
+
+  factory _ChatThread.fromJson(Map<String, dynamic> json) {
+    final rawMsgs = (json['messages'] as List?) ?? const [];
+    final parsed = <(bool isUser, String text)>[];
+    for (final item in rawMsgs) {
+      if (item is Map) {
+        parsed.add((item['u'] == true, item['t']?.toString() ?? ''));
+      }
+    }
+    return _ChatThread(
+      id: json['id']?.toString() ?? 't_${DateTime.now().millisecondsSinceEpoch}',
+      title: json['title']?.toString() ?? 'Obrolan',
+      subtitle: json['subtitle']?.toString() ?? 'Dazi AI',
+      messages: parsed,
+      isPinned: json['isPinned'] == true,
+    );
+  }
 }
 
 class AruChatScreen extends StatefulWidget {
@@ -30,7 +59,11 @@ class AruChatScreen extends StatefulWidget {
 }
 
 class _AruChatScreenState extends State<AruChatScreen> {
+  static const String _storageHistoryKey = 'scrybl_dazi_chat_history_v1';
+  static const String _storageActiveKey = 'scrybl_dazi_active_thread_v1';
+
   final _input = TextEditingController();
+  final _scrollCtrl = ScrollController();
   late List<(bool isUser, String text)> _messages;
   late List<_ChatThread> _history;
   String _activeThreadId = 'new';
@@ -43,56 +76,115 @@ class _AruChatScreenState extends State<AruChatScreen> {
     'Beda fakta & opini?',
   ];
 
+  List<_ChatThread> _defaultHistory() => [
+        _ChatThread(
+          id: 't1',
+          title: 'Diskriminan Persamaan Kuadrat',
+          subtitle: 'Matematika • Hari ini',
+          messages: const [
+            (true, 'Apa bedanya D > 0 dan D = 0 di persamaan kuadrat?'),
+            (
+              false,
+              'Jika D > 0, persamaan punya dua akar real berbeda. Kalau D = 0, kedua akarnya sama (kembar).',
+            ),
+          ],
+        ),
+        _ChatThread(
+          id: 't2',
+          title: 'Hukum Newton II',
+          subtitle: 'Sains • Kemarin',
+          messages: const [
+            (true, 'Kenapa gram harus diubah ke kg dulu?'),
+            (
+              false,
+              'Karena satuan standar SI untuk gaya (Newton) memakai kg · m/s². Kalau massanya masih gram, hasilnya meleset 1.000×.',
+            ),
+          ],
+        ),
+        _ChatThread(
+          id: 't3',
+          title: 'Ide Pokok Teks Argumentasi',
+          subtitle: 'Bahasa Indonesia • 3 hari lalu',
+          messages: const [
+            (true, 'Cara cepat membedakan fakta dan opini?'),
+            (
+              false,
+              'Cek apakah kalimatnya berisi data terukur/terbukti (fakta) atau mengandung penilaian subjektif seperti "menurut saya" atau "sangat baik" (opini).',
+            ),
+          ],
+        ),
+      ];
+
   @override
   void initState() {
     super.initState();
-    _history = [
-      _ChatThread(
-        id: 't1',
-        title: 'Diskriminan Persamaan Kuadrat',
-        subtitle: 'Matematika • Hari ini',
-        messages: const [
-          (true, 'Apa bedanya D > 0 dan D = 0 di persamaan kuadrat?'),
-          (
-            false,
-            'Jika D > 0, persamaan punya dua akar real berbeda. Kalau D = 0, kedua akarnya sama (kembar).',
-          ),
-        ],
-      ),
-      _ChatThread(
-        id: 't2',
-        title: 'Hukum Newton II',
-        subtitle: 'Sains • Kemarin',
-        messages: const [
-          (true, 'Kenapa gram harus diubah ke kg dulu?'),
-          (
-            false,
-            'Karena satuan standar SI untuk gaya (Newton) memakai kg · m/s². Kalau massanya masih gram, hasilnya meleset 1.000×.',
-          ),
-        ],
-      ),
-      _ChatThread(
-        id: 't3',
-        title: 'Ide Pokok Teks Argumentasi',
-        subtitle: 'Bahasa Indonesia • 3 hari lalu',
-        messages: const [
-          (true, 'Cara cepat membedakan fakta dan opini?'),
-          (
-            false,
-            'Cek apakah kalimatnya berisi data terukur/terbukti (fakta) atau mengandung penilaian subjektif seperti "menurut saya" atau "sangat baik" (opini).',
-          ),
-        ],
-      ),
-    ];
+    _history = _defaultHistory();
     _messages = [
-      (false, 'Halo! Ada rumus atau materi teks yang masih bikin bingung?'),
+      (false, ScryblStrings.t('Halo! Ada rumus atau materi teks yang masih bikin bingung?')),
     ];
+    _loadPersistentHistory();
+  }
+
+  Future<void> _loadPersistentHistory() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_storageHistoryKey);
+      final savedActive = prefs.getString(_storageActiveKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          final loaded = <_ChatThread>[];
+          for (final item in decoded) {
+            if (item is Map) {
+              loaded.add(_ChatThread.fromJson(Map<String, dynamic>.from(item)));
+            }
+          }
+          if (!mounted) return;
+          setState(() {
+            _history = loaded;
+            if (savedActive != null && savedActive != 'new') {
+              final found = _history.where((t) => t.id == savedActive).firstOrNull;
+              if (found != null) {
+                _activeThreadId = found.id;
+                _messages = List.of(found.messages);
+              }
+            }
+          });
+          _scrollToBottom();
+        }
+      }
+    } catch (_) {
+      // Tetap aman jika penyimpanan lokal belum tersedia.
+    }
+  }
+
+  Future<void> _savePersistentHistory() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final encoded = jsonEncode(_history.map((t) => t.toJson()).toList());
+      await prefs.setString(_storageHistoryKey, encoded);
+      await prefs.setString(_storageActiveKey, _activeThreadId);
+    } catch (_) {
+      // Abaikan jika penyimpanan lokal tidak tersedia.
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollCtrl.hasClients) return;
+      _scrollCtrl.animateTo(
+        _scrollCtrl.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    });
   }
 
   @override
   void dispose() {
     _replyTimer?.cancel();
     _input.dispose();
+    _scrollCtrl.dispose();
     super.dispose();
   }
 
@@ -101,9 +193,10 @@ class _AruChatScreenState extends State<AruChatScreen> {
       _activeThreadId = 'new';
       _typing = false;
       _messages = [
-        (false, 'Halo! Ada rumus atau materi teks yang masih bikin bingung?'),
+        (false, ScryblStrings.t('Halo! Ada rumus atau materi teks yang masih bikin bingung?')),
       ];
     });
+    _savePersistentHistory();
     Navigator.of(context).pop();
   }
 
@@ -113,6 +206,8 @@ class _AruChatScreenState extends State<AruChatScreen> {
       _typing = false;
       _messages = List.of(thread.messages);
     });
+    _savePersistentHistory();
+    _scrollToBottom();
     Navigator.of(context).pop();
   }
 
@@ -190,6 +285,7 @@ class _AruChatScreenState extends State<AruChatScreen> {
 
     if (action == 'pin') {
       setState(() => thread.isPinned = !thread.isPinned);
+      _savePersistentHistory();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -212,6 +308,7 @@ class _AruChatScreenState extends State<AruChatScreen> {
 
     if (!mounted || newTitle == null || newTitle.isEmpty) return;
     setState(() => thread.title = newTitle);
+    _savePersistentHistory();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Nama obrolan diubah menjadi "$newTitle".')),
     );
@@ -229,10 +326,11 @@ class _AruChatScreenState extends State<AruChatScreen> {
         _activeThreadId = 'new';
         _typing = false;
         _messages = [
-          (false, 'Halo! Ada rumus atau materi teks yang masih bikin bingung?'),
+          (false, ScryblStrings.t('Halo! Ada rumus atau materi teks yang masih bikin bingung?')),
         ];
       }
     });
+    _savePersistentHistory();
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -240,7 +338,7 @@ class _AruChatScreenState extends State<AruChatScreen> {
         SnackBar(
           content: Text('Obrolan "${thread.title}" dihapus.'),
           action: SnackBarAction(
-            label: 'Urungkan',
+            label: ScryblStrings.t('Urungkan'),
             onPressed: () {
               if (!mounted) return;
               setState(() {
@@ -251,10 +349,29 @@ class _AruChatScreenState extends State<AruChatScreen> {
                   _messages = previousMessages;
                 }
               });
+              _savePersistentHistory();
             },
           ),
         ),
       );
+  }
+
+  String _makeThreadTitle(String prompt) {
+    final clean = prompt.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (clean.length <= 36) return clean;
+    return '${clean.substring(0, 36)}…';
+  }
+
+  void _appendReplyToThread(String threadId, String reply) {
+    final target = _history.where((t) => t.id == threadId).firstOrNull;
+    if (target != null) {
+      target.messages.add((false, reply));
+    }
+    if (_activeThreadId == threadId) {
+      _messages.add((false, reply));
+    }
+    _savePersistentHistory();
+    _scrollToBottom();
   }
 
   Future<void> _send([String? preset]) async {
@@ -269,11 +386,35 @@ class _AruChatScreenState extends State<AruChatScreen> {
             })
         .toList();
 
+    late String targetThreadId;
     setState(() {
-      _messages.add((true, txt));
+      if (_activeThreadId == 'new') {
+        final newId = 'chat_${DateTime.now().millisecondsSinceEpoch}';
+        final newThread = _ChatThread(
+          id: newId,
+          title: _makeThreadTitle(txt),
+          subtitle: 'Dazi AI • ${ScryblStrings.t('Terbaru')}',
+          messages: [(true, txt)],
+        );
+        _history.insert(0, newThread);
+        _activeThreadId = newId;
+        _messages = [(true, txt)];
+        targetThreadId = newId;
+      } else {
+        targetThreadId = _activeThreadId;
+        _messages.add((true, txt));
+        final idx = _history.indexWhere((t) => t.id == targetThreadId);
+        if (idx != -1) {
+          final thread = _history.removeAt(idx);
+          thread.messages.add((true, txt));
+          _history.insert(0, thread);
+        }
+      }
       _typing = true;
       _input.clear();
     });
+    _savePersistentHistory();
+    _scrollToBottom();
     _replyTimer?.cancel();
 
     if (ScryblAppState.instance.isAuthenticated) {
@@ -285,7 +426,7 @@ class _AruChatScreenState extends State<AruChatScreen> {
         if (!mounted) return;
         setState(() {
           _typing = false;
-          _messages.add((false, reply));
+          _appendReplyToThread(targetThreadId, reply);
         });
         return;
       } catch (_) {
@@ -297,10 +438,10 @@ class _AruChatScreenState extends State<AruChatScreen> {
       if (!mounted) return;
       setState(() {
         _typing = false;
-        _messages.add((
-          false,
-          'Oke, kita pecah pelan-pelan ya. Coba cek dulu bagian mana yang paling belum jelas dari konsep itu.',
-        ));
+        _appendReplyToThread(
+          targetThreadId,
+          ScryblStrings.t('Oke, kita pecah pelan-pelan ya. Coba cek dulu bagian mana yang paling belum jelas dari konsep itu.'),
+        );
       });
     });
   }
@@ -347,12 +488,12 @@ class _AruChatScreenState extends State<AruChatScreen> {
       appBar: AppBar(
         leading: Builder(
           builder: (ctx) => IconButton(
-            tooltip: 'Riwayat Obrolan',
+            tooltip: ScryblStrings.t('Riwayat Obrolan'),
             icon: const Icon(Icons.menu_rounded),
             onPressed: () => Scaffold.of(ctx).openDrawer(),
           ),
         ),
-        title: const Text('AI Mentor • Dazi'),
+        title: Text(ScryblStrings.t('AI Mentor • Dazi')),
       ),
       drawer: Drawer(
         backgroundColor: ScryblColors.surface,
@@ -386,9 +527,9 @@ class _AruChatScreenState extends State<AruChatScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('AI Dazi', style: ScryblTypography.display(16)),
+                          Text(ScryblStrings.t('AI Dazi'), style: ScryblTypography.display(16)),
                           Text(
-                            'Riwayat Obrolan Belajar',
+                            ScryblStrings.t('Riwayat Obrolan Belajar'),
                             style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
                           ),
                         ],
@@ -404,7 +545,7 @@ class _AruChatScreenState extends State<AruChatScreen> {
                   child: OutlinedButton.icon(
                     onPressed: _startNewChat,
                     icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Obrolan Baru'),
+                    label: Text(ScryblStrings.t('Obrolan Baru')),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: ScryblColors.primary,
                       side: const BorderSide(color: ScryblColors.primaryBorder),
@@ -421,7 +562,7 @@ class _AruChatScreenState extends State<AruChatScreen> {
                 child: _history.isEmpty
                     ? Center(
                         child: Text(
-                          'Belum ada riwayat obrolan.',
+                          ScryblStrings.tr('Belum ada riwayat obrolan.', 'No chat history yet.'),
                           style: ScryblTypography.body(12.5, color: ScryblColors.inkMuted),
                         ),
                       )
@@ -432,7 +573,7 @@ class _AruChatScreenState extends State<AruChatScreen> {
                             Padding(
                               padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
                               child: Text(
-                                'DISEMATKAN',
+                                ScryblStrings.t('Disematkan').toUpperCase(),
                                 style: ScryblTypography.body(
                                   10.5,
                                   weight: FontWeight.w700,
@@ -447,7 +588,7 @@ class _AruChatScreenState extends State<AruChatScreen> {
                             Padding(
                               padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
                               child: Text(
-                                'TERBARU',
+                                ScryblStrings.t('Terbaru').toUpperCase(),
                                 style: ScryblTypography.body(
                                   10.5,
                                   weight: FontWeight.w700,
@@ -463,7 +604,10 @@ class _AruChatScreenState extends State<AruChatScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
                 child: Text(
-                  'Tahan tekan obrolan untuk menyematkan, mengganti nama, atau menghapus.',
+                  ScryblStrings.tr(
+                    'Tahan tekan obrolan untuk menyematkan, mengganti nama, atau menghapus.',
+                    'Long-press a chat to pin, rename, or delete.',
+                  ),
                   style: ScryblTypography.body(11, color: ScryblColors.inkMuted),
                 ),
               ),
@@ -475,6 +619,7 @@ class _AruChatScreenState extends State<AruChatScreen> {
         children: [
           Expanded(
             child: ListView(
+              controller: _scrollCtrl,
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
               children: [
                 // Header sambutan Dazi yang modern & bersih

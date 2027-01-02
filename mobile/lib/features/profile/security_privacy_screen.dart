@@ -4,6 +4,7 @@ import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/auth_repository.dart';
 import '../../core/data/scrybl_api_client.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
@@ -67,7 +68,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: const Color(0xFFF6F8FC),
-          appBar: AppBar(title: const Text('Keamanan & Privasi')),
+          appBar: AppBar(title: Text(ScryblStrings.t('Keamanan & Privasi'))),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: [

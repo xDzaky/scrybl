@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
@@ -499,10 +500,10 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
               const SizedBox(height: 18),
               ScryblPrimaryButton(
                 label: _nodeIndex == null
-                    ? 'Selesai Menonton →'
+                    ? ScryblStrings.t('Selesai Menonton →')
                     : (isAlreadyMastered
-                        ? 'Video Sudah Tuntas ✓'
-                        : 'Selesaikan Video (+50 XP)'),
+                        ? ScryblStrings.t('Video Sudah Tuntas ✓')
+                        : ScryblStrings.t('Selesaikan Video (+50 XP)')),
                 onPressed: () {
                   _controller?.pause();
                   if (_nodeIndex != null && !isAlreadyMastered) {
@@ -572,7 +573,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Ringkasan Materi',
+                  ScryblStrings.t('Ringkasan Materi'),
                   style: ScryblTypography.display(15.5),
                 ),
               ],
@@ -680,7 +681,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Ringkasan Materi',
+                  ScryblStrings.t('Ringkasan Materi'),
                   style: ScryblTypography.display(15.5),
                 ),
               ],
@@ -788,7 +789,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Ringkasan Materi',
+                  ScryblStrings.t('Ringkasan Materi'),
                   style: ScryblTypography.display(15.5),
                 ),
               ],
@@ -896,7 +897,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Ringkasan Materi',
+                  ScryblStrings.t('Ringkasan Materi'),
                   style: ScryblTypography.display(15.5),
                 ),
               ],
@@ -1004,7 +1005,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Ringkasan Materi',
+                  ScryblStrings.t('Ringkasan Materi'),
                   style: ScryblTypography.display(15.5),
                 ),
               ],
@@ -1112,7 +1113,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Ringkasan Materi',
+                  ScryblStrings.t('Ringkasan Materi'),
                   style: ScryblTypography.display(15.5),
                 ),
               ],
@@ -1220,7 +1221,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Ringkasan Materi',
+                  ScryblStrings.t('Ringkasan Materi'),
                   style: ScryblTypography.display(15.5),
                 ),
               ],
@@ -1317,7 +1318,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Ringkasan Materi',
+                  ScryblStrings.t('Ringkasan Materi'),
                   style: ScryblTypography.display(15.5),
                 ),
               ],
@@ -1374,7 +1375,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Ringkasan Materi',
+                  ScryblStrings.t('Ringkasan Materi'),
                   style: ScryblTypography.display(15.5),
                 ),
               ],
@@ -1431,7 +1432,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Ringkasan Materi',
+                  ScryblStrings.t('Ringkasan Materi'),
                   style: ScryblTypography.display(15.5),
                 ),
               ],
@@ -1488,7 +1489,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Ringkasan Materi',
+                  ScryblStrings.t('Ringkasan Materi'),
                   style: ScryblTypography.display(15.5),
                 ),
               ],
@@ -1544,7 +1545,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
               ),
               const SizedBox(width: 8),
               Text(
-                'Ringkasan Materi',
+                ScryblStrings.t('Ringkasan Materi'),
                 style: ScryblTypography.display(15.5),
               ),
             ],

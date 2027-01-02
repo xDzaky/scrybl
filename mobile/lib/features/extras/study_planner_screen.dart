@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 
 class StudyPlannerScreen extends StatefulWidget {
@@ -56,7 +57,7 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
 
         return Scaffold(
           backgroundColor: const Color(0xFFF4F7FC),
-          appBar: AppBar(title: const Text('Jadwal Belajar Mingguan')),
+          appBar: AppBar(title: Text(ScryblStrings.t('Jadwal Belajar Mingguan'))),
           floatingActionButton: FloatingActionButton.extended(
             onPressed: () => _addSchedule(state),
             backgroundColor: ScryblColors.primary,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
@@ -39,14 +40,14 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Pilih Bahasa')),
+      appBar: AppBar(title: Text(ScryblStrings.t('Pilih Bahasa'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Bahasa Aplikasi & Materi', style: ScryblTypography.display(20)),
+          Text(ScryblStrings.t('Bahasa Aplikasi & Materi'), style: ScryblTypography.display(20)),
           const SizedBox(height: 6),
           Text(
-            'Kamu bisa menggantinya kapan saja melalui menu Pengaturan di profil.',
+            ScryblStrings.t('Kamu bisa menggantinya kapan saja melalui menu Pengaturan di profil.'),
             style: ScryblTypography.body(13, color: ScryblColors.inkMuted),
           ),
           const SizedBox(height: 16),
@@ -55,7 +56,10 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: ScryblCard(
-                onTap: () => setState(() => _selected = lang.code),
+                onTap: () {
+                  setState(() => _selected = lang.code);
+                  ScryblAppState.instance.setLanguage(lang.name);
+                },
                 color: isSel ? ScryblColors.primarySoft : ScryblColors.surface,
                 borderColor: isSel ? ScryblColors.primary : ScryblColors.border,
                 child: Row(
@@ -82,7 +86,9 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
           }),
           const SizedBox(height: 12),
           ScryblPrimaryButton(
-            label: widget.fromSettings ? 'Simpan Perubahan' : 'Lanjut ke Beranda →',
+            label: widget.fromSettings
+                ? ScryblStrings.t('Simpan Perubahan')
+                : ScryblStrings.t('Lanjut ke Beranda →'),
             onPressed: () {
               final chosen = _languages.firstWhere(
                 (l) => l.code == _selected,

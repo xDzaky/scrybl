@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/extras_repository.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_state_views.dart';
 
@@ -119,7 +120,7 @@ class _StudyGroupScreenState extends State<StudyGroupScreen> {
         return Scaffold(
           backgroundColor: const Color(0xFFF4F7FC),
           appBar: AppBar(
-            title: const Text('Grup Belajar / Kelas'),
+            title: Text(ScryblStrings.t('Grup Belajar & Diskusi')),
             actions: [
               IconButton(
                 tooltip: 'Buat Grup Baru',

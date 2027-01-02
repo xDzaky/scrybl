@@ -3,6 +3,7 @@ import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/retention_repository.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
@@ -59,7 +60,7 @@ class _StreakScreenState extends State<StreakScreen> {
       backgroundColor: const Color(0xFFF6F8FC),
       appBar: AppBar(
         automaticallyImplyLeading: widget.showBack,
-        title: const Text('Status Streak'),
+        title: Text(ScryblStrings.t('Streak Belajar')),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),

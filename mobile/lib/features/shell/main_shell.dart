@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_notched_nav_bar.dart';
 import '../ai_mentor/aru_chat_screen.dart';

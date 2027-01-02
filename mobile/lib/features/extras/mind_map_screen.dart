@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/i18n/scrybl_strings.dart';
 
 class _MindBranch {
   const _MindBranch({
@@ -160,7 +161,7 @@ class _MindMapScreenState extends State<MindMapScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FC),
-      appBar: AppBar(title: const Text('Mind Map Bab Otomatis')),
+      appBar: AppBar(title: Text(ScryblStrings.t('Mind Map Bab Otomatis'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
         children: [

@@ -4,6 +4,7 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/extras_repository.dart';
+import '../../core/i18n/scrybl_strings.dart';
 
 enum _FormulaKind { math, code, steps }
 
@@ -286,7 +287,7 @@ class _FormulaBankScreenState extends State<FormulaBankScreen> {
                           child: Column(
                             children: [
                               Text(
-                                'Bank Rumus & Cheat Sheet',
+                                ScryblStrings.t('Bank Rumus & Referensi'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: ScryblTypography.display(16, color: Colors.white),

@@ -6,6 +6,7 @@ import 'package:gal/gal.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/extras_repository.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/utils/gallery_permission.dart';
 
@@ -242,7 +243,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
 
         return Scaffold(
           backgroundColor: const Color(0xFFF4F7FC),
-          appBar: AppBar(title: const Text('Sertifikat Kelulusan')),
+          appBar: AppBar(title: Text(ScryblStrings.t('Sertifikat Kelulusan'))),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
             children: [

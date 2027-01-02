@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/retention_repository.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_state_views.dart';
 
@@ -91,7 +92,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           return Scaffold(
             backgroundColor: ScryblColors.surface,
             appBar: AppBar(
-              title: const Text('Liga Cobalt • Peringkat'),
+              title: Text(ScryblStrings.t('Liga Cobalt • Peringkat')),
             ),
             body: const ScryblShimmerList(itemCount: 6),
           );
@@ -106,7 +107,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         if (ranks.length < 3) {
           return Scaffold(
             backgroundColor: ScryblColors.surface,
-            appBar: AppBar(title: const Text('Liga Cobalt • Peringkat')),
+            appBar: AppBar(title: Text(ScryblStrings.t('Liga Cobalt • Peringkat'))),
             body: ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -164,9 +165,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             actionsIconTheme: const IconThemeData(color: Colors.white),
             elevation: 0,
             titleTextStyle: ScryblTypography.display(17, color: Colors.white),
-            title: const Text(
-              'Liga Cobalt • Peringkat',
-              style: TextStyle(color: Colors.white),
+            title: Text(
+              ScryblStrings.t('Liga Cobalt • Peringkat'),
+              style: const TextStyle(color: Colors.white),
             ),
           ),
           body: Column(

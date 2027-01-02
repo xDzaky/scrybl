@@ -103,13 +103,13 @@ class HomeScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            ScryblStrings.tr('Halo, ${state.displayName}', 'Hello, ${state.displayName}'),
+                            ScryblStrings.helloUser(state.displayName),
                             style: ScryblTypography.body(12.5, color: ScryblColors.inkMuted),
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 1),
                           Text(
-                            ScryblStrings.tr('Siap lanjut belajar?', 'Ready to learn?'),
+                            ScryblStrings.t('Siap lanjut belajar?'),
                             style: ScryblTypography.display(19.5, color: ScryblColors.ink),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -215,7 +215,7 @@ class HomeScreen extends StatelessWidget {
                         child: _CompactStatItem(
                           leading: Icon(Icons.bolt_rounded, size: 19, color: state.accentColor),
                           value: '${state.xpToday}',
-                          label: 'XP Hari Ini',
+                          label: ScryblStrings.t('XP Hari Ini'),
                         ),
                       ),
                       const _StatDivider(),
@@ -226,7 +226,7 @@ class HomeScreen extends StatelessWidget {
                             color: const Color(0xFF4F46E5),
                           ),
                           value: '${state.dailyCompleted}/${state.dailyTarget}',
-                          label: 'Target Harian',
+                          label: ScryblStrings.t('Target Harian'),
                         ),
                       ),
                       const _StatDivider(),
@@ -237,7 +237,7 @@ class HomeScreen extends StatelessWidget {
                             color: const Color(0xFF10B981),
                           ),
                           value: '${state.accuracyPercent}%',
-                          label: 'Akurasi',
+                          label: ScryblStrings.t('Akurasi'),
                         ),
                       ),
                     ],
@@ -334,7 +334,7 @@ class HomeScreen extends StatelessWidget {
                                         ),
                                         const SizedBox(width: 6),
                                         Text(
-                                          '3-Minute Daily Warmup',
+                                          ScryblStrings.t('3-Minute Daily Warmup'),
                                           style: ScryblTypography.body(
                                             11.5,
                                             weight: FontWeight.w600,
@@ -414,7 +414,7 @@ class HomeScreen extends StatelessWidget {
                                       mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
                                         Text(
-                                          'Mulai 3 Soal Sekarang',
+                                          ScryblStrings.t('Mulai 3 Soal Sekarang'),
                                           style: ScryblTypography.body(
                                             13.5,
                                             weight: FontWeight.w700,
@@ -530,12 +530,12 @@ class HomeScreen extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(width: 6),
-                                  const ScryblPill(label: 'Teks + Dazi'),
+                                  ScryblPill(label: ScryblStrings.t('Teks + Dazi')),
                                 ],
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                '${state.lastOpenedSubject} • Tap-to-Explain & Feynman',
+                                '${ScryblStrings.subjectName(state.lastOpenedSubject)} • Tap-to-Explain & Feynman',
                                 style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -583,7 +583,7 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: 22),
 
                 // Fitur Belajar & Retensi (2x2 kartu pastel berwarna dengan badge & watermark)
-                Text('Fitur Belajar & Retensi', style: ScryblTypography.display(16.5)),
+                Text(ScryblStrings.t('Fitur Belajar & Retensi'), style: ScryblTypography.display(16.5)),
                 const SizedBox(height: 10),
                 GridView.count(
                   crossAxisCount: 2,
@@ -596,9 +596,9 @@ class HomeScreen extends StatelessWidget {
                     _QuickFeatureTile(
                       icon: Icons.play_arrow_rounded,
                       watermarkIcon: Icons.play_arrow_rounded,
-                      title: 'Video Lesson',
-                      subtitle: 'Bersih tanpa Dazi',
-                      badge: 'Fokus',
+                      title: ScryblStrings.t('Video Lesson'),
+                      subtitle: ScryblStrings.t('Bersih tanpa Dazi'),
+                      badge: ScryblStrings.t('Fokus'),
                       bgColor: const Color(0xFFF0F9FF),
                       borderColor: const Color(0xFFD6EEFC),
                       iconBg: const Color(0xFF0EA5E9),
@@ -608,16 +608,16 @@ class HomeScreen extends StatelessWidget {
                         ScryblRoutes.videoLesson,
                         arguments: {
                           'subject': state.lastOpenedSubject,
-                          'title': 'Video ${state.lastOpenedSubject}',
+                          'title': 'Video ${ScryblStrings.subjectName(state.lastOpenedSubject)}',
                         },
                       ),
                     ),
                     _QuickFeatureTile(
                       icon: Icons.assignment_rounded,
                       watermarkIcon: Icons.assignment_outlined,
-                      title: 'Exam Simulator',
-                      subtitle: 'Timer & Analisis',
-                      badge: 'Ujian',
+                      title: ScryblStrings.t('Exam Simulator'),
+                      subtitle: ScryblStrings.t('Timer & Analisis'),
+                      badge: ScryblStrings.t('Ujian'),
                       bgColor: const Color(0xFFF5F3FF),
                       borderColor: const Color(0xFFE4DFFD),
                       iconBg: const Color(0xFF4F46E5),
@@ -627,7 +627,7 @@ class HomeScreen extends StatelessWidget {
                     _QuickFeatureTile(
                       icon: Icons.timer_rounded,
                       watermarkIcon: Icons.timer_outlined,
-                      title: 'Focus Mode',
+                      title: ScryblStrings.t('Focus Mode'),
                       subtitle: 'Pomodoro 25/5',
                       badge: '25:00',
                       bgColor: const Color(0xFFECFDF5),
@@ -639,7 +639,7 @@ class HomeScreen extends StatelessWidget {
                     _QuickFeatureTile(
                       icon: Icons.groups_rounded,
                       watermarkIcon: Icons.groups_outlined,
-                      title: 'Study Buddy',
+                      title: ScryblStrings.t('Study Buddy'),
                       subtitle: '1v1 Quick Quiz',
                       badge: '1v1',
                       bgColor: const Color(0xFFFFFBEB),
@@ -689,7 +689,7 @@ class HomeScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Menu Fitur Lengkap',
+                                ScryblStrings.t('Menu Fitur Lengkap'),
                                 style: ScryblTypography.body(
                                   13.5,
                                   weight: FontWeight.w700,
@@ -697,7 +697,7 @@ class HomeScreen extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                'Bank Rumus, Mind Map, Planner, Grup, Quest, Toko XP & Sertifikat',
+                                ScryblStrings.t('Bank Rumus, Mind Map, Planner, Grup, Quest, Toko XP & Sertifikat'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: ScryblTypography.body(11, color: ScryblColors.inkMuted),

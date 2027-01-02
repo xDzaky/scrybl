@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 
 class WeeklyQuestsScreen extends StatefulWidget {
@@ -59,13 +60,8 @@ class _WeeklyQuestsScreenState extends State<WeeklyQuestsScreen> {
                             textBaseline: TextBaseline.alphabetic,
                             children: [
                               Text(
-                                'Tantangan',
+                                ScryblStrings.t('Misi Mingguan'),
                                 style: ScryblTypography.display(24, color: const Color(0xFF0F172A)),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Misi',
-                                style: ScryblTypography.display(24, color: const Color(0xFFCBD5E1)),
                               ),
                             ],
                           ),

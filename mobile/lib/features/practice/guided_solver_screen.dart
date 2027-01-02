@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/models/aru_pose.dart';
 import '../../core/widgets/aru_speech_card.dart';
 import '../../core/widgets/scrybl_ui.dart';
@@ -30,7 +31,7 @@ class _GuidedSolverScreenState extends State<GuidedSolverScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Latihan Terbimbing')),
+      appBar: AppBar(title: Text(ScryblStrings.t('Latihan Terbimbing'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

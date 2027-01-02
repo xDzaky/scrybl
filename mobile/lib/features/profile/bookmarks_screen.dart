@@ -3,6 +3,7 @@ import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/retention_repository.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/models/aru_pose.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_state_views.dart';
@@ -94,7 +95,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
         : _items.where((i) => i.category == _filter).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Bookmark Materi')),
+      appBar: AppBar(title: Text(ScryblStrings.t('Bookmark Materi'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

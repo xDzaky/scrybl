@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../auth/auth_screen.dart';
 import '../onboarding/onboarding_screen.dart';
@@ -294,7 +295,7 @@ class _SplashScreenState extends State<SplashScreen>
                     child: SlideTransition(
                       position: _taglineSlide,
                       child: Text(
-                        'Belajar lebih terarah bersama Dazi',
+                        ScryblStrings.t('Belajar lebih terarah bersama Dazi'),
                         textAlign: TextAlign.center,
                         style: ScryblTypography.body(
                           14,

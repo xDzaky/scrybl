@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/retention_repository.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
@@ -91,7 +92,7 @@ class _FocusModeScreenState extends State<FocusModeScreen> {
     final ss = (_secondsLeft % 60).toString().padLeft(2, '0');
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Focus Mode')),
+      appBar: AppBar(title: Text(ScryblStrings.t('Focus Mode'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         children: [
@@ -104,12 +105,12 @@ class _FocusModeScreenState extends State<FocusModeScreen> {
             child: Row(
               children: [
                 _ModeChip(
-                  label: 'Fokus 25m',
+                  label: ScryblStrings.t('Fokus 25m'),
                   active: _isFocus,
                   onTap: () => _switchMode(true),
                 ),
                 _ModeChip(
-                  label: 'Istirahat 5m',
+                  label: ScryblStrings.t('Istirahat 5m'),
                   active: !_isFocus,
                   onTap: () => _switchMode(false),
                 ),
@@ -156,7 +157,7 @@ class _FocusModeScreenState extends State<FocusModeScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        _isFocus ? 'Sesi Fokus' : 'Waktu Istirahat',
+                        _isFocus ? ScryblStrings.t('Sesi Fokus') : ScryblStrings.t('Waktu Istirahat'),
                         style: ScryblTypography.body(13, weight: FontWeight.w600, color: ScryblColors.inkMuted),
                       ),
                     ],
@@ -216,17 +217,17 @@ class _FocusModeScreenState extends State<FocusModeScreen> {
             ],
           ),
           const SizedBox(height: 32),
-          const ScryblCard(
+          ScryblCard(
             color: ScryblColors.hintBg,
             borderColor: ScryblColors.hintBorder,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Bonus Konsistensi',
-                  style: TextStyle(fontWeight: FontWeight.w700, color: ScryblColors.hintInk),
+                  ScryblStrings.t('Bonus Konsistensi'),
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: ScryblColors.hintInk),
                 ),
-                ScryblPill(
+                const ScryblPill(
                   label: '+25 XP / Sesi',
                   background: Color(0xFFE0E7FF),
                   foreground: ScryblColors.indigo,

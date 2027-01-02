@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:gal/gal.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/utils/gallery_permission.dart';
 
@@ -111,7 +112,7 @@ class _ShareCardScreenState extends State<ShareCardScreen> {
 
         return Scaffold(
           backgroundColor: const Color(0xFFF4F7FC),
-          appBar: AppBar(title: const Text('Share Card Pencapaian')),
+          appBar: AppBar(title: Text(ScryblStrings.t('Share Card Pencapaian'))),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: [

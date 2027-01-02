@@ -282,7 +282,7 @@ class SettingsScreen extends StatelessWidget {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.picture_as_pdf_outlined, color: ScryblColors.primary),
-                      title: Text('Kelola Unduhan Offline (PDF)',
+                      title: Text(ScryblStrings.t('Kelola Unduhan Offline (PDF)'),
                           style: ScryblTypography.body(13.5, weight: FontWeight.w600, color: ScryblColors.ink)),
                       subtitle: Text('${state.offlinePacks.length} paket PDF tersimpan',
                           style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted)),
@@ -293,7 +293,7 @@ class SettingsScreen extends StatelessWidget {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.language_rounded, color: ScryblColors.primary),
-                      title: Text('Bahasa Aplikasi',
+                      title: Text(ScryblStrings.t('Bahasa Aplikasi'),
                           style: ScryblTypography.body(13.5, weight: FontWeight.w600, color: ScryblColors.ink)),
                       subtitle: Text(state.selectedLanguage,
                           style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted)),
@@ -304,7 +304,7 @@ class SettingsScreen extends StatelessWidget {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.cleaning_services_outlined, color: ScryblColors.primary),
-                      title: Text('Bersihkan Cache Lokal',
+                      title: Text(ScryblStrings.t('Bersihkan Cache Lokal'),
                           style: ScryblTypography.body(13.5, weight: FontWeight.w600, color: ScryblColors.ink)),
                       subtitle: Text('Terpakai: ${state.cacheSizeMb.toStringAsFixed(1)} MB',
                           style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted)),
@@ -329,7 +329,7 @@ class SettingsScreen extends StatelessWidget {
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.restart_alt_rounded, color: ScryblColors.danger),
-                  title: Text('Reset Semua Pengaturan & Data Demo',
+                  title: Text(ScryblStrings.t('Reset Semua Pengaturan & Data Demo'),
                       style: ScryblTypography.body(13.5, weight: FontWeight.w600, color: ScryblColors.danger)),
                   subtitle: Text('Kembalikan aplikasi ke kondisi awal.',
                       style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted)),

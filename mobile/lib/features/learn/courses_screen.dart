@@ -288,12 +288,12 @@ class _CoursesScreenState extends State<CoursesScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            ScryblStrings.tr('Daftar Mata Pelajaran', 'Subjects'),
+                            ScryblStrings.t('Daftar Mata Pelajaran'),
                             style: ScryblTypography.display(22, color: Colors.white),
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            'Pilih mapel untuk membuka peta level belajarmu.',
+                            ScryblStrings.t('Pilih mapel untuk membuka peta level belajarmu.'),
                             style: ScryblTypography.body(12.5, color: const Color(0xFFDBEAFE)),
                           ),
                           const SizedBox(height: 14),
@@ -314,7 +314,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                               onChanged: (v) => setState(() => _query = v),
                               style: ScryblTypography.body(13, weight: FontWeight.w500),
                               decoration: InputDecoration(
-                                hintText: 'Cari mata pelajaran...',
+                                hintText: ScryblStrings.t('Cari mata pelajaran...'),
                                 hintStyle:
                                     ScryblTypography.body(12.5, color: const Color(0xFF94A3B8)),
                                 prefixIcon: const Icon(
@@ -383,7 +383,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                           ),
                           alignment: Alignment.center,
                           child: Text(
-                            cat,
+                            ScryblStrings.t(cat),
                             style: ScryblTypography.body(
                               12,
                               weight: FontWeight.w700,
@@ -619,7 +619,7 @@ class _CourseGridCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.title,
+                      ScryblStrings.subjectName(item.title),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: ScryblTypography.display(13.2, color: ScryblColors.ink),
@@ -719,7 +719,7 @@ class _CourseListCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          item.title,
+                          ScryblStrings.subjectName(item.title),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: ScryblTypography.display(14),

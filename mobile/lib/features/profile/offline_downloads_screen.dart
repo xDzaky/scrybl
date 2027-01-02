@@ -4,6 +4,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_state_views.dart';
 import '../../core/widgets/scrybl_ui.dart';
@@ -128,7 +129,7 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
 
         return Scaffold(
           backgroundColor: const Color(0xFFF6F8FC),
-          appBar: AppBar(title: const Text('Unduhan Offline (PDF)')),
+          appBar: AppBar(title: Text(ScryblStrings.t('Unduhan Offline (PDF)'))),
           body: packs.isEmpty
               ? ScryblEmptyState(
                   icon: Icons.picture_as_pdf_outlined,

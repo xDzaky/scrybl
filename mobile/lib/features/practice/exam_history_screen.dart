@@ -3,6 +3,7 @@ import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/practice_repository.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_state_views.dart';
 import '../../core/widgets/scrybl_ui.dart';
@@ -88,7 +89,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Riwayat Ujian')),
+      appBar: AppBar(title: Text(ScryblStrings.t('Riwayat Ujian'))),
       body: RefreshIndicator(
         onRefresh: _loadHistory,
         child: ListView(

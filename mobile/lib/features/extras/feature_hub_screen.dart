@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/state/scrybl_app_state.dart';
 
 class FeatureHubScreen extends StatelessWidget {
@@ -18,7 +19,7 @@ class FeatureHubScreen extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: const Color(0xFFF4F7FC),
-          appBar: AppBar(title: const Text('Menu Fitur Scrybl')),
+          appBar: AppBar(title: Text(ScryblStrings.t('Menu Fitur Scrybl'))),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
             children: [
@@ -91,7 +92,7 @@ class FeatureHubScreen extends StatelessWidget {
                     icon: Icons.functions_rounded,
                     color: const Color(0xFF1D4ED8),
                     bg: const Color(0xFFEFF6FF),
-                    title: 'Bank Rumus & Cheat Sheet',
+                    title: ScryblStrings.t('Bank Rumus'),
                     subtitle: 'Matematika, Fisika, Kimia, Ekonomi & RPL',
                     onTap: () => Navigator.pushNamed(context, ScryblRoutes.formulaBank),
                   ),
@@ -99,7 +100,7 @@ class FeatureHubScreen extends StatelessWidget {
                     icon: Icons.account_tree_rounded,
                     color: const Color(0xFF0F766E),
                     bg: const Color(0xFFF0FDFA),
-                    title: 'Mind Map Bab Otomatis',
+                    title: ScryblStrings.t('Mind Map Bab Otomatis'),
                     subtitle: 'Peta konsep cabang interaktif setiap bab',
                     onTap: () => Navigator.pushNamed(context, ScryblRoutes.mindMap),
                   ),
@@ -107,7 +108,7 @@ class FeatureHubScreen extends StatelessWidget {
                     icon: Icons.calendar_month_rounded,
                     color: const Color(0xFF4F46E5),
                     bg: const Color(0xFFEEF2FF),
-                    title: 'Jadwal Belajar Mingguan',
+                    title: ScryblStrings.t('Jadwal Belajar Mingguan'),
                     subtitle: 'Planner Senin–Minggu agar tetap terarah',
                     onTap: () => Navigator.pushNamed(context, ScryblRoutes.studyPlanner),
                   ),

@@ -3,6 +3,7 @@ import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/practice_repository.dart';
 import '../../core/data/scrybl_mock_data.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/models/aru_pose.dart';
 import '../../core/models/learning_models.dart';
 import '../../core/state/scrybl_app_state.dart';
@@ -136,7 +137,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: widget.showBack,
-        title: const Text('Bank Salah Otomatis'),
+        title: Text(ScryblStrings.t('Bank Kesalahan')),
       ),
       body: RefreshIndicator(
         onRefresh: _loadRemoteMistakes,
