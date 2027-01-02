@@ -8,6 +8,7 @@ import '../../core/models/aru_pose.dart';
 import '../../core/services/scrybl_native_service.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/aru_speech_card.dart';
+import '../../core/widgets/scrybl_lesson_renderer.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
 class _SubjectLessonData {
@@ -403,32 +404,50 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
     super.dispose();
   }
 
-  _SubjectLessonData _getLessonData(String subject) {
+  List<String> _buildDynamicTldr(String rawMd, List<String> fallback) {
+    final points = <String>[];
+    for (final line in rawMd.replaceAll('\r\n', '\n').split('\n')) {
+      final t = line.trim();
+      if (t.isEmpty || t.startsWith('#') || t.startsWith('![')) continue;
+      final clean = stripMarkdownSyntax(t);
+      if (clean.length >= 12 && !points.contains(clean)) {
+        points.add('${points.length + 1}. $clean');
+        if (points.length >= 5) break;
+      }
+    }
+    return points.length >= 2 ? points : fallback;
+  }
+
+  _SubjectLessonData _getLessonData(String subject, String lessonTitle) {
     final base = _lessonBank[subject] ?? _lessonBank['Matematika']!;
     final remote = _remoteLesson;
     if (remote == null) return base;
     final cleanedBody = remote.bodyMarkdown
         .replaceAll(RegExp(r'!\[[^\]]*\]\([^)]+\)\s*'), '')
         .trim();
+    final remoteFormulaClean = stripMarkdownSyntax(remote.formula);
+    final remoteHighlightClean = stripMarkdownSyntax(remote.highlightText);
+    final remoteAnalogyClean = stripMarkdownSyntax(remote.tapExplainAnalogy);
+    final remoteHintClean = stripMarkdownSyntax(remote.daziHint);
+    final isRichMarkdown = cleanedBody.contains('## ') || cleanedBody.contains('\n- ');
+
     return _SubjectLessonData(
-      paragraph1: cleanedBody.isNotEmpty
-          ? cleanedBody
-          : base.paragraph1,
-      formulaBox: remote.formula.trim().isNotEmpty
-          ? remote.formula.trim()
-          : base.formulaBox,
-      tapSnippet: remote.highlightText.trim().isNotEmpty
-          ? remote.highlightText.trim()
-          : base.tapSnippet,
-      tapExplainReply: remote.tapExplainAnalogy.trim().isNotEmpty
-          ? remote.tapExplainAnalogy.trim()
+      paragraph1: cleanedBody.isNotEmpty ? cleanedBody : base.paragraph1,
+      // Jangan tampilkan rumus fallback Persamaan Kuadrat pada topik remote lain!
+      formulaBox: remoteFormulaClean.isNotEmpty
+          ? remoteFormulaClean
+          : (isRichMarkdown ? '' : base.formulaBox),
+      tapSnippet: remoteHighlightClean.isNotEmpty
+          ? remoteHighlightClean
+          : (isRichMarkdown ? 'Tanya Dazi tentang $lessonTitle' : base.tapSnippet),
+      tapExplainReply: remoteAnalogyClean.isNotEmpty
+          ? remoteAnalogyClean
           : base.tapExplainReply,
-      tldr: base.tldr,
-      hintBubble: base.hintBubble,
-      hintText: remote.daziHint.trim().isNotEmpty
-          ? remote.daziHint.trim()
-          : base.hintText,
-      feynmanHint: base.feynmanHint,
+      tldr: isRichMarkdown ? _buildDynamicTldr(cleanedBody, base.tldr) : base.tldr,
+      hintBubble: 'Tips Dazi',
+      hintText: remoteHintClean.isNotEmpty ? remoteHintClean : base.hintText,
+      feynmanHint:
+          'Contoh: Jelaskan inti materi "$lessonTitle" dengan bahasamu sendiri…',
       keywords: base.keywords,
     );
   }
@@ -537,7 +556,7 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
       if (args['nodeIndex'] is int) nodeIndex = args['nodeIndex'] as int;
       if (args['pose'] is AruPose) subjectPose = args['pose'] as AruPose;
     }
-    final data = _getLessonData(subjectName);
+    final data = _getLessonData(subjectName, lessonTitle);
 
     return ListenableBuilder(
       listenable: ScryblAppState.instance,
@@ -581,27 +600,25 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
                 ],
               ),
               const SizedBox(height: 10),
-              Text('Pengenalan $lessonTitle', style: ScryblTypography.display(21)),
+              Text(lessonTitle, style: ScryblTypography.display(22)),
+              if (_remoteLesson != null &&
+                  (_remoteLesson!.levelGroup.isNotEmpty ||
+                      _remoteLesson!.chapterName.isNotEmpty)) ...[
+                const SizedBox(height: 4),
+                Text(
+                  [
+                    if (_remoteLesson!.levelGroup.isNotEmpty) _remoteLesson!.levelGroup,
+                    if (_remoteLesson!.chapterName.isNotEmpty) _remoteLesson!.chapterName,
+                  ].join(' • '),
+                  style: ScryblTypography.body(12.5, weight: FontWeight.w600, color: ScryblColors.inkMuted),
+                ),
+              ],
               if (_remoteLesson != null && _remoteLesson!.imageUrl.trim().isNotEmpty) ...[
                 const SizedBox(height: 12),
-                ScryblCard(
-                  padding: const EdgeInsets.all(10),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.network(
-                      _remoteLesson!.imageUrl.trim(),
-                      fit: BoxFit.contain,
-                      width: double.infinity,
-                      loadingBuilder: (context, child, progress) {
-                        if (progress == null) return child;
-                        return const SizedBox(
-                          height: 180,
-                          child: Center(child: CircularProgressIndicator(strokeWidth: 2.5)),
-                        );
-                      },
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                    ),
-                  ),
+                ScryblZoomableImageCard(
+                  imageUrl: _remoteLesson!.imageUrl.trim(),
+                  title: lessonTitle,
+                  accentColor: state.accentColor,
                 ),
               ],
               const SizedBox(height: 12),
@@ -712,98 +729,169 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
                 ),
               ],
               const SizedBox(height: 12),
-              ScryblCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    InkWell(
+              if (data.paragraph1.contains('## ') || data.paragraph1.contains('\n- ')) ...[
+                ScryblMarkdownLessonView(
+                  markdown: data.paragraph1,
+                  accentColor: state.accentColor,
+                  onTapParagraph: () => _openInlineComment(
+                    state,
+                    p1Key,
+                    stripMarkdownSyntax(data.paragraph1).substring(
+                      0,
+                      stripMarkdownSyntax(data.paragraph1).length.clamp(0, 140),
+                    ),
+                    data.tapExplainReply,
+                  ),
+                ),
+                if (hasNote) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFBEB),
                       borderRadius: BorderRadius.circular(10),
-                      onTap: () => _openInlineComment(
-                        state,
-                        p1Key,
-                        '${data.paragraph1} ${data.formulaBox}',
-                        data.tapExplainReply,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                data.paragraph1,
-                                style: ScryblTypography.body(13),
+                      border: Border.all(color: const Color(0xFFFDE68A)),
+                    ),
+                    child: Text(
+                      'Catatanmu: ${state.paragraphNotes[p1Key]}',
+                      style: ScryblTypography.body(12, color: const Color(0xFF92400E)),
+                    ),
+                  ),
+                ],
+                if (data.formulaBox.isNotEmpty &&
+                    !data.paragraph1.toLowerCase().contains('## rumus')) ...[
+                  const SizedBox(height: 10),
+                  ScryblFormulaBox(
+                    formula: data.formulaBox,
+                    accentColor: state.accentColor,
+                  ),
+                ],
+                const SizedBox(height: 10),
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => _openInlineComment(
+                    state,
+                    '${subjectName}_${lessonTitle}_p2',
+                    data.tapSnippet,
+                    data.tapExplainReply,
+                  ),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: state.accentColor.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: state.accentColor.withValues(alpha: 0.25)),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          hasNote ? Icons.sticky_note_2_rounded : Icons.chat_bubble_outline_rounded,
+                          size: 16,
+                          color: state.accentColor,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Tambah Catatan Pribadi atau Tanya Dazi tentang materi ini',
+                            style: ScryblTypography.body(
+                              12.2,
+                              weight: FontWeight.w700,
+                              color: state.accentColor,
+                            ),
+                          ),
+                        ),
+                        Icon(Icons.chevron_right_rounded, size: 18, color: state.accentColor),
+                      ],
+                    ),
+                  ),
+                ),
+              ] else
+                ScryblCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => _openInlineComment(
+                          state,
+                          p1Key,
+                          '${data.paragraph1} ${data.formulaBox}',
+                          data.tapExplainReply,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  stripMarkdownSyntax(data.paragraph1),
+                                  style: ScryblTypography.body(13.8, height: 1.5),
+                                ),
                               ),
-                            ),
-                            Icon(
-                              hasNote ? Icons.sticky_note_2_rounded : Icons.chat_bubble_outline_rounded,
-                              size: 16,
-                              color: hasNote ? state.accentColor : ScryblColors.inkMuted,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (hasNote) ...[
-                      const SizedBox(height: 6),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFFBEB),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFFDE68A)),
-                        ),
-                        child: Text(
-                          'Catatanmu: ${state.paragraphNotes[p1Key]}',
-                          style: ScryblTypography.body(11.5, color: const Color(0xFF92400E)),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: ScryblColors.divider),
-                      ),
-                      child: Text(
-                        data.formulaBox,
-                        textAlign: TextAlign.center,
-                        style: ScryblTypography.display(15.5),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(8),
-                      onTap: () => _openInlineComment(
-                        state,
-                        '${subjectName}_${lessonTitle}_p2',
-                        data.tapSnippet,
-                        data.tapExplainReply,
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                        decoration: BoxDecoration(
-                          color: state.accentColor.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: state.accentColor.withValues(alpha: 0.30)),
-                        ),
-                        child: Text(
-                          'Tap di sini: "${data.tapSnippet}" → Catatan / Tanya Dazi',
-                          style: ScryblTypography.body(
-                            12,
-                            weight: FontWeight.w600,
-                            color: state.accentColor,
+                              Icon(
+                                hasNote ? Icons.sticky_note_2_rounded : Icons.chat_bubble_outline_rounded,
+                                size: 16,
+                                color: hasNote ? state.accentColor : ScryblColors.inkMuted,
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                      if (hasNote) ...[
+                        const SizedBox(height: 6),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFBEB),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFFDE68A)),
+                          ),
+                          child: Text(
+                            'Catatanmu: ${state.paragraphNotes[p1Key]}',
+                            style: ScryblTypography.body(11.5, color: const Color(0xFF92400E)),
+                          ),
+                        ),
+                      ],
+                      if (data.formulaBox.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        ScryblFormulaBox(
+                          formula: data.formulaBox,
+                          accentColor: state.accentColor,
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => _openInlineComment(
+                          state,
+                          '${subjectName}_${lessonTitle}_p2',
+                          data.tapSnippet,
+                          data.tapExplainReply,
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: state.accentColor.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: state.accentColor.withValues(alpha: 0.30)),
+                          ),
+                          child: Text(
+                            'Tap di sini: "${data.tapSnippet}" → Catatan / Tanya Dazi',
+                            style: ScryblTypography.body(
+                              12,
+                              weight: FontWeight.w600,
+                              color: state.accentColor,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () => setState(() => _showTldr = !_showTldr),
@@ -958,7 +1046,9 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
               ),
               const SizedBox(height: 14),
               ScryblPrimaryButton(
-                label: isAlreadyMastered ? 'Bab Sudah Tuntas ✓' : 'Selesaikan Bab Ini (+50 XP)',
+                label: isAlreadyMastered
+                    ? 'Bab Sudah Tuntas ✓'
+                    : 'Selesaikan Bab Ini (+${_remoteLesson?.xpReward ?? 50} XP)',
                 onPressed: isAlreadyMastered
                     ? () => Navigator.pop(context)
                     : () {
