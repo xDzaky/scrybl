@@ -18,6 +18,11 @@ enum _VideoLessonId {
   japaneseGreeting,
   arabicNahwu,
   mandarinGreeting,
+  rplOop,
+  informaticsDataStructures,
+  economyCentralTendency,
+  artTypography,
+  historyNationalMovement,
 }
 
 class _VideoAssetConfig {
@@ -81,6 +86,41 @@ const _kMandarinGreetingConfig = _VideoAssetConfig(
       'Penjelasan visual sapaan bahasa Mandarin (Nǐ hǎo, Nín hǎo, Zǎoshang hǎo), pola perkenalan Wǒ jiào, ungkapan sopan harian (Xièxie, Bú kèqi, Zàijiàn), dan tips nada.',
 );
 
+const _kRplOopConfig = _VideoAssetConfig(
+  id: _VideoLessonId.rplOop,
+  assetPath: 'assets/video/Vidio_RPL.mp4',
+  description:
+      'Penjelasan visual konsep Object-Oriented Programming: perbedaan Class (blueprint) vs Object (hasil nyata), atribut & method, serta 4 pilar OOP (Encapsulation, Inheritance, Polymorphism, Abstraction).',
+);
+
+const _kInformaticsDataConfig = _VideoAssetConfig(
+  id: _VideoLessonId.informaticsDataStructures,
+  assetPath: 'assets/video/Vidio_Informatika.mp4',
+  description:
+      'Penjelasan visual 4 struktur data dasar: Array (loker berindeks nol), Stack (tumpukan LIFO), Queue (antrean FIFO), dan Map/Dictionary (pasangan Key-Value).',
+);
+
+const _kEconomyCentralTendencyConfig = _VideoAssetConfig(
+  id: _VideoLessonId.economyCentralTendency,
+  assetPath: 'assets/video/Vidio_Ekonomi.mp4',
+  description:
+      'Penjelasan visual 3 ukuran pemusatan data: Mean (rata-rata hitung), Median (nilai tengah tahan outlier), Modus (nilai paling sering muncul), serta penerapannya pada data berkelompok.',
+);
+
+const _kArtTypographyConfig = _VideoAssetConfig(
+  id: _VideoLessonId.artTypography,
+  assetPath: 'assets/video/Vidio_Seni_Desain.mp4',
+  description:
+      'Penjelasan visual Tipografi & Hierarki: 3 keluarga font (Serif, Sans-Serif, Display), 3 tingkat hierarki visual (Headline, Subjudul, Body), peran whitespace, dan aturan maksimal 2 font.',
+);
+
+const _kHistoryNationalMovementConfig = _VideoAssetConfig(
+  id: _VideoLessonId.historyNationalMovement,
+  assetPath: 'assets/video/Vidio_Sejarah_Budaya.mp4',
+  description:
+      'Penjelasan visual Era Pergerakan Nasional: pergeseran strategi dari kedaerahan ke organisasi modern, Budi Utomo (1908), Sarekat Islam, Indische Partij (1912), dan Sumpah Pemuda (1928).',
+);
+
 _VideoAssetConfig? _resolveVideoConfig(String subject, String title) {
   final normalizedSubject = subject.toLowerCase();
   final normalizedTitle = title.toLowerCase();
@@ -120,6 +160,35 @@ _VideoAssetConfig? _resolveVideoConfig(String subject, String title) {
       normalizedTitle.contains('nahwu') ||
       normalizedTitle.contains('isim')) {
     return _kArabicNahwuConfig;
+  }
+  if (normalizedSubject.contains('rpl') ||
+      normalizedSubject.contains('rekayasa perangkat lunak') ||
+      normalizedTitle.contains('oop') ||
+      normalizedTitle.contains('class')) {
+    return _kRplOopConfig;
+  }
+  if (normalizedSubject.contains('informatika') ||
+      normalizedTitle.contains('struktur data')) {
+    return _kInformaticsDataConfig;
+  }
+  if (normalizedSubject.contains('ekonomi') ||
+      normalizedSubject.contains('statistika') ||
+      normalizedTitle.contains('mean') ||
+      normalizedTitle.contains('median') ||
+      normalizedTitle.contains('modus')) {
+    return _kEconomyCentralTendencyConfig;
+  }
+  if (normalizedSubject.contains('seni') ||
+      normalizedSubject.contains('desain') ||
+      normalizedTitle.contains('tipografi') ||
+      normalizedTitle.contains('hierarki')) {
+    return _kArtTypographyConfig;
+  }
+  if (normalizedSubject.contains('sejarah') ||
+      normalizedSubject.contains('budaya') ||
+      normalizedTitle.contains('pergerakan nasional') ||
+      normalizedTitle.contains('kebangkitan')) {
+    return _kHistoryNationalMovementConfig;
   }
   return null;
 }
@@ -1131,6 +1200,331 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                   color: ScryblColors.ink,
                 ),
               ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (config.id == _VideoLessonId.rplOop) {
+      return ScryblCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.code_rounded,
+                  size: 18,
+                  color: ScryblColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Ringkasan Materi',
+                  style: ScryblTypography.display(15.5),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'OOP (Object-Oriented Programming) menyusun kode seperti objek di dunia nyata agar rapi, modular, dan mudah dikembangkan:',
+              style: ScryblTypography.body(12.8, color: ScryblColors.inkSecondary),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: ScryblColors.primarySoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ScryblColors.primaryBorder),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    'Class = Blueprint (Cetakan)  •  Object = Hasil Nyata',
+                    textAlign: TextAlign.center,
+                    style: ScryblTypography.display(
+                      12.8,
+                      color: ScryblColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Class berisi atribut (data) dan method (aksi); satu Class bisa mencetak banyak Object.',
+                    textAlign: TextAlign.center,
+                    style: ScryblTypography.body(
+                      11.5,
+                      color: ScryblColors.inkSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Empat Pilar Utama OOP',
+              style: ScryblTypography.body(
+                13,
+                weight: FontWeight.w800,
+                color: ScryblColors.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const _ConditionRow(
+              badge: 'Encapsulation',
+              text: 'Membungkus data sensitif agar hanya diakses lewat method yang aman.',
+              bg: ScryblColors.primarySoft,
+              fg: ScryblColors.primary,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Inheritance',
+              text: 'Pewarisan sifat dari Class induk ke Class anak tanpa menulis ulang kode.',
+              bg: ScryblColors.successBg,
+              fg: ScryblColors.successInk,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Polymorphism',
+              text: 'Satu nama method yang sama bekerja berbeda sesuai jenis Class-nya.',
+              bg: ScryblColors.primarySoft,
+              fg: ScryblColors.primary,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Abstraction',
+              text: 'Menampilkan fungsi penting bagi pengguna dan menyembunyikan kerumitan internal.',
+              bg: ScryblColors.dangerBg,
+              fg: ScryblColors.danger,
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (config.id == _VideoLessonId.informaticsDataStructures) {
+      return ScryblCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.storage_rounded,
+                  size: 18,
+                  color: ScryblColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Ringkasan Materi',
+                  style: ScryblTypography.display(15.5),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Struktur data mengatur cara data disimpan dan diambil agar program bekerja jauh lebih cepat dan efisien:',
+              style: ScryblTypography.body(12.8, color: ScryblColors.inkSecondary),
+            ),
+            const SizedBox(height: 8),
+            const _ConditionRow(
+              badge: 'Array',
+              text: 'Deretan loker berurutan dengan indeks mulai dari 0 — akses elemen langsung sangat cepat.',
+              bg: ScryblColors.primarySoft,
+              fg: ScryblColors.primary,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Stack (LIFO)',
+              text: 'Tumpukan Last In, First Out — terakhir masuk, pertama keluar (contoh: tombol Undo Ctrl+Z).',
+              bg: ScryblColors.successBg,
+              fg: ScryblColors.successInk,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Queue (FIFO)',
+              text: 'Antrean First In, First Out — pertama masuk, pertama dilayani (contoh: antrean printer/kasir).',
+              bg: ScryblColors.primarySoft,
+              fg: ScryblColors.primary,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Map',
+              text: 'Pasangan Key → Value seperti kontak HP — pencarian cepat lewat kunci tanpa menebak indeks.',
+              bg: ScryblColors.dangerBg,
+              fg: ScryblColors.danger,
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (config.id == _VideoLessonId.economyCentralTendency) {
+      return ScryblCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.bar_chart_rounded,
+                  size: 18,
+                  color: ScryblColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Ringkasan Materi',
+                  style: ScryblTypography.display(15.5),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Ukuran pemusatan data membantu membaca inti data tunggal maupun berkelompok secara akurat:',
+              style: ScryblTypography.body(12.8, color: ScryblColors.inkSecondary),
+            ),
+            const SizedBox(height: 8),
+            const _ConditionRow(
+              badge: 'Mean',
+              text: 'Rata-rata hitung (jumlah semua data ÷ banyak data); sensitif terhadap nilai ekstrem (outlier).',
+              bg: ScryblColors.primarySoft,
+              fg: ScryblColors.primary,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Median',
+              text: 'Nilai tengah setelah data diurutkan — paling jujur saat ada outlier (genap: rata-rata 2 tengah).',
+              bg: ScryblColors.successBg,
+              fg: ScryblColors.successInk,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Modus',
+              text: 'Nilai yang paling sering muncul untuk melihat tren terpopuler dalam kumpulan data.',
+              bg: ScryblColors.primarySoft,
+              fg: ScryblColors.primary,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Berkelompok',
+              text: 'Mean pakai titik tengah kelas, Median di kelas ½n, dan Modus di kelas frekuensi tertinggi.',
+              bg: ScryblColors.dangerBg,
+              fg: ScryblColors.danger,
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (config.id == _VideoLessonId.artTypography) {
+      return ScryblCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.text_fields_rounded,
+                  size: 18,
+                  color: ScryblColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Ringkasan Materi',
+                  style: ScryblTypography.display(15.5),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Tipografi dan hierarki visual memandu mata pembaca menangkap pesan penting dalam hitungan detik:',
+              style: ScryblTypography.body(12.8, color: ScryblColors.inkSecondary),
+            ),
+            const SizedBox(height: 8),
+            const _ConditionRow(
+              badge: '3 Keluarga Font',
+              text: 'Serif (klasik/formal), Sans-Serif (modern/layar HP), dan Display/Script (judul & logo saja).',
+              bg: ScryblColors.primarySoft,
+              fg: ScryblColors.primary,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: '3 Hierarki',
+              text: 'Susun prioritas baca: Judul Utama (besar & tebal) → Subjudul (sedang) → Teks Isi (ringan).',
+              bg: ScryblColors.successBg,
+              fg: ScryblColors.successInk,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Kontras & Ruang',
+              text: 'Perkuat fokus dengan kontras ukuran, ketebalan, warna, serta whitespace agar teks lega.',
+              bg: ScryblColors.primarySoft,
+              fg: ScryblColors.primary,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Maks. 2 Font',
+              text: 'Padukan maksimal 2 jenis font (judul tegas + isi Sans-Serif bersih) agar desain tetap rapi.',
+              bg: ScryblColors.dangerBg,
+              fg: ScryblColors.danger,
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (config.id == _VideoLessonId.historyNationalMovement) {
+      return ScryblCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.history_edu_rounded,
+                  size: 18,
+                  color: ScryblColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Ringkasan Materi',
+                  style: ScryblTypography.display(15.5),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Era Pergerakan Nasional menandai perubahan perjuangan dari perlawanan kedaerahan menuju gerakan modern lintas suku:',
+              style: ScryblTypography.body(12.8, color: ScryblColors.inkSecondary),
+            ),
+            const SizedBox(height: 8),
+            const _ConditionRow(
+              badge: 'Budi Utomo 1908',
+              text: 'Berdiri 20 Mei 1908 (dr. Soetomo & mahasiswa STOVIA) — tonggak Hari Kebangkitan Nasional.',
+              bg: ScryblColors.primarySoft,
+              fg: ScryblColors.primary,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Sarekat Islam',
+              text: 'Dipimpin H.O.S. Tjokroaminoto — menghimpun massa rakyat membela ekonomi & keadilan.',
+              bg: ScryblColors.successBg,
+              fg: ScryblColors.successInk,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Indische Partij',
+              text: 'Didirikan 1912 oleh Tiga Serangkai — partai politik pertama yang tegas menuntut kemerdekaan.',
+              bg: ScryblColors.primarySoft,
+              fg: ScryblColors.primary,
+            ),
+            const SizedBox(height: 6),
+            const _ConditionRow(
+              badge: 'Sumpah Pemuda',
+              text: '28 Oktober 1928 — ikrar satu tanah air, satu bangsa, dan satu bahasa persatuan: Indonesia.',
+              bg: ScryblColors.dangerBg,
+              fg: ScryblColors.danger,
             ),
           ],
         ),
