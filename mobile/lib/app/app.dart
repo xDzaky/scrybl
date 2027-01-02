@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:home_widget/home_widget.dart';
 import '../features/auth/auth_screen.dart';
 import '../features/auth/forgot_password_screen.dart';
 import '../features/learn/courses_screen.dart';
@@ -24,6 +26,7 @@ import '../features/retention/focus_mode_screen.dart';
 import '../features/retention/streak_screen.dart';
 import '../features/extras/certificate_screen.dart';
 import '../features/extras/feature_hub_screen.dart';
+import '../features/extras/flashcard_screen.dart';
 import '../features/extras/formula_bank_screen.dart';
 import '../features/extras/mind_map_screen.dart';
 import '../features/extras/share_card_screen.dart';
@@ -46,14 +49,44 @@ class ScryblApp extends StatefulWidget {
 }
 
 class _ScryblAppState extends State<ScryblApp> with WidgetsBindingObserver {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  StreamSubscription<Uri?>? _widgetClickSub;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _initHomeWidgetDeepLink();
+  }
+
+  Future<void> _initHomeWidgetDeepLink() async {
+    try {
+      final initialUri = await HomeWidget.initiallyLaunchedFromHomeWidget();
+      if (initialUri != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _handleWidgetUri(initialUri);
+        });
+      }
+      _widgetClickSub = HomeWidget.widgetClicked.listen((uri) {
+        if (uri != null) _handleWidgetUri(uri);
+      });
+    } catch (_) {
+      // Aman di non-Android atau saat widget test.
+    }
+  }
+
+  void _handleWidgetUri(Uri uri) {
+    if (uri.scheme == 'scrybl' && uri.host == 'widget') {
+      final nav = _navigatorKey.currentState;
+      if (nav != null) {
+        nav.pushNamed(ScryblRoutes.guidedSolver);
+      }
+    }
   }
 
   @override
   void dispose() {
+    _widgetClickSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -74,6 +107,7 @@ class _ScryblAppState extends State<ScryblApp> with WidgetsBindingObserver {
       builder: (context, _) {
         final state = ScryblAppState.instance;
         return MaterialApp(
+          navigatorKey: _navigatorKey,
           title: 'Scrybl',
           debugShowCheckedModeBanner: false,
           theme: ScryblTheme.light(accentColor: state.accentColor),
@@ -108,6 +142,7 @@ class _ScryblAppState extends State<ScryblApp> with WidgetsBindingObserver {
         ScryblRoutes.securityPrivacy: (_) => const SecurityPrivacyScreen(),
         ScryblRoutes.helpCenter: (_) => const HelpCenterScreen(),
         ScryblRoutes.featureHub: (_) => const FeatureHubScreen(),
+        ScryblRoutes.flashcards: (_) => const FlashcardScreen(),
         ScryblRoutes.mindMap: (_) => const MindMapScreen(),
         ScryblRoutes.formulaBank: (_) => const FormulaBankScreen(),
         ScryblRoutes.studyPlanner: (_) => const StudyPlannerScreen(),
@@ -152,6 +187,7 @@ class ScryblRoutes {
   static const String securityPrivacy = '/profile/security-privacy';
   static const String helpCenter = '/profile/help-center';
   static const String featureHub = '/extras/menu';
+  static const String flashcards = '/extras/flashcards';
   static const String mindMap = '/extras/mind-map';
   static const String formulaBank = '/extras/formula-bank';
   static const String studyPlanner = '/extras/planner';

@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Izin akses internet untuk koneksi ke backend API & Brevo OTP -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Izin notifikasi pengingat harian Android 13+ -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Izin akses galeri untuk upload foto profil & simpan sertifikat/kartu PNG -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission
@@ -52,6 +54,10 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/scrybl_widget_info" />
         </receiver>
+        <!-- Receiver pengingat harian lokal Scrybl -->
+        <receiver
+            android:name=".DailyReminderReceiver"
+            android:exported="false" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

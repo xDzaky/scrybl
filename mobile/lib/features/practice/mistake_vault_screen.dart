@@ -131,10 +131,33 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final all = _items;
-    final items = _filterIndex == 1 ? all.where((m) => m.isDueToday).toList() : all;
+    return ListenableBuilder(
+      listenable: ScryblAppState.instance,
+      builder: (context, _) {
+        final localFromExam = ScryblAppState.instance.localMistakes
+            .map(
+              (m) => MistakeItem(
+                id: m.id,
+                subject: m.subject,
+                chapter: m.chapter,
+                questionPreview: m.questionPreview,
+                userAnswer: m.userAnswer,
+                reviewLabel: m.reviewLabel,
+                isDueToday: true,
+                aruExplanation: m.aruExplanation,
+              ),
+            )
+            .toList();
+        final seen = <String>{};
+        final all = <MistakeItem>[];
+        for (final m in [...localFromExam, ..._items]) {
+          if (seen.add(m.questionPreview)) {
+            all.add(m);
+          }
+        }
+        final items = _filterIndex == 1 ? all.where((m) => m.isDueToday).toList() : all;
 
-    return Scaffold(
+        return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: widget.showBack,
         title: Text(ScryblStrings.t('Bank Kesalahan')),
@@ -226,6 +249,8 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen> {
         ],
       ),
       ),
+    );
+      },
     );
   }
 }

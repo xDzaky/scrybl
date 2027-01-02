@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/i18n/scrybl_strings.dart';
+import '../../core/state/scrybl_app_state.dart';
 
 class HelpCenterScreen extends StatelessWidget {
   const HelpCenterScreen({super.key});
@@ -43,7 +44,9 @@ class HelpCenterScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ListenableBuilder(
+      listenable: ScryblAppState.instance,
+      builder: (context, _) => Scaffold(
       backgroundColor: const Color(0xFFF6F8FC),
       appBar: AppBar(title: Text(ScryblStrings.t('Pusat Bantuan'))),
       body: ListView(
@@ -100,12 +103,12 @@ class HelpCenterScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Butuh bantuan cepat?',
+                        ScryblStrings.t('Butuh bantuan cepat?'),
                         style: ScryblTypography.display(17, color: Colors.white),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Temukan jawaban pertanyaan paling sering seputar Scrybl & Dazi.',
+                        ScryblStrings.t('Temukan jawaban pertanyaan paling sering seputar Scrybl & Dazi.'),
                         style: ScryblTypography.body(
                           12,
                           color: Colors.white.withValues(alpha: 0.86),
@@ -122,7 +125,7 @@ class HelpCenterScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(left: 2, bottom: 10),
             child: Text(
-              'Pertanyaan Populer',
+              ScryblStrings.t('Pertanyaan Populer'),
               style: ScryblTypography.display(14.5, color: ScryblColors.ink),
             ),
           ),
@@ -133,7 +136,7 @@ class HelpCenterScreen extends StatelessWidget {
               tint: _faqs[i].tint,
               softBg: _faqs[i].softBg,
               category: _faqs[i].category,
-              question: _faqs[i].q,
+              question: ScryblStrings.t(_faqs[i].q),
               answer: _faqs[i].a,
             ),
             const SizedBox(height: 12),
@@ -170,12 +173,15 @@ class HelpCenterScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Masih ada kendala?',
+                        ScryblStrings.tr('Masih ada kendala?', 'Still need help?'),
                         style: ScryblTypography.body(13.5, weight: FontWeight.w700, color: ScryblColors.ink),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Tanyakan langsung lewat AI Dazi atau hubungi tim pengembang Scrybl.',
+                        ScryblStrings.tr(
+                          'Tanyakan langsung lewat AI Dazi atau hubungi tim pengembang Scrybl.',
+                          'Ask AI Dazi directly or reach out to the Scrybl team.',
+                        ),
                         style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted, height: 1.35),
                       ),
                     ],
@@ -186,6 +192,7 @@ class HelpCenterScreen extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }

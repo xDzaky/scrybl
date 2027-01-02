@@ -3,7 +3,9 @@ import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/learning_repository.dart';
+import '../../core/i18n/scrybl_strings.dart';
 import '../../core/models/aru_pose.dart';
+import '../../core/services/scrybl_native_service.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/aru_speech_card.dart';
 import '../../core/widgets/scrybl_ui.dart';
@@ -310,6 +312,7 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
   final _feynmanController = TextEditingController();
   bool _showTldr = false;
   bool _isCheckingFeynman = false;
+  bool _isSpeakingTts = false;
   bool _argsParsed = false;
   String? _lessonId;
   RemoteLessonDetail? _remoteLesson;
@@ -341,8 +344,61 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
     }
   }
 
+  bool _isLanguageSubject(String subject) {
+    return subject == 'Bahasa Indonesia' ||
+        subject == 'Bahasa Inggris' ||
+        subject == 'Bahasa Jepang' ||
+        subject == 'Bahasa Arab' ||
+        subject == 'Bahasa Mandarin';
+  }
+
+  String _ttsSampleForSubject(String subject, _SubjectLessonData data) {
+    switch (subject) {
+      case 'Bahasa Inggris':
+        return 'He plays football every day. They play together after school.';
+      case 'Bahasa Jepang':
+        return 'わたしはがくせいです。こんにちは。';
+      case 'Bahasa Arab':
+        return 'اِسْمٌ، فِعْلٌ، حَرْفٌ. السَّلَامُ عَلَيْكُمْ.';
+      case 'Bahasa Mandarin':
+        return '你好。妈，麻，马，骂。';
+      case 'Bahasa Indonesia':
+        return '${data.paragraph1} ${data.formulaBox}';
+      default:
+        return data.formulaBox;
+    }
+  }
+
+  Future<void> _toggleTts(String subject, _SubjectLessonData data) async {
+    if (_isSpeakingTts) {
+      await ScryblNativeService.stopTts();
+      if (mounted) setState(() => _isSpeakingTts = false);
+      return;
+    }
+    setState(() => _isSpeakingTts = true);
+    final ok = await ScryblNativeService.speak(
+      _ttsSampleForSubject(subject, data),
+      locale: ScryblNativeService.localeForSubject(subject),
+    );
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => _isSpeakingTts = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            ScryblStrings.tr(
+              'Audio pengucapan hanya aktif di perangkat Android.',
+              'Pronunciation audio is available on Android devices.',
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   void dispose() {
+    ScryblNativeService.stopTts();
     _feynmanController.dispose();
     super.dispose();
   }
@@ -564,6 +620,72 @@ class _TextLessonScreenState extends State<TextLessonScreen> {
                   ],
                 ),
               ),
+              if (_isLanguageSubject(subjectName)) ...[
+                const SizedBox(height: 10),
+                ScryblCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: state.accentColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          _isSpeakingTts
+                              ? Icons.stop_circle_rounded
+                              : Icons.volume_up_rounded,
+                          color: state.accentColor,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              ScryblStrings.tr(
+                                'Audio Pengucapan ($subjectName)',
+                                'Pronunciation Audio ($subjectName)',
+                              ),
+                              style: ScryblTypography.body(13, weight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              ScryblStrings.tr(
+                                'Dengarkan pelafalan asli materi ini via TTS Android.',
+                                'Listen to native pronunciation via Android TTS.',
+                              ),
+                              style: ScryblTypography.body(
+                                11.5,
+                                color: ScryblColors.inkMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: () => _toggleTts(subjectName, data),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: state.accentColor,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: Text(
+                          _isSpeakingTts
+                              ? ScryblStrings.tr('Stop', 'Stop')
+                              : ScryblStrings.tr('Putar', 'Play'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               ScryblCard(
                 child: Column(

@@ -8,6 +8,7 @@ import '../data/extras_repository.dart';
 import '../data/learning_repository.dart';
 import '../data/scrybl_api_client.dart';
 import '../services/home_widget_service.dart';
+import '../services/scrybl_native_service.dart';
 
 class ActiveDeviceSession {
   ActiveDeviceSession({
@@ -129,6 +130,78 @@ class StudyGroup {
   final List<StudyGroupMember> members;
 }
 
+class LocalExamRecord {
+  LocalExamRecord({
+    required this.title,
+    required this.date,
+    required this.score,
+    required this.duration,
+    required this.weakTopic,
+  });
+
+  final String title;
+  final String date;
+  final int score;
+  final String duration;
+  final String weakTopic;
+
+  Map<String, dynamic> toJson() => {
+        'title': title,
+        'date': date,
+        'score': score,
+        'duration': duration,
+        'weakTopic': weakTopic,
+      };
+
+  factory LocalExamRecord.fromJson(Map<String, dynamic> json) => LocalExamRecord(
+        title: json['title']?.toString() ?? 'Simulasi Ujian',
+        date: json['date']?.toString() ?? '',
+        score: (json['score'] as num?)?.toInt() ?? 0,
+        duration: json['duration']?.toString() ?? '1 mnt',
+        weakTopic: json['weakTopic']?.toString() ?? 'Tidak ada topik lemah',
+      );
+}
+
+class LocalMistakeRecord {
+  LocalMistakeRecord({
+    required this.id,
+    required this.subject,
+    required this.chapter,
+    required this.questionPreview,
+    required this.userAnswer,
+    required this.reviewLabel,
+    required this.aruExplanation,
+  });
+
+  final String id;
+  final String subject;
+  final String chapter;
+  final String questionPreview;
+  final String userAnswer;
+  final String reviewLabel;
+  final String aruExplanation;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'subject': subject,
+        'chapter': chapter,
+        'questionPreview': questionPreview,
+        'userAnswer': userAnswer,
+        'reviewLabel': reviewLabel,
+        'aruExplanation': aruExplanation,
+      };
+
+  factory LocalMistakeRecord.fromJson(Map<String, dynamic> json) => LocalMistakeRecord(
+        id: json['id']?.toString() ?? '',
+        subject: json['subject']?.toString() ?? 'Umum',
+        chapter: json['chapter']?.toString() ?? 'Latihan Ujian',
+        questionPreview: json['questionPreview']?.toString() ?? '',
+        userAnswer: json['userAnswer']?.toString() ?? '-',
+        reviewLabel: json['reviewLabel']?.toString() ?? 'Ulang hari ini',
+        aruExplanation: json['aruExplanation']?.toString() ?? '',
+      );
+}
+
 /// State sesi global frontend Scrybl dengan persistensi lokal (shared_preferences).
 class ScryblAppState extends ChangeNotifier {
   ScryblAppState._();
@@ -168,6 +241,8 @@ class ScryblAppState extends ChangeNotifier {
   Set<String> unlockedThemes = {'Cobalt'};
   String selectedAvatarFrame = 'Polos';
   Set<String> unlockedFrames = {'Polos'};
+  List<LocalExamRecord> localExamHistory = [];
+  List<LocalMistakeRecord> localMistakes = [];
 
   // Progres bab yang sudah tuntas (index 0..4) per mapel
   Map<String, Set<int>> masteredNodesBySubject = {
@@ -448,6 +523,22 @@ class ScryblAppState extends ChangeNotifier {
         });
         studyPlans = loaded;
       }
+      final examHistRaw = prefs.getString('scrybl_local_exam_history_v1');
+      if (examHistRaw != null && examHistRaw.isNotEmpty) {
+        final decoded = jsonDecode(examHistRaw) as List<dynamic>;
+        localExamHistory = decoded
+            .whereType<Map>()
+            .map((e) => LocalExamRecord.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
+      }
+      final mistakesRaw = prefs.getString('scrybl_local_mistakes_v1');
+      if (mistakesRaw != null && mistakesRaw.isNotEmpty) {
+        final decoded = jsonDecode(mistakesRaw) as List<dynamic>;
+        localMistakes = decoded
+            .whereType<Map>()
+            .map((e) => LocalMistakeRecord.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
+      }
       notifyListeners();
       unawaited(HomeWidgetService.sync(this));
     } catch (_) {
@@ -518,6 +609,14 @@ class ScryblAppState extends ChangeNotifier {
       await prefs.setString(
         'studyPlans',
         jsonEncode(studyPlans.map((k, v) => MapEntry(k, v.map((e) => e.toJson()).toList()))),
+      );
+      await prefs.setString(
+        'scrybl_local_exam_history_v1',
+        jsonEncode(localExamHistory.map((e) => e.toJson()).toList()),
+      );
+      await prefs.setString(
+        'scrybl_local_mistakes_v1',
+        jsonEncode(localMistakes.map((e) => e.toJson()).toList()),
       );
     } catch (_) {
       // Abaikan bila platform storage belum tersedia
@@ -597,6 +696,62 @@ class ScryblAppState extends ChangeNotifier {
     final key = _dateKey(DateTime.now());
     dailyStudyMinutes[key] = (dailyStudyMinutes[key] ?? 0) + minutes;
     if (commit) _commit();
+  }
+
+  /// Menyimpan hasil tryout Exam Simulator ke riwayat lokal persisten.
+  void recordLocalExamResult({
+    required String title,
+    required int score,
+    required int durationMinutes,
+    required String weakTopic,
+  }) {
+    final now = DateTime.now();
+    final dateStr =
+        '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}';
+    localExamHistory.insert(
+      0,
+      LocalExamRecord(
+        title: title,
+        date: dateStr,
+        score: score.clamp(0, 100),
+        duration: '${durationMinutes < 1 ? 1 : durationMinutes} mnt',
+        weakTopic: weakTopic.isEmpty ? 'Tidak ada topik lemah' : weakTopic,
+      ),
+    );
+    if (localExamHistory.length > 30) {
+      localExamHistory = localExamHistory.sublist(0, 30);
+    }
+    accuracyPercent = score.clamp(0, 100);
+    _commit();
+  }
+
+  /// Menambahkan soal salah dari Exam Simulator ke Bank Salah lokal secara otomatis.
+  void addLocalMistake({
+    required String subject,
+    required String chapter,
+    required String questionPreview,
+    required String userAnswer,
+    required String correctAnswer,
+  }) {
+    final exists = localMistakes.any((m) => m.questionPreview == questionPreview);
+    if (exists) return;
+    localMistakes.insert(
+      0,
+      LocalMistakeRecord(
+        id: 'lm_${DateTime.now().millisecondsSinceEpoch}_${localMistakes.length}',
+        subject: subject,
+        chapter: chapter,
+        questionPreview: questionPreview,
+        userAnswer: userAnswer,
+        reviewLabel: 'Ulang hari ini',
+        aruExplanation:
+            'Di ujian $subject ($chapter), jawabanmu ($userAnswer) belum tepat. Jawaban yang benar adalah ($correctAnswer). Coba pahami konsep intinya lalu ulangi sekali lagi ya!',
+      ),
+    );
+    if (localMistakes.length > 50) {
+      localMistakes = localMistakes.sublist(0, 50);
+    }
+    _commit();
   }
 
   /// Mengembalikan daftar 7 hari terakhir (lama -> hari ini) berisi (label, menit, isToday).
@@ -962,6 +1117,11 @@ class ScryblAppState extends ChangeNotifier {
     dailyReminder = value;
     _commit();
     _syncSettingsPatch({'dailyReminder': value});
+    if (value) {
+      unawaited(ScryblNativeService.scheduleDailyReminder(hour: reminderHour, minute: reminderMinute));
+    } else {
+      unawaited(ScryblNativeService.cancelDailyReminder());
+    }
   }
 
   void setReminderTime(int hour, int minute) {
@@ -969,6 +1129,9 @@ class ScryblAppState extends ChangeNotifier {
     reminderMinute = minute;
     _commit();
     _syncSettingsPatch({'reminderHour': hour, 'reminderMinute': minute});
+    if (dailyReminder) {
+      unawaited(ScryblNativeService.scheduleDailyReminder(hour: hour, minute: minute));
+    }
   }
 
   void setOfflineWifiOnly(bool value) {
@@ -1356,6 +1519,8 @@ class ScryblAppState extends ChangeNotifier {
     homeWidgetEnabled = false;
     completedSubjects = {'Bahasa Indonesia'};
     paragraphNotes.clear();
+    localExamHistory.clear();
+    localMistakes.clear();
     dailyReminder = true;
     reminderHour = 19;
     reminderMinute = 30;

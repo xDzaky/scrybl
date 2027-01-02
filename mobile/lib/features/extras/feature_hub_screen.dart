@@ -105,6 +105,16 @@ class FeatureHubScreen extends StatelessWidget {
                     onTap: () => Navigator.pushNamed(context, ScryblRoutes.mindMap),
                   ),
                   _HubItem(
+                    icon: Icons.style_rounded,
+                    color: const Color(0xFF059669),
+                    bg: const Color(0xFFECFDF5),
+                    title: ScryblStrings.t('Mode Flashcard'),
+                    subtitle: 'Kartu hafalan aktif rumus & 5 bahasa + TTS',
+                    badge: 'Baru',
+                    badgeColor: const Color(0xFF059669),
+                    onTap: () => Navigator.pushNamed(context, ScryblRoutes.flashcards),
+                  ),
+                  _HubItem(
                     icon: Icons.calendar_month_rounded,
                     color: const Color(0xFF4F46E5),
                     bg: const Color(0xFFEEF2FF),

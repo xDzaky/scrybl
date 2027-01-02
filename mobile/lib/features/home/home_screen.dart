@@ -8,14 +8,76 @@ import '../../core/widgets/scrybl_animations.dart';
 import '../../core/widgets/scrybl_state_views.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
-class HomeScreen extends StatelessWidget {
+class _GlobalSearchItem {
+  const _GlobalSearchItem({
+    required this.title,
+    required this.subtitle,
+    required this.category,
+    required this.icon,
+    required this.route,
+    this.arguments,
+  });
+
+  final String title;
+  final String subtitle;
+  final String category;
+  final IconData icon;
+  final String route;
+  final Object? arguments;
+}
+
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _searchCtrl = TextEditingController();
+  String _searchQuery = '';
+
+  static const List<_GlobalSearchItem> _searchCatalog = [
+    _GlobalSearchItem(title: 'Matematika', subtitle: 'Persamaan Kuadrat, Diskriminan & Pythagoras', category: 'Mapel', icon: Icons.calculate_rounded, route: ScryblRoutes.masteryPath, arguments: {'subject': 'Matematika'}),
+    _GlobalSearchItem(title: 'Sains (Fisika & Kimia)', subtitle: 'Hukum Newton II, Energi Kinetik & Stoikiometri', category: 'Mapel', icon: Icons.science_rounded, route: ScryblRoutes.masteryPath, arguments: {'subject': 'Sains (Fisika & Kimia)'}),
+    _GlobalSearchItem(title: 'Bahasa Indonesia', subtitle: 'Ide Pokok, Deduktif/Induktif & Fakta vs Opini', category: 'Mapel', icon: Icons.menu_book_rounded, route: ScryblRoutes.masteryPath, arguments: {'subject': 'Bahasa Indonesia'}),
+    _GlobalSearchItem(title: 'Bahasa Inggris', subtitle: 'Simple Present Tense, Grammar & Reading', category: 'Mapel', icon: Icons.translate_rounded, route: ScryblRoutes.masteryPath, arguments: {'subject': 'Bahasa Inggris'}),
+    _GlobalSearchItem(title: 'Bahasa Jepang', subtitle: 'Hiragana, Katakana & Partikel は (wa)', category: 'Mapel', icon: Icons.language_rounded, route: ScryblRoutes.masteryPath, arguments: {'subject': 'Bahasa Jepang'}),
+    _GlobalSearchItem(title: 'Bahasa Arab', subtitle: 'Nahwu Dasar: Isim, Fiil & Harf', category: 'Mapel', icon: Icons.auto_stories_rounded, route: ScryblRoutes.masteryPath, arguments: {'subject': 'Bahasa Arab'}),
+    _GlobalSearchItem(title: 'Bahasa Mandarin', subtitle: 'Pinyin, 4 Nada Dasar & Karakter Hanzi', category: 'Mapel', icon: Icons.record_voice_over_rounded, route: ScryblRoutes.masteryPath, arguments: {'subject': 'Bahasa Mandarin'}),
+    _GlobalSearchItem(title: 'Rekayasa Perangkat Lunak (RPL)', subtitle: 'Git, SQL, OOP & REST API', category: 'Mapel', icon: Icons.code_rounded, route: ScryblRoutes.masteryPath, arguments: {'subject': 'Rekayasa Perangkat Lunak (RPL)'}),
+    _GlobalSearchItem(title: 'Informatika', subtitle: 'Algoritma, Stack (LIFO) & Queue (FIFO)', category: 'Mapel', icon: Icons.memory_rounded, route: ScryblRoutes.masteryPath, arguments: {'subject': 'Informatika'}),
+    _GlobalSearchItem(title: 'Ekonomi', subtitle: 'Permintaan, Penawaran & Laba Rugi', category: 'Mapel', icon: Icons.trending_up_rounded, route: ScryblRoutes.masteryPath, arguments: {'subject': 'Ekonomi'}),
+    _GlobalSearchItem(title: 'Seni & Desain', subtitle: 'Aturan Warna 60-30-10 & Tipografi', category: 'Mapel', icon: Icons.palette_rounded, route: ScryblRoutes.masteryPath, arguments: {'subject': 'Seni & Desain'}),
+    _GlobalSearchItem(title: 'Sejarah & Budaya', subtitle: 'Diakronik, Sinkronik & Sumber Primer', category: 'Mapel', icon: Icons.account_balance_rounded, route: ScryblRoutes.masteryPath, arguments: {'subject': 'Sejarah & Budaya'}),
+    _GlobalSearchItem(title: 'Mode Flashcard', subtitle: 'Hafalan cepat rumus & 5 bahasa + audio TTS', category: 'Alat', icon: Icons.style_rounded, route: ScryblRoutes.flashcards),
+    _GlobalSearchItem(title: 'Bank Rumus', subtitle: 'Kumpulan rumus Matematika, Fisika, Kimia & Ekonomi', category: 'Alat', icon: Icons.functions_rounded, route: ScryblRoutes.formulaBank),
+    _GlobalSearchItem(title: 'Mind Map Bab', subtitle: 'Peta konsep interaktif tiap bab', category: 'Alat', icon: Icons.account_tree_rounded, route: ScryblRoutes.mindMap),
+    _GlobalSearchItem(title: 'Simulasi Ujian', subtitle: 'Tryout 12 mapel dengan timer & analisis skor', category: 'Latihan', icon: Icons.assignment_turned_in_rounded, route: ScryblRoutes.examSimulator),
+    _GlobalSearchItem(title: 'Bank Salah Otomatis', subtitle: 'Review otomatis jawaban ujian yang masih keliru', category: 'Latihan', icon: Icons.auto_fix_high_rounded, route: ScryblRoutes.mistakeVault),
+    _GlobalSearchItem(title: 'Focus Mode (Pomodoro)', subtitle: 'Timer fokus 25 menit tanpa distraksi', category: 'Retensi', icon: Icons.timer_rounded, route: ScryblRoutes.focusMode),
+  ];
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: ScryblAppState.instance,
       builder: (context, _) {
+        final q = _searchQuery.trim().toLowerCase();
+        final searchMatches = q.isEmpty
+            ? const <_GlobalSearchItem>[]
+            : _searchCatalog
+                .where((item) =>
+                    item.title.toLowerCase().contains(q) ||
+                    item.subtitle.toLowerCase().contains(q) ||
+                    item.category.toLowerCase().contains(q))
+                .toList();
         final state = ScryblAppState.instance;
         final isNewUser = state.totalXp == 0 && state.dailyCompleted == 0 && state.streakDays == 0;
         return Scaffold(
@@ -192,7 +254,96 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
+
+                // Global Search Bar (Mapel, Rumus, Flashcard, Alat Belajar)
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: TextField(
+                    controller: _searchCtrl,
+                    onChanged: (v) => setState(() => _searchQuery = v),
+                    style: ScryblTypography.body(13.5, color: ScryblColors.ink),
+                    decoration: InputDecoration(
+                      hintText: ScryblStrings.tr(
+                        'Cari mapel, rumus, flashcard, atau ujian…',
+                        'Search subjects, formulas, flashcards, or exams…',
+                      ),
+                      hintStyle: ScryblTypography.body(13, color: ScryblColors.inkMuted),
+                      prefixIcon: const Icon(Icons.search_rounded, size: 20, color: ScryblColors.inkMuted),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              tooltip: ScryblStrings.t('Hapus'),
+                              onPressed: () {
+                                _searchCtrl.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                            )
+                          : null,
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+                if (q.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  if (searchMatches.isEmpty)
+                    ScryblCard(
+                      padding: const EdgeInsets.all(14),
+                      child: Text(
+                        ScryblStrings.tr(
+                          'Tidak ada hasil untuk "$_searchQuery". Coba kata kunci lain seperti Matematika, Rumus, atau Flashcard.',
+                          'No results for "$_searchQuery". Try keywords like Math, Formula, or Flashcard.',
+                        ),
+                        style: ScryblTypography.body(12.5, color: ScryblColors.inkMuted),
+                      ),
+                    )
+                  else
+                    ScryblCard(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(
+                        children: searchMatches.take(6).map((item) {
+                          return ListTile(
+                            dense: true,
+                            leading: Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: state.accentColor.withValues(alpha: 0.10),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(item.icon, size: 19, color: state.accentColor),
+                            ),
+                            title: Text(
+                              item.title,
+                              style: ScryblTypography.body(13, weight: FontWeight.w700),
+                            ),
+                            subtitle: Text(
+                              item.subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
+                            ),
+                            trailing: ScryblPill(
+                              label: item.category,
+                              background: const Color(0xFFF1F5F9),
+                              foreground: ScryblColors.inkSecondary,
+                            ),
+                            onTap: () => Navigator.pushNamed(
+                              context,
+                              item.route,
+                              arguments: item.arguments,
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                ],
+                const SizedBox(height: 14),
 
                 // Unified Daily Stats Strip (3 kolom dengan divider tipis & ring progres)
                 Container(

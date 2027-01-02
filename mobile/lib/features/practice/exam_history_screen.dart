@@ -88,80 +88,102 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(ScryblStrings.t('Riwayat Ujian'))),
-      body: RefreshIndicator(
-        onRefresh: _loadHistory,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          children: [
-            ScryblCard(
-              color: ScryblColors.primarySoft,
-              borderColor: ScryblColors.primaryBorder,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Rata-rata Skor', style: ScryblTypography.body(12, color: ScryblColors.inkSecondary)),
-                      Text(_avgText, style: ScryblTypography.display(22, color: ScryblColors.primary)),
-                    ],
-                  ),
-                  ScryblPill(label: '$_sessionCount Sesi Selesai'),
-                ],
+    return ListenableBuilder(
+      listenable: ScryblAppState.instance,
+      builder: (context, _) {
+        final localRecords = ScryblAppState.instance.localExamHistory
+            .map(
+              (r) => (
+                title: r.title,
+                date: r.date,
+                score: r.score,
+                duration: r.duration,
+                weakTopic: r.weakTopic,
               ),
-            ),
-            const SizedBox(height: 14),
-            if (_loading)
-              const ScryblShimmerList(itemCount: 3, itemHeight: 102)
-            else if (_sessions.isEmpty)
-            const ScryblEmptyState(
-              icon: Icons.history_edu_outlined,
-              title: 'Belum Ada Riwayat Ujian',
-              description: 'Mulai simulasi ujian pertamamu untuk memantau perkembangan skor.',
             )
-          else
-            ..._sessions.map((s) {
-              final isHigh = s.score >= 85;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: ScryblCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            .toList();
+        final combinedSessions = [...localRecords, ..._sessions];
+        final displayCount = localRecords.isEmpty ? _sessionCount : combinedSessions.length;
+        final displayAvg = localRecords.isEmpty
+            ? _avgText
+            : '${(combinedSessions.fold<int>(0, (s, e) => s + e.score) / combinedSessions.length).toStringAsFixed(1).replaceAll('.', ',')} / 100';
+
+        return Scaffold(
+          appBar: AppBar(title: Text(ScryblStrings.t('Riwayat Ujian'))),
+          body: RefreshIndicator(
+            onRefresh: _loadHistory,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              children: [
+                ScryblCard(
+                  color: ScryblColors.primarySoft,
+                  borderColor: ScryblColors.primaryBorder,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          ScryblPill(
-                            label: '${s.score} Poin',
-                            background: isHigh ? ScryblColors.successBg : ScryblColors.warningBg,
-                            foreground: isHigh ? ScryblColors.successInk : ScryblColors.warningInk,
-                          ),
-                          Text('${s.date} • ${s.duration}', style: ScryblTypography.body(11, color: ScryblColors.inkMuted)),
+                          Text('Rata-rata Skor', style: ScryblTypography.body(12, color: ScryblColors.inkSecondary)),
+                          Text(displayAvg, style: ScryblTypography.display(22, color: ScryblColors.primary)),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      Text(s.title, style: ScryblTypography.display(14)),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Fokus ulang: ${s.weakTopic}',
-                        style: ScryblTypography.body(12, color: ScryblColors.inkSecondary),
-                      ),
+                      ScryblPill(label: '$displayCount Sesi Selesai'),
                     ],
                   ),
                 ),
-              );
-            }),
-          const SizedBox(height: 6),
-          ScryblPrimaryButton(
-            label: 'Mulai Simulasi Ujian Baru',
-            onPressed: () => Navigator.pushNamed(context, ScryblRoutes.examSimulator),
+                const SizedBox(height: 14),
+                if (_loading)
+                  const ScryblShimmerList(itemCount: 3, itemHeight: 102)
+                else if (combinedSessions.isEmpty)
+                  const ScryblEmptyState(
+                    icon: Icons.history_edu_outlined,
+                    title: 'Belum Ada Riwayat Ujian',
+                    description: 'Mulai simulasi ujian pertamamu untuk memantau perkembangan skor.',
+                  )
+                else
+                  ...combinedSessions.map((s) {
+                    final isHigh = s.score >= 85;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ScryblCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                ScryblPill(
+                                  label: '${s.score} Poin',
+                                  background: isHigh ? ScryblColors.successBg : ScryblColors.warningBg,
+                                  foreground: isHigh ? ScryblColors.successInk : ScryblColors.warningInk,
+                                ),
+                                Text('${s.date} • ${s.duration}', style: ScryblTypography.body(11, color: ScryblColors.inkMuted)),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(s.title, style: ScryblTypography.display(14)),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Fokus ulang: ${s.weakTopic}',
+                              style: ScryblTypography.body(12, color: ScryblColors.inkSecondary),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                const SizedBox(height: 6),
+                ScryblPrimaryButton(
+                  label: 'Mulai Simulasi Ujian Baru',
+                  onPressed: () => Navigator.pushNamed(context, ScryblRoutes.examSimulator),
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
-      ),
+        );
+      },
     );
   }
 }

@@ -6,6 +6,7 @@ import '../../core/data/practice_repository.dart';
 import '../../core/data/scrybl_mock_data.dart';
 import '../../core/i18n/scrybl_strings.dart';
 import '../../core/models/learning_models.dart';
+import '../../core/services/scrybl_native_service.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
@@ -34,7 +35,7 @@ class _SubjectExamPack {
 
 class _ExamSimulatorScreenState extends State<ExamSimulatorScreen> {
   static final List<_SubjectExamPack> _allSubjectPacks = [
-    _SubjectExamPack(
+    const _SubjectExamPack(
       subject: 'Matematika',
       icon: Icons.functions_rounded,
       durationMinutes: 15,
@@ -655,7 +656,47 @@ class _ExamSimulatorScreenState extends State<ExamSimulatorScreen> {
         // Tetap tampilkan analisis lokal jika gagal kirim.
       }
     }
-    ScryblAppState.instance.advanceQuest('q4');
+    // Hitung skor lokal, simpan ke Riwayat Ujian, dan auto-sync soal salah ke Bank Salah
+    int localCorrect = 0;
+    String firstWeakTopic = '';
+    final state = ScryblAppState.instance;
+    final subjectName = _selectedSubject ?? 'Matematika';
+    for (var i = 0; i < _questions.length; i++) {
+      final q = _questions[i];
+      final selectedIdx = _answers[i];
+      if (selectedIdx == q.correctIndex) {
+        localCorrect++;
+      } else {
+        if (firstWeakTopic.isEmpty) firstWeakTopic = q.topic;
+        final userAns = selectedIdx != null && selectedIdx >= 0 && selectedIdx < q.options.length
+            ? q.options[selectedIdx]
+            : 'Tidak dijawab';
+        final rightAns = q.correctIndex >= 0 && q.correctIndex < q.options.length
+            ? q.options[q.correctIndex]
+            : '-';
+        state.addLocalMistake(
+          subject: subjectName,
+          chapter: q.topic,
+          questionPreview: q.question,
+          userAnswer: userAns,
+          correctAnswer: rightAns,
+        );
+      }
+    }
+    final finalScore = _remoteResult?.score ??
+        (_questions.isEmpty ? 0 : ((localCorrect / _questions.length) * 100).round());
+    state.recordLocalExamResult(
+      title: _examTitle,
+      score: finalScore,
+      durationMinutes: (elapsed / 60).ceil(),
+      weakTopic: _remoteResult?.weakTopic ?? firstWeakTopic,
+    );
+    state.recordStudyMinutes((elapsed / 60).ceil());
+    if (_remoteResult == null && localCorrect > 0) {
+      state.addXp(localCorrect * 10);
+    }
+    state.advanceQuest('q4');
+    unawaited(ScryblNativeService.playSound(finalScore >= 70 ? 'levelUp' : 'correct'));
     if (mounted) {
       setState(() {
         _submitting = false;

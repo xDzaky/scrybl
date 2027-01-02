@@ -4,6 +4,7 @@ import '../../app/app.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/i18n/scrybl_strings.dart';
+import '../../core/services/scrybl_native_service.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
@@ -28,10 +29,15 @@ class SettingsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text('Reset Data Demo?'),
-        content: const Text('Profil, pengaturan, dan paket offline akan dikembalikan ke awal.'),
+        title: Text(ScryblStrings.t('Reset Data Demo?')),
+        content: Text(
+          ScryblStrings.tr(
+            'Profil, pengaturan, dan paket offline akan dikembalikan ke awal.',
+            'Profile, settings, and offline packs will be restored to defaults.',
+          ),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ScryblStrings.t('Batal'))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: ScryblColors.danger,
@@ -41,10 +47,17 @@ class SettingsScreen extends StatelessWidget {
               state.resetDemo();
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Semua data berhasil direset ke awal.')),
+                SnackBar(
+                  content: Text(
+                    ScryblStrings.tr(
+                      'Semua data berhasil direset ke awal.',
+                      'All data has been reset to defaults.',
+                    ),
+                  ),
+                ),
               );
             },
-            child: const Text('Reset'),
+            child: Text(ScryblStrings.t('Reset')),
           ),
         ],
       ),
@@ -74,9 +87,9 @@ class SettingsScreen extends StatelessWidget {
                   children: [
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text('Pengingat Harian (${state.reminderTimeFormatted})',
+                      title: Text('${ScryblStrings.t('Pengingat Harian')} (${state.reminderTimeFormatted})',
                           style: ScryblTypography.body(13.5, weight: FontWeight.w600, color: ScryblColors.ink)),
-                      subtitle: Text('Notifikasi ringan agar streak tidak putus.',
+                      subtitle: Text(ScryblStrings.t('Notifikasi ringan agar streak tidak putus.'),
                           style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted)),
                       value: state.dailyReminder,
                       onChanged: (v) {
@@ -96,7 +109,7 @@ class SettingsScreen extends StatelessWidget {
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.access_time_rounded, color: ScryblColors.primary),
-                        title: Text('Atur Jam Pengingat',
+                        title: Text(ScryblStrings.t('Atur Jam Pengingat'),
                             style: ScryblTypography.body(13, weight: FontWeight.w600, color: ScryblColors.ink)),
                         subtitle: Text('Saat ini: ${state.reminderTimeFormatted}',
                             style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted)),
@@ -107,10 +120,15 @@ class SettingsScreen extends StatelessWidget {
                     const Divider(height: 1, color: ScryblColors.border),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text('Lanjut Otomatis ke Materi Berikutnya',
+                      title: Text(ScryblStrings.t('Lanjut Otomatis ke Materi Berikutnya'),
                           style: ScryblTypography.body(13.5, weight: FontWeight.w600, color: ScryblColors.ink)),
-                      subtitle: Text('Otomatis membuka bab selanjutnya saat selesai.',
-                          style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted)),
+                      subtitle: Text(
+                        ScryblStrings.tr(
+                          'Otomatis membuka bab selanjutnya saat selesai.',
+                          'Automatically open the next chapter when finished.',
+                        ),
+                        style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
+                      ),
                       value: state.autoPlayNext,
                       onChanged: (v) {
                         tapFeedback();
@@ -130,11 +148,14 @@ class SettingsScreen extends StatelessWidget {
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(
-                        'Aktifkan Widget Layar Utama',
+                        ScryblStrings.t('Aktifkan Widget Layar Utama'),
                         style: ScryblTypography.body(13.5, weight: FontWeight.w600, color: ScryblColors.ink),
                       ),
                       subtitle: Text(
-                        'Pilih apakah ingin menampilkan Streak & target harian di home screen HP.',
+                        ScryblStrings.tr(
+                          'Pilih apakah ingin menampilkan Streak & target harian di home screen HP.',
+                          'Show your daily streak & goal widget on your phone home screen.',
+                        ),
                         style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
                       ),
                       value: state.homeWidgetEnabled,
@@ -220,24 +241,34 @@ class SettingsScreen extends StatelessWidget {
                   children: [
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text('Efek Suara Kuis',
+                      title: Text(ScryblStrings.t('Efek Suara Kuis'),
                           style: ScryblTypography.body(13.5, weight: FontWeight.w600, color: ScryblColors.ink)),
-                      subtitle: Text('Suara halus saat jawaban benar atau salah.',
-                          style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted)),
+                      subtitle: Text(
+                        ScryblStrings.tr(
+                          'Suara halus saat jawaban benar atau salah.',
+                          'Subtle chimes for correct and wrong answers.',
+                        ),
+                        style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
+                      ),
                       value: state.soundEffects,
                       onChanged: (v) {
                         tapFeedback();
                         state.setSoundEffects(v);
-                        if (v) SystemSound.play(SystemSoundType.click);
+                        if (v) ScryblNativeService.playSound('correct');
                       },
                     ),
                     const Divider(height: 1, color: ScryblColors.border),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text('Getar (Haptic Feedback)',
+                      title: Text(ScryblStrings.t('Getar (Haptic Feedback)'),
                           style: ScryblTypography.body(13.5, weight: FontWeight.w600, color: ScryblColors.ink)),
-                      subtitle: Text('Getaran lembut saat menekan tombol penting.',
-                          style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted)),
+                      subtitle: Text(
+                        ScryblStrings.tr(
+                          'Getaran lembut saat menekan tombol penting.',
+                          'Gentle vibration when tapping key actions.',
+                        ),
+                        style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
+                      ),
                       value: state.hapticFeedback,
                       onChanged: (v) {
                         if (v) HapticFeedback.mediumImpact();
@@ -247,10 +278,15 @@ class SettingsScreen extends StatelessWidget {
                     const Divider(height: 1, color: ScryblColors.border),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text('Mode Hemat Data',
+                      title: Text(ScryblStrings.t('Mode Hemat Data'),
                           style: ScryblTypography.body(13.5, weight: FontWeight.w600, color: ScryblColors.ink)),
-                      subtitle: Text('Kompres gambar dan pratinjau video.',
-                          style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted)),
+                      subtitle: Text(
+                        ScryblStrings.tr(
+                          'Kompres gambar dan pratinjau video.',
+                          'Compress images and video previews.',
+                        ),
+                        style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
+                      ),
                       value: state.dataSaverMode,
                       onChanged: (v) {
                         tapFeedback();
@@ -268,10 +304,15 @@ class SettingsScreen extends StatelessWidget {
                   children: [
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text('Unduh Offline Hanya via Wi-Fi',
+                      title: Text(ScryblStrings.t('Unduh Offline Hanya via Wi-Fi'),
                           style: ScryblTypography.body(13.5, weight: FontWeight.w600, color: ScryblColors.ink)),
-                      subtitle: Text('Hemat kuota saat menyimpan paket PDF.',
-                          style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted)),
+                      subtitle: Text(
+                        ScryblStrings.tr(
+                          'Hemat kuota saat menyimpan paket PDF.',
+                          'Save mobile data when downloading PDF packs.',
+                        ),
+                        style: ScryblTypography.body(11.5, color: ScryblColors.inkMuted),
+                      ),
                       value: state.offlineWifiOnly,
                       onChanged: (v) {
                         tapFeedback();

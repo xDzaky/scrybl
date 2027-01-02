@@ -4,6 +4,7 @@ import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
 import '../../core/data/retention_repository.dart';
 import '../../core/i18n/scrybl_strings.dart';
+import '../../core/services/scrybl_native_service.dart';
 import '../../core/state/scrybl_app_state.dart';
 import '../../core/widgets/scrybl_ui.dart';
 
@@ -31,6 +32,7 @@ class _FocusModeScreenState extends State<FocusModeScreen> {
     if (!_isFocus) return;
     ScryblAppState.instance.addXp(25);
     ScryblAppState.instance.recordStudyMinutes(25);
+    unawaited(ScryblNativeService.playSound('timerDone'));
     if (ScryblAppState.instance.isAuthenticated) {
       RetentionRepository.instance
           .logFocusSession(durationMinutes: 25, breakMinutes: 5, completed: true)

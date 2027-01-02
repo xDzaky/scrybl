@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/theme/scrybl_colors.dart';
 import '../../app/theme/scrybl_typography.dart';
@@ -8,6 +10,7 @@ import '../../core/data/learning_repository.dart';
 import '../../core/i18n/scrybl_strings.dart';
 import '../../core/models/aru_pose.dart';
 import '../../core/state/scrybl_app_state.dart';
+import '../../core/utils/gallery_permission.dart';
 import '../../core/widgets/scrybl_animations.dart';
 
 class _ChatThread {
@@ -15,14 +18,14 @@ class _ChatThread {
     required this.id,
     required this.title,
     required this.subtitle,
-    required List<(bool isUser, String text)> messages,
+    required List<(bool isUser, String text, String? imageB64)> messages,
     this.isPinned = false,
-  }) : messages = List<(bool isUser, String text)>.of(messages);
+  }) : messages = List<(bool isUser, String text, String? imageB64)>.of(messages);
 
   final String id;
   String title;
   String subtitle;
-  final List<(bool isUser, String text)> messages;
+  final List<(bool isUser, String text, String? imageB64)> messages;
   bool isPinned;
 
   Map<String, dynamic> toJson() => {
@@ -30,15 +33,26 @@ class _ChatThread {
         'title': title,
         'subtitle': subtitle,
         'isPinned': isPinned,
-        'messages': messages.map((m) => {'u': m.$1, 't': m.$2}).toList(),
+        'messages': messages
+            .map((m) => {
+                  'u': m.$1,
+                  't': m.$2,
+                  if (m.$3 != null && m.$3!.isNotEmpty) 'img': m.$3,
+                })
+            .toList(),
       };
 
   factory _ChatThread.fromJson(Map<String, dynamic> json) {
     final rawMsgs = (json['messages'] as List?) ?? const [];
-    final parsed = <(bool isUser, String text)>[];
+    final parsed = <(bool isUser, String text, String? imageB64)>[];
     for (final item in rawMsgs) {
       if (item is Map) {
-        parsed.add((item['u'] == true, item['t']?.toString() ?? ''));
+        final rawImg = item['img']?.toString();
+        parsed.add((
+          item['u'] == true,
+          item['t']?.toString() ?? '',
+          (rawImg != null && rawImg.isNotEmpty) ? rawImg : null,
+        ));
       }
     }
     return _ChatThread(
@@ -64,17 +78,23 @@ class _AruChatScreenState extends State<AruChatScreen> {
 
   final _input = TextEditingController();
   final _scrollCtrl = ScrollController();
-  late List<(bool isUser, String text)> _messages;
+  final _imagePicker = ImagePicker();
+  late List<(bool isUser, String text, String? imageB64)> _messages;
   late List<_ChatThread> _history;
   String _activeThreadId = 'new';
   bool _typing = false;
+  Uint8List? _pendingImageBytes;
   Timer? _replyTimer;
 
-  static const _quickPrompts = [
-    'Bedanya D > 0 dan D = 0?',
-    'Kenapa gram ke kg?',
-    'Beda fakta & opini?',
-  ];
+  List<String> get _quickPrompts {
+    final activeSubject = ScryblAppState.instance.lastOpenedSubject;
+    return [
+      'Ringkas inti materi $activeSubject!',
+      'Bedanya D > 0 dan D = 0?',
+      'Kenapa gram ke kg?',
+      'Beda fakta & opini?',
+    ];
+  }
 
   List<_ChatThread> _defaultHistory() => [
         _ChatThread(
@@ -82,10 +102,11 @@ class _AruChatScreenState extends State<AruChatScreen> {
           title: 'Diskriminan Persamaan Kuadrat',
           subtitle: 'Matematika • Hari ini',
           messages: const [
-            (true, 'Apa bedanya D > 0 dan D = 0 di persamaan kuadrat?'),
+            (true, 'Apa bedanya D > 0 dan D = 0 di persamaan kuadrat?', null),
             (
               false,
               'Jika D > 0, persamaan punya dua akar real berbeda. Kalau D = 0, kedua akarnya sama (kembar).',
+              null,
             ),
           ],
         ),
@@ -94,10 +115,11 @@ class _AruChatScreenState extends State<AruChatScreen> {
           title: 'Hukum Newton II',
           subtitle: 'Sains • Kemarin',
           messages: const [
-            (true, 'Kenapa gram harus diubah ke kg dulu?'),
+            (true, 'Kenapa gram harus diubah ke kg dulu?', null),
             (
               false,
               'Karena satuan standar SI untuk gaya (Newton) memakai kg · m/s². Kalau massanya masih gram, hasilnya meleset 1.000×.',
+              null,
             ),
           ],
         ),
@@ -106,10 +128,11 @@ class _AruChatScreenState extends State<AruChatScreen> {
           title: 'Ide Pokok Teks Argumentasi',
           subtitle: 'Bahasa Indonesia • 3 hari lalu',
           messages: const [
-            (true, 'Cara cepat membedakan fakta dan opini?'),
+            (true, 'Cara cepat membedakan fakta dan opini?', null),
             (
               false,
               'Cek apakah kalimatnya berisi data terukur/terbukti (fakta) atau mengandung penilaian subjektif seperti "menurut saya" atau "sangat baik" (opini).',
+              null,
             ),
           ],
         ),
@@ -120,9 +143,50 @@ class _AruChatScreenState extends State<AruChatScreen> {
     super.initState();
     _history = _defaultHistory();
     _messages = [
-      (false, ScryblStrings.t('Halo! Ada rumus atau materi teks yang masih bikin bingung?')),
+      (false, ScryblStrings.t('Halo! Ada rumus atau materi teks yang masih bikin bingung?'), null),
     ];
     _loadPersistentHistory();
+  }
+
+  Future<void> _pickQuestionPhoto() async {
+    final granted = await requestNativeGalleryPermission();
+    if (!granted) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            ScryblStrings.tr(
+              'Izin akses galeri diperlukan untuk melampirkan foto soal.',
+              'Gallery permission is needed to attach a question photo.',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 960,
+        imageQuality: 72,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      setState(() => _pendingImageBytes = bytes);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            ScryblStrings.tr(
+              'Gagal memilih foto soal. Coba lagi ya.',
+              'Could not pick photo. Please try again.',
+            ),
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _loadPersistentHistory() async {
@@ -192,8 +256,9 @@ class _AruChatScreenState extends State<AruChatScreen> {
     setState(() {
       _activeThreadId = 'new';
       _typing = false;
+      _pendingImageBytes = null;
       _messages = [
-        (false, ScryblStrings.t('Halo! Ada rumus atau materi teks yang masih bikin bingung?')),
+        (false, ScryblStrings.t('Halo! Ada rumus atau materi teks yang masih bikin bingung?'), null),
       ];
     });
     _savePersistentHistory();
@@ -318,7 +383,7 @@ class _AruChatScreenState extends State<AruChatScreen> {
     final removedIndex = _history.indexWhere((t) => t.id == thread.id);
     if (removedIndex == -1) return;
     final wasActive = _activeThreadId == thread.id;
-    final previousMessages = List<(bool isUser, String text)>.of(_messages);
+    final previousMessages = List<(bool isUser, String text, String? imageB64)>.of(_messages);
 
     setState(() {
       _history.removeAt(removedIndex);
@@ -326,7 +391,7 @@ class _AruChatScreenState extends State<AruChatScreen> {
         _activeThreadId = 'new';
         _typing = false;
         _messages = [
-          (false, ScryblStrings.t('Halo! Ada rumus atau materi teks yang masih bikin bingung?')),
+          (false, ScryblStrings.t('Halo! Ada rumus atau materi teks yang masih bikin bingung?'), null),
         ];
       }
     });
@@ -365,18 +430,26 @@ class _AruChatScreenState extends State<AruChatScreen> {
   void _appendReplyToThread(String threadId, String reply) {
     final target = _history.where((t) => t.id == threadId).firstOrNull;
     if (target != null) {
-      target.messages.add((false, reply));
+      target.messages.add((false, reply, null));
     }
     if (_activeThreadId == threadId) {
-      _messages.add((false, reply));
+      _messages.add((false, reply, null));
     }
     _savePersistentHistory();
     _scrollToBottom();
   }
 
   Future<void> _send([String? preset]) async {
-    final txt = (preset ?? _input.text).trim();
-    if (txt.isEmpty || _typing) return;
+    final attachedBytes = preset == null ? _pendingImageBytes : null;
+    final rawTxt = (preset ?? _input.text).trim();
+    if ((rawTxt.isEmpty && attachedBytes == null) || _typing) return;
+    final txt = rawTxt.isNotEmpty
+        ? rawTxt
+        : ScryblStrings.tr(
+            'Tolong bantu jelaskan soal pada foto ini langkah demi langkah.',
+            'Please explain the problem in this photo step by step.',
+          );
+    final imageB64 = attachedBytes != null ? base64Encode(attachedBytes) : null;
 
     final historyPayload = _messages
         .where((m) => m.$2.trim().isNotEmpty)
@@ -388,29 +461,31 @@ class _AruChatScreenState extends State<AruChatScreen> {
 
     late String targetThreadId;
     setState(() {
+      final msg = (true, txt, imageB64);
       if (_activeThreadId == 'new') {
         final newId = 'chat_${DateTime.now().millisecondsSinceEpoch}';
         final newThread = _ChatThread(
           id: newId,
           title: _makeThreadTitle(txt),
           subtitle: 'Dazi AI • ${ScryblStrings.t('Terbaru')}',
-          messages: [(true, txt)],
+          messages: [msg],
         );
         _history.insert(0, newThread);
         _activeThreadId = newId;
-        _messages = [(true, txt)];
+        _messages = [msg];
         targetThreadId = newId;
       } else {
         targetThreadId = _activeThreadId;
-        _messages.add((true, txt));
+        _messages.add(msg);
         final idx = _history.indexWhere((t) => t.id == targetThreadId);
         if (idx != -1) {
           final thread = _history.removeAt(idx);
-          thread.messages.add((true, txt));
+          thread.messages.add(msg);
           _history.insert(0, thread);
         }
       }
       _typing = true;
+      _pendingImageBytes = null;
       _input.clear();
     });
     _savePersistentHistory();
@@ -667,7 +742,15 @@ class _AruChatScreenState extends State<AruChatScreen> {
                 ),
                 const SizedBox(height: 20),
                 ..._messages.map((m) {
-                  final (isUser, text) = m;
+                  final (isUser, text, imageB64) = m;
+                  Uint8List? decodedImg;
+                  if (imageB64 != null && imageB64.isNotEmpty) {
+                    try {
+                      decodedImg = base64Decode(imageB64);
+                    } catch (_) {
+                      decodedImg = null;
+                    }
+                  }
                   return ScryblFadeSlide(
                     duration: const Duration(milliseconds: 240),
                     offsetY: 10,
@@ -697,13 +780,31 @@ class _AruChatScreenState extends State<AruChatScreen> {
                             ),
                           ],
                         ),
-                        child: Text(
-                          text,
-                          style: ScryblTypography.body(
-                            13.5,
-                            color: isUser ? Colors.white : ScryblColors.ink,
-                            height: 1.4,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (decodedImg != null) ...[
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.memory(
+                                  decodedImg,
+                                  width: 240,
+                                  height: 148,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                            Text(
+                              text,
+                              style: ScryblTypography.body(
+                                13.5,
+                                color: isUser ? Colors.white : ScryblColors.ink,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -737,13 +838,54 @@ class _AruChatScreenState extends State<AruChatScreen> {
                 },
               ),
             ),
-          // Composer bar modern berbentuk kapsul melayang dengan tombol kirim gradient di dalam
+          if (_pendingImageBytes != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: ScryblColors.primaryBorder),
+                ),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.memory(
+                        _pendingImageBytes!,
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        ScryblStrings.tr(
+                          'Foto soal siap dikirim ke Dazi',
+                          'Question photo ready to send',
+                        ),
+                        style: ScryblTypography.body(12.5, weight: FontWeight.w600),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: ScryblStrings.t('Hapus'),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => setState(() => _pendingImageBytes = null),
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          // Composer bar modern berbentuk kapsul melayang dengan tombol foto soal & kirim gradient
           SafeArea(
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
               child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+                padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(28),
@@ -758,19 +900,29 @@ class _AruChatScreenState extends State<AruChatScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 19,
-                      color: ScryblColors.indigo,
+                    IconButton(
+                      tooltip: ScryblStrings.tr('Lampirkan foto soal', 'Attach question photo'),
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.all(6),
+                      constraints: const BoxConstraints(),
+                      onPressed: _pickQuestionPhoto,
+                      icon: const Icon(
+                        Icons.add_photo_alternate_outlined,
+                        size: 21,
+                        color: ScryblColors.primary,
+                      ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: TextField(
                         controller: _input,
                         onSubmitted: (_) => _send(),
                         style: ScryblTypography.body(14, color: ScryblColors.ink),
                         decoration: InputDecoration(
-                          hintText: 'Tanya apa saja ke Dazi…',
+                          hintText: ScryblStrings.tr(
+                            'Tanya atau kirim foto soal ke Dazi…',
+                            'Ask or attach a question photo…',
+                          ),
                           hintStyle: ScryblTypography.body(13.5, color: const Color(0xFF94A3B8)),
                           border: InputBorder.none,
                           isDense: true,

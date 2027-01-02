@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../services/scrybl_native_service.dart';
 
 /// Error terstruktur untuk seluruh panggilan REST API Scrybl.
 class ScryblApiException implements Exception {
@@ -46,9 +47,22 @@ class ScryblApiClient {
 
   Future<String?> loadToken() async {
     try {
+      final secure = await ScryblNativeService.loadSecureToken(_tokenStorageKey);
+      if (secure != null && secure.isNotEmpty) {
+        _token = secure;
+        return _token;
+      }
       final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString(_tokenStorageKey);
-      _token = (saved != null && saved.isNotEmpty) ? saved : null;
+      final legacy = prefs.getString(_tokenStorageKey);
+      if (legacy != null && legacy.isNotEmpty) {
+        _token = legacy;
+        final migrated = await ScryblNativeService.saveSecureToken(_tokenStorageKey, legacy);
+        if (migrated) {
+          await prefs.remove(_tokenStorageKey);
+        }
+      } else {
+        _token = null;
+      }
     } catch (_) {
       // Aman di lingkungan test tanpa platform storage.
     }
@@ -60,9 +74,15 @@ class ScryblApiClient {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (_token == null) {
+        await ScryblNativeService.deleteSecureToken(_tokenStorageKey);
         await prefs.remove(_tokenStorageKey);
       } else {
-        await prefs.setString(_tokenStorageKey, _token!);
+        final savedSecure = await ScryblNativeService.saveSecureToken(_tokenStorageKey, _token!);
+        if (savedSecure) {
+          await prefs.remove(_tokenStorageKey);
+        } else {
+          await prefs.setString(_tokenStorageKey, _token!);
+        }
       }
     } catch (_) {
       // Abaikan bila platform storage belum tersedia.

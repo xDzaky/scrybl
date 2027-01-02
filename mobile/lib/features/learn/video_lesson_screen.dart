@@ -225,11 +225,16 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
   bool _hasError = false;
   String? _errorMessage;
 
+  static const List<double> _speedOptions = [0.75, 1.0, 1.25, 1.5];
+
   bool _showControls = true;
   bool _isMuted = false;
+  double _playbackSpeed = 1.0;
   bool _isDragging = false;
   double _dragValueMs = 0;
   Timer? _hideControlsTimer;
+  String? _skipIndicator;
+  Timer? _skipIndicatorTimer;
 
   @override
   void initState() {
@@ -297,6 +302,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
       await controller.initialize();
       await controller.setLooping(false);
       await controller.setVolume(_isMuted ? 0.0 : 1.0);
+      await controller.setPlaybackSpeed(_playbackSpeed);
       controller.addListener(_onVideoTick);
 
       if (!mounted) {
@@ -398,7 +404,33 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
     final maxMs = c.value.duration.inMilliseconds;
     final targetMs = (c.value.position + delta).inMilliseconds.clamp(0, maxMs);
     await c.seekTo(Duration(milliseconds: targetMs));
+    _showSkipFeedback(delta.inSeconds < 0 ? '${delta.inSeconds} dtk' : '+${delta.inSeconds} dtk');
     _scheduleHideControls();
+  }
+
+  void _showSkipFeedback(String label) {
+    _skipIndicatorTimer?.cancel();
+    if (mounted) setState(() => _skipIndicator = label);
+    _skipIndicatorTimer = Timer(const Duration(milliseconds: 650), () {
+      if (mounted) setState(() => _skipIndicator = null);
+    });
+  }
+
+  Future<void> _cyclePlaybackSpeed() async {
+    final c = _controller;
+    if (c == null || !c.value.isInitialized) return;
+    final idx = _speedOptions.indexOf(_playbackSpeed);
+    final nextSpeed = _speedOptions[(idx + 1) % _speedOptions.length];
+    _playbackSpeed = nextSpeed;
+    await c.setPlaybackSpeed(_playbackSpeed);
+    if (mounted) setState(() {});
+    _scheduleHideControls();
+  }
+
+  String _formatSpeed(double speed) {
+    if (speed == 1.0) return '1x';
+    if (speed == 1.5) return '1.5x';
+    return '${speed}x';
   }
 
   Future<void> _toggleMute() async {
@@ -420,7 +452,9 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
         builder: (_) => _FullscreenVideoPage(
           controller: c,
           isMuted: _isMuted,
+          playbackSpeed: _playbackSpeed,
           onMuteChanged: (muted) => _isMuted = muted,
+          onSpeedChanged: (speed) => _playbackSpeed = speed,
         ),
       ),
     );
@@ -439,6 +473,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _hideControlsTimer?.cancel();
+    _skipIndicatorTimer?.cancel();
     final c = _controller;
     _controller = null;
     if (c != null) {
@@ -1797,14 +1832,40 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
             fit: StackFit.expand,
             children: [
               VideoPlayer(c),
-              // Area tap penuh untuk tampilkan/sembunyikan kontrol
+              // Area tap penuh + double-tap kiri/kanan untuk lompat -10s/+10s
               Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _toggleControls,
-                  child: const SizedBox.expand(),
+                child: LayoutBuilder(
+                  builder: (context, constraints) => GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _toggleControls,
+                    onDoubleTapDown: (details) {
+                      final isLeft = details.localPosition.dx < constraints.maxWidth / 2;
+                      _seekBy(Duration(seconds: isLeft ? -10 : 10));
+                    },
+                    child: const SizedBox.expand(),
+                  ),
                 ),
               ),
+              if (_skipIndicator != null)
+                Center(
+                  child: IgnorePointer(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        _skipIndicator!,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               if (c.value.isBuffering)
                 const Center(
                   child: CircularProgressIndicator(
@@ -1843,7 +1904,7 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                               child: const SizedBox.expand(),
                             ),
                           ),
-                          // Kontrol tengah: -5 dtk | Play/Pause | +5 dtk
+                          // Kontrol tengah: -10 dtk | Play/Pause | +10 dtk
                           Center(
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -1852,11 +1913,11 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                                   color: Colors.black38,
                                   shape: const CircleBorder(),
                                   child: IconButton(
-                                    tooltip: 'Mundur 5 detik',
+                                    tooltip: 'Mundur 10 detik',
                                     onPressed: () =>
-                                        _seekBy(const Duration(seconds: -5)),
+                                        _seekBy(const Duration(seconds: -10)),
                                     icon: const Icon(
-                                      Icons.replay_5_rounded,
+                                      Icons.replay_10_rounded,
                                       color: Colors.white,
                                       size: 26,
                                     ),
@@ -1888,11 +1949,11 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                                   color: Colors.black38,
                                   shape: const CircleBorder(),
                                   child: IconButton(
-                                    tooltip: 'Maju 5 detik',
+                                    tooltip: 'Maju 10 detik',
                                     onPressed: () =>
-                                        _seekBy(const Duration(seconds: 5)),
+                                        _seekBy(const Duration(seconds: 10)),
                                     icon: const Icon(
-                                      Icons.forward_5_rounded,
+                                      Icons.forward_10_rounded,
                                       color: Colors.white,
                                       size: 26,
                                     ),
@@ -1965,6 +2026,26 @@ class _VideoLessonScreenState extends State<VideoLessonScreen>
                                         ),
                                       ),
                                       const Spacer(),
+                                      InkWell(
+                                        onTap: _cyclePlaybackSpeed,
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white.withValues(alpha: 0.18),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: Text(
+                                            _formatSpeed(_playbackSpeed),
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
                                       IconButton(
                                         visualDensity: VisualDensity.compact,
                                         padding: const EdgeInsets.all(4),
@@ -2068,21 +2149,28 @@ class _FullscreenVideoPage extends StatefulWidget {
   const _FullscreenVideoPage({
     required this.controller,
     required this.isMuted,
+    required this.playbackSpeed,
     required this.onMuteChanged,
+    required this.onSpeedChanged,
   });
 
   final VideoPlayerController controller;
   final bool isMuted;
+  final double playbackSpeed;
   final ValueChanged<bool> onMuteChanged;
+  final ValueChanged<double> onSpeedChanged;
 
   @override
   State<_FullscreenVideoPage> createState() => _FullscreenVideoPageState();
 }
 
 class _FullscreenVideoPageState extends State<_FullscreenVideoPage> {
+  static const List<double> _speedOptions = [0.75, 1.0, 1.25, 1.5];
+
   bool _showControls = true;
   bool _isDragging = false;
   late bool _isMuted;
+  late double _playbackSpeed;
   double _dragValueMs = 0;
   Timer? _hideTimer;
 
@@ -2090,6 +2178,7 @@ class _FullscreenVideoPageState extends State<_FullscreenVideoPage> {
   void initState() {
     super.initState();
     _isMuted = widget.isMuted;
+    _playbackSpeed = widget.playbackSpeed;
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
@@ -2097,6 +2186,22 @@ class _FullscreenVideoPageState extends State<_FullscreenVideoPage> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     widget.controller.addListener(_tick);
     _scheduleHide();
+  }
+
+  Future<void> _cycleSpeed() async {
+    final idx = _speedOptions.indexOf(_playbackSpeed);
+    final nextSpeed = _speedOptions[(idx + 1) % _speedOptions.length];
+    _playbackSpeed = nextSpeed;
+    widget.onSpeedChanged(_playbackSpeed);
+    await widget.controller.setPlaybackSpeed(_playbackSpeed);
+    if (mounted) setState(() {});
+    _scheduleHide();
+  }
+
+  String _formatSpeed(double speed) {
+    if (speed == 1.0) return '1x';
+    if (speed == 1.5) return '1.5x';
+    return '${speed}x';
   }
 
   void _tick() {
@@ -2149,13 +2254,24 @@ class _FullscreenVideoPageState extends State<_FullscreenVideoPage> {
             ),
           ),
           Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                setState(() => _showControls = !_showControls);
-                if (_showControls) _scheduleHide();
-              },
-              child: const SizedBox.expand(),
+            child: LayoutBuilder(
+              builder: (context, constraints) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  setState(() => _showControls = !_showControls);
+                  if (_showControls) _scheduleHide();
+                },
+                onDoubleTapDown: (details) async {
+                  final isLeft = details.localPosition.dx < constraints.maxWidth / 2;
+                  final target = position + Duration(seconds: isLeft ? -10 : 10);
+                  final clamped = target < Duration.zero
+                      ? Duration.zero
+                      : (target > duration ? duration : target);
+                  await c.seekTo(clamped);
+                  _scheduleHide();
+                },
+                child: const SizedBox.expand(),
+              ),
             ),
           ),
           if (c.value.isBuffering)
@@ -2191,7 +2307,7 @@ class _FullscreenVideoPageState extends State<_FullscreenVideoPage> {
                               IconButton(
                                 onPressed: () async {
                                   final target =
-                                      position - const Duration(seconds: 5);
+                                      position - const Duration(seconds: 10);
                                   await c.seekTo(
                                     target < Duration.zero
                                         ? Duration.zero
@@ -2200,7 +2316,7 @@ class _FullscreenVideoPageState extends State<_FullscreenVideoPage> {
                                   _scheduleHide();
                                 },
                                 icon: const Icon(
-                                  Icons.replay_5_rounded,
+                                  Icons.replay_10_rounded,
                                   color: Colors.white,
                                   size: 36,
                                 ),
@@ -2221,6 +2337,7 @@ class _FullscreenVideoPageState extends State<_FullscreenVideoPage> {
                                       await c.seekTo(Duration.zero);
                                     }
                                     await c.setVolume(_isMuted ? 0.0 : 1.0);
+                                    await c.setPlaybackSpeed(_playbackSpeed);
                                     await c.play();
                                     _scheduleHide();
                                   }
@@ -2236,14 +2353,14 @@ class _FullscreenVideoPageState extends State<_FullscreenVideoPage> {
                               IconButton(
                                 onPressed: () async {
                                   final target =
-                                      position + const Duration(seconds: 5);
+                                      position + const Duration(seconds: 10);
                                   await c.seekTo(
                                     target > duration ? duration : target,
                                   );
                                   _scheduleHide();
                                 },
                                 icon: const Icon(
-                                  Icons.forward_5_rounded,
+                                  Icons.forward_10_rounded,
                                   color: Colors.white,
                                   size: 36,
                                 ),
@@ -2302,6 +2419,26 @@ class _FullscreenVideoPageState extends State<_FullscreenVideoPage> {
                                 ),
                               ),
                               const SizedBox(width: 8),
+                              InkWell(
+                                onTap: _cycleSpeed,
+                                borderRadius: BorderRadius.circular(8),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    _formatSpeed(_playbackSpeed),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
                               IconButton(
                                 tooltip:
                                     _isMuted ? 'Nyalakan suara' : 'Bisukan',
