@@ -24,32 +24,31 @@ class MainShell extends StatelessWidget {
       listenable: ScryblAppState.instance,
       builder: (context, _) {
         final index = ScryblAppState.instance.mainTabIndex;
-        final isEn = ScryblAppState.instance.selectedLanguage.toLowerCase().contains('english');
         final navItems = [
           ScryblNavItem(
             icon: Icons.home_outlined,
             activeIcon: Icons.home_rounded,
-            label: isEn ? 'Home' : 'Beranda',
+            label: ScryblStrings.t('Beranda'),
           ),
           ScryblNavItem(
             icon: Icons.menu_book_outlined,
             activeIcon: Icons.menu_book_rounded,
-            label: isEn ? 'Learn' : 'Belajar',
+            label: ScryblStrings.t('Belajar'),
           ),
-          const ScryblNavItem(
+          ScryblNavItem(
             icon: Icons.auto_awesome_outlined,
             activeIcon: Icons.auto_awesome_rounded,
-            label: 'AI Dazi',
+            label: ScryblStrings.t('AI Dazi'),
           ),
           ScryblNavItem(
             icon: Icons.bookmark_border_rounded,
             activeIcon: Icons.bookmark_rounded,
-            label: isEn ? 'Vault' : 'Bank Salah',
+            label: ScryblStrings.t('Bank Salah'),
           ),
           ScryblNavItem(
             icon: Icons.person_outline_rounded,
             activeIcon: Icons.person_rounded,
-            label: isEn ? 'Profile' : 'Profil',
+            label: ScryblStrings.t('Profil'),
           ),
         ];
         return Scaffold(

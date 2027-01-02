@@ -177,7 +177,7 @@ class _AruChatScreenState extends State<AruChatScreen> {
               const Icon(Icons.delete_outline_rounded, size: 18, color: ScryblColors.danger),
               const SizedBox(width: 12),
               Text(
-                'Delete',
+                'Hapus',
                 style: ScryblTypography.body(13.5, weight: FontWeight.w600, color: ScryblColors.danger),
               ),
             ],

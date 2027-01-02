@@ -131,7 +131,11 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                   onTap: () => Navigator.pushNamed(
                     context,
                     ScryblRoutes.textLesson,
-                    arguments: {'title': item.subject, 'pose': item.pose},
+                    arguments: {
+                      'subject': item.subject,
+                      'title': item.title,
+                      'pose': item.pose,
+                    },
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

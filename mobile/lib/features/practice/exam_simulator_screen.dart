@@ -35,7 +35,13 @@ class _ExamSimulatorScreenState extends State<ExamSimulatorScreen> {
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_submitted || _remainingSeconds <= 0) return;
+      if (!mounted || _submitted) return;
+      if (_remainingSeconds <= 1) {
+        _timer?.cancel();
+        setState(() => _remainingSeconds = 0);
+        _finishExam();
+        return;
+      }
       setState(() => _remainingSeconds--);
     });
     _loadRemoteExam();
@@ -46,12 +52,13 @@ class _ExamSimulatorScreenState extends State<ExamSimulatorScreen> {
       final exams = await PracticeRepository.instance.getExams();
       if (exams.isEmpty) return;
       final detail = await PracticeRepository.instance.getExamDetail(exams.first.id);
-      if (!mounted || detail.questions.isEmpty) return;
+      if (!mounted || _submitted || _answers.isNotEmpty || detail.questions.isEmpty) return;
       setState(() {
         _remoteExamId = detail.id;
         _examTitle = detail.title;
         _initialSeconds = detail.durationMinutes * 60;
         _remainingSeconds = _initialSeconds;
+        _currentIndex = 0;
         _questions = detail.questions
             .map(
               (q) => ExamQuestion(
@@ -70,7 +77,8 @@ class _ExamSimulatorScreenState extends State<ExamSimulatorScreen> {
   }
 
   Future<void> _finishExam() async {
-    if (_submitting) return;
+    if (_submitting || _submitted) return;
+    _timer?.cancel();
     setState(() => _submitting = true);
     final elapsed = (_initialSeconds - _remainingSeconds).clamp(1, _initialSeconds);
     if (ScryblAppState.instance.isAuthenticated && _remoteExamId != null) {
@@ -111,9 +119,11 @@ class _ExamSimulatorScreenState extends State<ExamSimulatorScreen> {
   }
 
   String _formatTime(int sec) {
-    final m = (sec ~/ 60).toString().padLeft(2, '0');
-    final s = (sec % 60).toString().padLeft(2, '0');
-    return '00:$m:$s';
+    final safe = sec < 0 ? 0 : sec;
+    final h = (safe ~/ 3600).toString().padLeft(2, '0');
+    final m = ((safe % 3600) ~/ 60).toString().padLeft(2, '0');
+    final s = (safe % 60).toString().padLeft(2, '0');
+    return '$h:$m:$s';
   }
 
   @override
@@ -242,7 +252,12 @@ class _ExamSimulatorScreenState extends State<ExamSimulatorScreen> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Text(q.options[optIdx], style: ScryblTypography.body(13, weight: FontWeight.w600, color: ScryblColors.ink)),
+                    Expanded(
+                      child: Text(
+                        q.options[optIdx],
+                        style: ScryblTypography.body(13, weight: FontWeight.w600, color: ScryblColors.ink),
+                      ),
+                    ),
                   ],
                 ),
               ),

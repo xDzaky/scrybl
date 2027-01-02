@@ -466,7 +466,14 @@ class HomeScreen extends StatelessWidget {
                 GestureDetector(
                   onTap: () {
                     state.setLastOpenedLesson(state.lastOpenedSubject, state.lastOpenedTopic);
-                    Navigator.pushNamed(context, ScryblRoutes.textLesson);
+                    Navigator.pushNamed(
+                      context,
+                      ScryblRoutes.textLesson,
+                      arguments: {
+                        'subject': state.lastOpenedSubject,
+                        'title': state.lastOpenedTopic,
+                      },
+                    );
                   },
                   child: Container(
                     padding: const EdgeInsets.all(14),
@@ -596,7 +603,14 @@ class HomeScreen extends StatelessWidget {
                       borderColor: const Color(0xFFD6EEFC),
                       iconBg: const Color(0xFF0EA5E9),
                       watermarkColor: const Color(0xFF0EA5E9),
-                      onTap: () => Navigator.pushNamed(context, ScryblRoutes.videoLesson),
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        ScryblRoutes.videoLesson,
+                        arguments: {
+                          'subject': state.lastOpenedSubject,
+                          'title': 'Video ${state.lastOpenedSubject}',
+                        },
+                      ),
                     ),
                     _QuickFeatureTile(
                       icon: Icons.assignment_rounded,

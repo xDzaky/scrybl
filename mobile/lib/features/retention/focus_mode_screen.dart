@@ -47,11 +47,18 @@ class _FocusModeScreenState extends State<FocusModeScreen> {
       setState(() => _running = false);
       return;
     }
+    if (_secondsLeft <= 0) {
+      _secondsLeft = (_isFocus ? 25 : 5) * 60;
+    }
     setState(() => _running = true);
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_secondsLeft <= 0) {
+      if (!mounted) return;
+      if (_secondsLeft <= 1) {
         _timer?.cancel();
-        setState(() => _running = false);
+        setState(() {
+          _running = false;
+          _secondsLeft = (_isFocus ? 25 : 5) * 60;
+        });
         _onFocusCompleted();
         return;
       }
@@ -220,7 +227,7 @@ class _FocusModeScreenState extends State<FocusModeScreen> {
                   style: TextStyle(fontWeight: FontWeight.w700, color: ScryblColors.hintInk),
                 ),
                 ScryblPill(
-                  label: '+50 XP / Sesi',
+                  label: '+25 XP / Sesi',
                   background: Color(0xFFE0E7FF),
                   foreground: ScryblColors.indigo,
                 ),

@@ -2116,6 +2116,11 @@ class _FullscreenVideoPageState extends State<_FullscreenVideoPage> {
   void dispose() {
     _hideTimer?.cancel();
     widget.controller.removeListener(_tick);
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
 

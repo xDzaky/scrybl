@@ -74,6 +74,8 @@ class _AuthScreenState extends State<AuthScreen> {
         try {
           await AuthRepository.instance.sendOtp(email: email, purpose: 'two_factor');
         } on ScryblApiException catch (e) {
+          await ScryblApiClient.instance.setToken(null);
+          state.resetDemo();
           if (!mounted) return;
           _showSnack(e.message);
           return;
@@ -85,7 +87,12 @@ class _AuthScreenState extends State<AuthScreen> {
           title: 'Verifikasi 2FA Email',
           description: 'Masukkan 6 digit kode OTP yang dikirim ke $email untuk masuk.',
         );
-        if (!verified || !mounted) return;
+        if (!verified) {
+          await ScryblApiClient.instance.setToken(null);
+          state.resetDemo();
+          return;
+        }
+        if (!mounted) return;
       }
 
       if (!_isLogin) {
